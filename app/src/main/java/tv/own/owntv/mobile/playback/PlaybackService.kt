@@ -108,7 +108,7 @@ class PlaybackService : Service() {
         val meta: MediaMeta,
         val playing: Boolean,
         val audioOnly: Boolean,
-        /** Live has no ±10 s to skip — the buttons would only nudge the stream off the live edge. */
+        /** Live has no seek step — the buttons would only nudge the stream off the live edge. */
         val live: Boolean,
         /** The receiver's name while casting, null while playing here. */
         val castingTo: String? = null,
@@ -121,10 +121,11 @@ class PlaybackService : Service() {
         // The local fallback is the ACTIVE engine, not mpv — otherwise every one of these buttons
         // was a no-op throughout a live channel, on the notification and on the lock screen alike.
         val local = tuner.currentEngine
+        val step = tuner.player.seekStepMs.value
         when (intent?.action) {
             ACTION_TOGGLE -> remote?.togglePlayPause() ?: local.togglePlayPause()
-            ACTION_BACK -> remote?.seekBy(-SEEK_MS) ?: local.seekBy(-SEEK_MS)
-            ACTION_FORWARD -> remote?.seekBy(SEEK_MS) ?: local.seekBy(SEEK_MS)
+            ACTION_BACK -> remote?.seekBy(-step) ?: local.seekBy(-step)
+            ACTION_FORWARD -> remote?.seekBy(step) ?: local.seekBy(step)
             ACTION_AUDIO_ONLY -> local.enterAudioOnly()
             ACTION_STOP -> tuner.stop() // which stops this service in turn
         }
@@ -298,10 +299,6 @@ class PlaybackService : Service() {
         private const val ACTION_FORWARD = "tv.own.owntv.mobile.SKIP_FORWARD"
         private const val ACTION_AUDIO_ONLY = "tv.own.owntv.mobile.AUDIO_ONLY"
         private const val ACTION_STOP = "tv.own.owntv.mobile.STOP"
-
-        /** Fixed, for the same reason the Picture-in-Picture window's is: a notification chip is not
-         *  where anyone configures a jump length. */
-        private const val SEEK_MS = 10_000L
 
         /** Called when a stream starts. Safe to call again for a stream already playing. */
         fun start(context: Context) {
