@@ -247,10 +247,12 @@ class VodTuner(
         val movieKey = enginePinKey(movie.sourceId, "MOVIE", movie.remoteId)
         saveProgress()
         liveTuner.stop()
+        val reconnect = reconnectFor(source, movie.streamUrl, movieId = movie.remoteId)
         val handedOver = !jellyfin && cast.offer(
             this,
             CastRequest(
                 url = url,
+                freshLink = reconnect,
                 title = movie.name,
                 logoUrl = movie.posterUrl,
                 isLive = false,
@@ -272,7 +274,7 @@ class VodTuner(
                 manifestType = movie.manifestType,
                 contentKey = movieKey,
                 jellyfinSourceId = source?.id?.takeIf { jellyfin },
-                reconnectProvider = reconnectFor(source, movie.streamUrl, movieId = movie.remoteId),
+                reconnectProvider = reconnect,
                 vodEngineOverride = SourceOverrides.vodEngineOf(source),
             )
         }
@@ -326,6 +328,10 @@ class VodTuner(
             this,
             CastRequest(
                 url = castUrl,
+                freshLink = if (needsResolve) ReconnectUrlProvider {
+                    val current = playingQueue?.episodes?.find { it.id == _playing.value?.itemId } ?: episode
+                    resolve(source, current.streamUrl, episode = current.episodeNumber, report = false)
+                } else null,
                 title = title,
                 subtitle = subtitle,
                 logoUrl = show.posterUrl,
@@ -612,12 +618,11 @@ class VodTuner(
         }
     }
 
-    /** The television is taking the film; the phone keeps only where it had got to. */
-    override fun releaseToCast(): Long {
-        val position = player.position.value
+    override val castPositionMs: Long get() = player.position.value
+
+    override suspend fun releaseToCast() {
         session.attach(null)
-        player.stop()
-        return position
+        player.stopAndAwaitRelease()
     }
 
     /**

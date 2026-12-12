@@ -1,5 +1,10 @@
 package tv.own.owntv.mobile.cast
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import tv.own.owntv.core.stalker.ReconnectUrlProvider
+
 /**
  * One stream, described the only way a Chromecast can be told about it: a URL and some labels.
  *
@@ -21,7 +26,22 @@ data class CastRequest(
     /** Widevine/ClearKey protected. A default receiver has no licence handling, so true also
      *  means "cannot cast". */
     val drm: Boolean = false,
+    /** A link already opened on the handset may be single-use. */
+    val freshLink: ReconnectUrlProvider? = null,
 )
+
+internal suspend fun CastRequest.forTakeover(position: Long, release: suspend () -> Unit): CastRequest? {
+    release()
+    currentCoroutineContext().ensureActive()
+    val link = if (freshLink == null) url else try {
+        freshLink.freshUrl()?.takeIf { it.isNotBlank() } ?: return null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        return null
+    }
+    return copy(url = link, startPositionMs = if (isLive) 0L else position)
+}
 
 /**
  * Whether a receiver has any chance with this stream, judged before anything is sent.

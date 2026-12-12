@@ -121,7 +121,7 @@ class PlaybackService : Service() {
         // The local fallback is the ACTIVE engine, not mpv — otherwise every one of these buttons
         // was a no-op throughout a live channel, on the notification and on the lock screen alike.
         val local = tuner.currentEngine
-        val step = tuner.player.seekStepMs.value
+        val step = (remote ?: local).seekStepMs.value
         when (intent?.action) {
             ACTION_TOGGLE -> remote?.togglePlayPause() ?: local.togglePlayPause()
             ACTION_BACK -> remote?.seekBy(-step) ?: local.seekBy(-step)
