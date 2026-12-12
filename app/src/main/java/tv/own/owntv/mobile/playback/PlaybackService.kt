@@ -71,10 +71,6 @@ class PlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        // Post once, synchronously, before anything can await a network image: a service that has not
-        // called startForeground() within a few seconds of being started is killed outright.
-        val local = tuner.currentEngine
-        startForeground(build(Shown(local.currentMeta.value, local.isPlaying.value, local.audioOnly.value, local.isLiveContent)))
         // Whichever engine has the stream. While casting the notification must read the receiver, or
         // it would sit there saying paused at 00:00 for something playing perfectly well next door.
         //
@@ -121,7 +117,18 @@ class PlaybackService : Service() {
         // The local fallback is the ACTIVE engine, not mpv — otherwise every one of these buttons
         // was a no-op throughout a live channel, on the notification and on the lock screen alike.
         val local = tuner.currentEngine
-        val step = (remote ?: local).seekStepMs.value
+        val engine = remote ?: local
+        // Every startForegroundService request needs promotion, including a Cast takeover
+        // while this service is already running. Notification actions use getService instead.
+        if (intent?.action == null) {
+            val shown = Shown(
+                engine.currentMeta.value, engine.isPlaying.value,
+                remote == null && local.audioOnly.value, engine.isLiveContent,
+                castingTo = remote?.let { cast.deviceName.value },
+            )
+            startForeground(build(shown))
+        }
+        val step = engine.seekStepMs.value
         when (intent?.action) {
             ACTION_TOGGLE -> remote?.togglePlayPause() ?: local.togglePlayPause()
             ACTION_BACK -> remote?.seekBy(-step) ?: local.seekBy(-step)

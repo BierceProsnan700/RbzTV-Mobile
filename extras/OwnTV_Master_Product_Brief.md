@@ -138,7 +138,9 @@ than growing.
   can arm itself when the screen goes off or on mobile data, and remembers the choice per channel.
 - **Background playback** — a `mediaPlayback` foreground service hung on core's `PlaybackSession`
   token, so the lock screen, the notification and the media buttons are the session's own rather than
-  a second copy that can disagree with it. Notification skips use the configured Seek step.
+  a second copy that can disagree with it. Rewind and fast-forward use the configured Seek step.
+  On phones that show Previous and Next for standalone films, those buttons also seek by that step.
+  Queues and live channels keep their navigation controls.
 - **Audio focus for a phone** — a call **pauses** the film rather than playing it quietly under the
   caller. Playback resumes when the call ends unless the user paused again or changed titles.
   This includes WhatsApp and other internet calls from Android 12. A notification sound only turns

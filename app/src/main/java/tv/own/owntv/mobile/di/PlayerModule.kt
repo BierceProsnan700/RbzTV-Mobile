@@ -66,6 +66,7 @@ val playerModule = module {
             context = androidContext(),
             focusPolicy = PlaybackSession.FocusPolicy.PAUSE,
             pauseWhenOutputDisconnects = true,
+            seekOnStandaloneSkip = true,
         )
     }
     // Casting. Built with the session, because a cast session takes the lock screen and the audio

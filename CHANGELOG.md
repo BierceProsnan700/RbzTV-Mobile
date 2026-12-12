@@ -48,6 +48,7 @@
 - **🔊 The audio menu explains when tunneling prevents a saved delay from taking effect**
 - **⏸️ A manual pause or title change cancels automatic resume after an interruption**
 - **⏩ Notification controls follow the Seek step setting**
+- **📺 Fixed a crash when stopping Cast playback**
 - **📺 Cast waits for local playback to stop and requests a fresh Stalker link**
 - **🔄 Player: with auto-rotate off, videos open upright and a rotate button turns them (#82)**
 - **📺 Player channel list: a programme that ends is replaced by the next one**

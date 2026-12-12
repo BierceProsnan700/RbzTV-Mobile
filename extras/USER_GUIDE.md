@@ -547,8 +547,10 @@ A video picks up subtitles with the same base filename. Use **Change folder** to
 Songs open the portrait music player. Swipe across the cover to change tracks or swipe up to open
 lyrics or the queue. Open **Up next** for shuffle and repeat. Tap a timed lyric to seek to it.
 Press Back to keep listening while you browse. The media notification controls background playback.
-Its skip buttons follow **Seek step**, including while casting. After a call, OwnTV resumes the
-same film unless you paused it yourself or changed titles.
+The notification’s rewind and fast-forward buttons follow **Seek step**, including while casting.
+If your phone shows Previous and Next for a standalone film, those buttons also seek by that amount.
+In a queue they still change items. After a call, OwnTV resumes the same film unless you paused
+it yourself or changed titles.
 
 Files always has a **This device** tab; a **Jellyfin** tab appears once a Jellyfin server is added and a
 **WebDAV** tab once a WebDAV server is saved (see **Jellyfin** and **WebDAV servers**). Files returns to
