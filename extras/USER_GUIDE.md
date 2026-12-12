@@ -547,6 +547,8 @@ A video picks up subtitles with the same base filename. Use **Change folder** to
 Songs open the portrait music player. Swipe across the cover to change tracks or swipe up to open
 lyrics or the queue. Open **Up next** for shuffle and repeat. Tap a timed lyric to seek to it.
 Press Back to keep listening while you browse. The media notification controls background playback.
+Its skip buttons follow **Seek step**, including while casting. After a call, OwnTV resumes the
+same film unless you paused it yourself or changed titles.
 
 Files always has a **This device** tab; a **Jellyfin** tab appears once a Jellyfin server is added and a
 **WebDAV** tab once a WebDAV server is saved (see **Jellyfin** and **WebDAV servers**). Files returns to
@@ -640,7 +642,8 @@ channel. A **sleep timer** lives in the same menu — and on the full-screen pla
 
 **Where:** the cast button at the top right or the player
 Appears only when there is a receiver on your network. The television plays the stream itself, so
-the phone's lock screen and notification then drive *it*.
+the phone's lock screen and notification then drive *it*. When you cast during playback,
+OwnTV stops the local player first and requests a new link for Stalker streams.
 
 > The receiver decodes the stream, and a Chromecast cannot play raw MPEG-TS — a large share of an
 > IPTV catalogue. OwnTV says so plainly rather than failing silently.
@@ -779,9 +782,12 @@ finds any setting by its name, and **Quick** holds the rows you pin yourself by 
 | **Auto frame rate for films and series** · **for Live TV** | Picture | Two switches; an earlier single setting carries into both. Off by default; full screen, seamless switches only; warns where the display can't be asked |
 | **Film buffer** · **Network timeout** · **Reconnect attempts** | Player | Films, episodes and catch-up on a bad line. Auto / 1 = as before |
 | **Reset saved live TV player choices** | Player | Undo per-channel player choices |
-| **Delay for this output** | Sound & subtitles | An audio delay for the output playing now — Bluetooth, the phone's speakers, headphones, HDMI — each kept on its own |
+| **Custom DNS** | App | ExoPlayer uses the custom resolver. mpv uses system DNS |
+| **Delay for this output** | Sound & subtitles | An audio delay for the output playing now — Bluetooth, the phone's speakers, headphones, HDMI — each saved on this device only |
 | **FFmpeg audio for ExoPlayer** | Sound & subtitles | Decode sound the phone has no decoder for. Off by default; applies after a restart |
-| **Prefer SDR** | Picture | When a stream offers both SDR and HDR, play the SDR one. Off by default |
+| **Saved zoom** · **Saved volume** | Picture · Sound & subtitles | Each count and reset applies only to your current profile. Resetting one keeps the other |
+| **Saved audio sync** | Sound & subtitles | Reset clears saved corrections for all profiles. The Audio menu shows when tunneling prevents a saved delay from taking effect |
+| **Prefer SDR** | Picture | Both ExoPlayer and mpv prefer SDR when the stream offers both SDR and HDR. Off by default |
 | **Dolby and DTS passthrough** · **Night mode** · **Volume leveling** | Sound & subtitles | Send Dolby/DTS undecoded (on) or decode in the app; turn loud scenes down; even out loudness between channels. Night mode and leveling work on both engines |
 | **Maximum video quality** · **Maximum quality on mobile data** | Picture | The highest picture played when a stream offers several; the mobile-data limit follows a Wi-Fi ⇄ mobile switch while playing |
 | **Software decoding above 1080p** | Picture | Off. Lets 4K play in software when hardware decoding is off or fails; only for a fast phone |

@@ -44,6 +44,11 @@
 - **🔐 DRM: the newer Kodi `drm` and `drm_legacy` playlist lines (ahXN00/OwnTV#393)**
 
 ### 🐛 Fixes
+- **🎚️ Saved zoom and volume counts and resets follow the active profile**
+- **🔊 The audio menu explains when tunneling prevents a saved delay from taking effect**
+- **⏸️ A manual pause or title change cancels automatic resume after an interruption**
+- **⏩ Notification controls follow the Seek step setting**
+- **📺 Cast waits for local playback to stop and requests a fresh Stalker link**
 - **🔄 Player: with auto-rotate off, videos open upright and a rotate button turns them (#82)**
 - **📺 Player channel list: a programme that ends is replaced by the next one**
 - **📺 Live TV: the now and next card moves on when a programme ends (ahXN00/OwnTV#400)**

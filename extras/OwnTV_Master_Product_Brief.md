@@ -138,16 +138,22 @@ than growing.
   can arm itself when the screen goes off or on mobile data, and remembers the choice per channel.
 - **Background playback** — a `mediaPlayback` foreground service hung on core's `PlaybackSession`
   token, so the lock screen, the notification and the media buttons are the session's own rather than
-  a second copy that can disagree with it.
+  a second copy that can disagree with it. Notification skips use the configured Seek step.
 - **Audio focus for a phone** — a call **pauses** the film rather than playing it quietly under the
-  caller, and it plays on by itself when the call ends; WhatsApp and other internet calls too (from
-  Android 12). A notification sound only turns it down for a moment. Unplugging headphones stops it
+  caller. Playback resumes when the call ends unless the user paused again or changed titles.
+  This includes WhatsApp and other internet calls from Android 12. A notification sound only turns
+  it down for a moment. Unplugging headphones stops it
   instead of switching to the loudspeaker. Play after a live pause of over a minute goes back to the
   live edge rather than resuming old pictures. These differ from the television's defaults on purpose.
 - **Casting (Google Cast)** — sender-side only, and absent from the television by nature: an Android
   TV box *is* a receiver. `CastPlaybackEngine` is another `PlaybackEngine`, so the lock screen and
   notification followed it for free. A stream a receiver cannot decode gets a readable, translated
-  refusal rather than a silent failure.
+  refusal rather than a silent failure. During takeover the phone waits briefly for local
+  playback to stop and requests a fresh Stalker link.
+- **Playback preferences** — saved zoom and volume counts and resets follow the active profile.
+  All profiles share saved audio sync for a stream. Output latency stays on the device. Both engines
+  support Prefer SDR. Only ExoPlayer uses custom DNS for playback. The audio menu explains when
+  hardware tunneling prevents a saved delay from taking effect.
 
 ### 2.4 Subtitles & audio
 

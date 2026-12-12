@@ -87,6 +87,8 @@ Scan to join from your phone:
   the screen goes off or you leave Wi-Fi, and it remembers your choice per channel.
 - **Catch-up TV**, **rewind live TV** into your provider's archive, and **Go live** again.
 - **Multiview** — several live channels at once, with sound on the one you choose.
+- Notification skip buttons follow **Seek step**, including during Google Cast playback.
+- After a call, a film stays paused if you paused it yourself or changed titles.
 - Hand a stream to **another player app** if you would rather.
 
 ### 🧭 Browse
