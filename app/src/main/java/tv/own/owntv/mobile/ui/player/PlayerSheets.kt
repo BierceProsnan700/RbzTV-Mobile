@@ -295,6 +295,7 @@ private const val AV_SYNC_LIMIT_MS = 5_000
 @Composable
 private fun AudioSheet(player: PlaybackEngine, onDismiss: () -> Unit) {
     val tracks = remember { player.audioTracks() }
+    val tunneled by player.audioDelayTunneled.collectAsStateWithLifecycle()
     val delay by player.audioDelayMs.collectAsStateWithLifecycle()
     val remembered by player.audioDelayRemembered.collectAsStateWithLifecycle()
     val title = stringResource(R.string.player_audio_track)
@@ -309,25 +310,27 @@ private fun AudioSheet(player: PlaybackEngine, onDismiss: () -> Unit) {
                     checked = track.selected,
                 )
             }
-            // Lip sync, for a badly muxed file where the voices arrive before or after the mouths.
-            // Offered on everything the full-screen player plays, exactly as the television offers it.
-            StageSettingRow(title = stringResource(R.string.player_av_sync), minHeight = 48.dp) {
-                StageStepper(
-                    value = formatDelay(delay),
-                    onMinus = { player.adjustAudioDelay(-AV_SYNC_STEP_MS) },
-                    onPlus = { player.adjustAudioDelay(AV_SYNC_STEP_MS) },
-                    minusEnabled = delay > -AV_SYNC_LIMIT_MS,
-                    plusEnabled = delay < AV_SYNC_LIMIT_MS,
-                )
+            if (tunneled && (remembered || delay != 0)) {
+                EmptyNote(stringResource(R.string.player_av_sync_tunneled, formatDelay(delay)))
+            } else if (!tunneled && player.audioDelayAvailable()) {
+                StageSettingRow(title = stringResource(R.string.player_av_sync), minHeight = 48.dp) {
+                    StageStepper(
+                        value = formatDelay(delay),
+                        onMinus = { player.adjustAudioDelay(-AV_SYNC_STEP_MS) },
+                        onPlus = { player.adjustAudioDelay(AV_SYNC_STEP_MS) },
+                        minusEnabled = delay > -AV_SYNC_LIMIT_MS,
+                        plusEnabled = delay < AV_SYNC_LIMIT_MS,
+                    )
+                }
+                // The error belongs to the stream, not to the user: remembering it keeps the correction on
+                // this film alone rather than carrying it onto everything watched afterwards.
+                StageSettingRow(
+                    title = stringResource(R.string.player_av_sync_remember),
+                    minHeight = 48.dp,
+                    role = Role.Switch,
+                    onClick = { player.toggleRememberAudioDelay() },
+                ) { StageSwitch(remembered) }
             }
-            // The error belongs to the stream, not to the user: remembering it keeps the correction on
-            // this film alone rather than carrying it onto everything watched afterwards.
-            StageSettingRow(
-                title = stringResource(R.string.player_av_sync_remember),
-                minHeight = 48.dp,
-                role = Role.Switch,
-                onClick = { player.toggleRememberAudioDelay() },
-            ) { StageSwitch(remembered) }
         }
     }
 }
