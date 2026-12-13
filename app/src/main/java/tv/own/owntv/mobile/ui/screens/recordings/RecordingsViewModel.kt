@@ -22,6 +22,8 @@ import tv.own.owntv.core.customize.ItemCategory
 import tv.own.owntv.core.database.dao.ChannelDao
 import tv.own.owntv.core.database.entity.RecordingEntity
 import tv.own.owntv.core.database.entity.RecordingRuleEntity
+import tv.own.owntv.core.download.DownloadServerProfileStore
+import tv.own.owntv.core.download.RemoteFileRelay
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.model.RecordingStatus
 import tv.own.owntv.core.recording.RecordingManager
@@ -45,6 +47,7 @@ class RecordingsViewModel(
     private val vodTuner: VodTuner,
     private val channelDao: ChannelDao,
     private val customize: CustomizationStore,
+    private val servers: DownloadServerProfileStore,
 ) : ViewModel() {
 
     /** Hand the user the location itself: no file manager browses the app's own storage since Android 11. */
@@ -53,27 +56,27 @@ class RecordingsViewModel(
         clipboard.setPrimaryClip(android.content.ClipData.newPlainText(path, path))
     }
 
-    /**
-     * **Move** a finished recording wherever the user says, through the system's own save dialog.
-     *
-     * Recordings land in the app's own folder unless the user has chosen another, and that folder is
-     * invisible to every file manager since Android 11 — so this is the way out. It used to be a
-     * copy, which left two of everything and a row still pointing at the hidden one; now the row
-     * follows the file.
-     *
-     * Copy, take a lasting grant, re-point the row, then delete the original — in that order. A
-     * refused grant abandons the move as a copy rather than leaving the row pointing at a file that
-     * would stop opening the next time the app starts.
-     */
+    fun exportName(recording: RecordingEntity): String {
+        val path = recording.filePath ?: return StorageAccess.sanitize(recording.title)
+        if (!RemoteFileRelay.isRemote(path)) return path.substringAfterLast('/')
+        return recordingExportName(recording.title, servers.exportFileName(path))
+    }
+
+    /** Remote exports keep the server original. Local files move only after a lasting grant. */
     fun export(recording: RecordingEntity, target: android.net.Uri) {
-        val source = MediaTarget.of(context, recording.filePath) ?: return
+        val path = recording.filePath ?: return
+        val source = MediaTarget.of(context, path)
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             val copied = runCatching {
                 context.contentResolver.openOutputStream(target)?.use { out ->
-                    source.openInput().use { it.copyTo(out) }
+                    if (source != null) source.openInput().use { it.copyTo(out) }
+                    else RemoteFileRelay.open(path).use { relay ->
+                        val copiedBytes = java.net.URL(relay.url).openStream().use { it.copyTo(out) }
+                        check(copiedBytes == recording.bytes)
+                    }
                 } != null
             }.getOrDefault(false)
-            if (!copied) return@launch
+            if (!copied || source == null) return@launch
             if (!StorageAccess.persistAccess(context, target)) return@launch
             recordings.relocate(recording, target.toString())
         }
@@ -109,7 +112,7 @@ class RecordingsViewModel(
 
     /** Paths of finished items whose file is gone (drive formatted, swapped or unplugged). */
     val missingFiles: StateFlow<Set<String>> = rows
-        .map { list -> list.filter { it.status == tv.own.owntv.core.model.RecordingStatus.COMPLETED }.map { it.filePath } }
+        .map { list -> list.filter { it.status == tv.own.owntv.core.model.RecordingStatus.COMPLETED }.map { it.filePath }.filterNot { RemoteFileRelay.isRemote(it) } }
         .missingFiles(context)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 

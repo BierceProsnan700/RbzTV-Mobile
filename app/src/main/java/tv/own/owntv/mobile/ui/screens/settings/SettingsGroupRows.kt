@@ -607,6 +607,7 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
     val channel = vm.startupChannel.pref(null)
     val updateOnStart = s.updateCheckOnStart.pref(true)
     val proxy = s.proxyConfig.pref(tv.own.owntv.core.network.ProxyConfig())
+    val verifyMpv = s.verifyMpvCertificates.pref(false)
     val dns = s.dnsConfig.pref(tv.own.owntv.core.network.DnsConfig())
     val root = s.downloadRoot.pref("")
     val wifiOnly = s.downloadsWifiOnly.pref(false)
@@ -615,7 +616,9 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
     val on = stringResource(R.string.common_on)
     val off = stringResource(R.string.common_off)
     val dnsHost = dns.dohUrl.ifBlank { dns.host }.removePrefix("https://").substringBefore('/')
-    val volume = remember(root) { volumeName(context, root.ifBlank { null }) }
+    val location = org.koin.compose.koinInject<tv.own.owntv.core.download.DownloadDestination>().locationLabel.pref(null)
+    val volume = location?.ifBlank { stringResource(R.string.files_folder_unavailable) }
+        ?: remember(root) { volumeName(context, root.ifBlank { null }) }
 
     val lockVm: tv.own.owntv.mobile.ui.categorylock.SettingsPinViewModel = org.koin.androidx.compose.koinViewModel()
     val settingsLock by lockVm.lock.collectAsStateWithLifecycle()
@@ -686,6 +689,9 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
                     "tab_DNS", MobileIcons.Translate, stringResource(R.string.settings_dns), stringResource(R.string.settings_line_dns),
                     if (dns.enabled && dnsHost.isNotBlank()) dnsHost else if (dns.enabled) on else off, SettingsLeaf.DNS.route,
                 ),
+                switchItem("verify_mpv_certificates", MobileIcons.Translate, stringResource(R.string.settings_verify_mpv_certificates), null, verifyMpv) {
+                    vm.edit { setVerifyMpvCertificates(it) }
+                },
             ),
         ),
         SettingSection(

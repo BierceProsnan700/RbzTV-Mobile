@@ -519,7 +519,7 @@ class VodTuner(
      */
     suspend fun playRecording(filePath: String, title: String, posterUrl: String?, categoryId: Long? = null): Boolean {
         val pid = currentProfileId() ?: return false
-        if (settings.externalPlayerFor(MediaType.LIVE).first()) {
+        if (!tv.own.owntv.core.download.RemoteFileRelay.isRemote(filePath) && settings.externalPlayerFor(MediaType.LIVE).first()) {
             externalPlayerLauncher.launch(filePath, title)
             return false
         }

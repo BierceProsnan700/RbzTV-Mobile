@@ -217,22 +217,55 @@ The server also appears in **Files** under the **Jellyfin** tab. Open **Jellyfin
 artists, albums and songs, with **Recently added**, **Recently played** and search. The player queues the
 album and uses Jellyfin's lyrics and artwork when the server has them.
 
-### WebDAV servers
+### WebDAV and SMB servers
 
-A WebDAV server — rclone, Nextcloud, a NAS — can be browsed in Files and used as a download
-destination. Setting up the share is done on the server; OwnTV only needs its address and an account.
+**Where:** Settings → Sources & guide → Playlists → Add Source → **Type it here** → **WebDAV** or
+**SMB** · Downloads → **Download servers** → **Add server**
 
-**Where:** Settings → Sources & guide → Playlists → **Add WebDAV server** · Downloads → **Download servers**
+Use **Read only** for a media library: it is browsed and played without a write test and is never
+offered as a download folder. Turn it off for a destination where OwnTV may create, rename and
+remove files. **Test connection** checks the access you chose. Editing a saved server shows its
+password as dots; leave it blank to keep it.
 
-Enter the WebDAV address (for example `https://server/dav`), an optional name, your username and
-password, then tap **Test connection**. Pick a folder — or create one with **New folder** — and
-tap **Use this folder**. A Jellyfin address cannot be used here: Jellyfin only plays.
+- For WebDAV, enter the complete address, for example `https://server/dav`.
+- For an SMB share, enter `smb://host/share` or include a subfolder. A local IP address works
+  in place of the host name. Use your account name or `DOMAIN\user` and enter the password
+  separately. OwnTV requires signing or encryption. SMB1 and guest access are unavailable.
+- Use `smb3://host/share` to require SMB3 encryption. If the server cannot provide it, the
+  connection fails. Use the same address form when adding the server from Files.
 
-When you download a film or episode, **Download to** offers **This device** or one of your download
-servers. To see a finished file in Jellyfin, add the server folder it was saved to to a Jellyfin
-library. If the server is offline when a download starts, you can continue on this device or stop.
+Exporting a remote recording saves a copy on your phone and leaves the server file in place.
 
-For a backup that carries Jellyfin sign-in and the WebDAV password, select **Sources**, **Settings**, **History**, and **Resume** and set a backup password. The backup also carries the saved server and folder, plus resume and recent activity.
+Open the **WebDAV · SMB · SMB3** tab in Files for playback, subtitles, resume and copying
+to your device. If the tab already shows saved folders, use **Manage folders → Add folder**
+to add the new share or a subfolder.
+In **Downloads**, tap the folder icon, open **Download folder** and choose one destination for
+movies, episodes and recordings. It lists **This device** and your writable servers only; ✓ marks
+the current one. Select a server folder and **Use this folder**, or **This device** for local
+storage. Adding a server alone leaves the current location unchanged. Scheduled recordings and
+queued downloads keep their original targets. Existing files stay where they are.
+
+SMB receives live transport streams and HLS as they are recorded. Keep space on the phone for DASH
+processing and for recordings uploaded to WebDAV after capture. A recording whose stream dropped
+and reconnected is still kept on the server. Finished server files appear in Downloads under
+**Download servers**. Deleting a finished server download removes it from the list and leaves the
+file on the server; deleting an unfinished one also removes its partial file. Deleting a recording
+removes its file on the server.
+
+**Settings → Network → Check certificates on mpv** checks HTTPS certificates on the next
+playback. It starts off. A provider with an expired or untrusted certificate may stop playing
+in mpv when this is enabled.
+
+If a download server goes offline, OwnTV asks whether to continue the affected download on the
+phone. **Stop** leaves it as **Failed · Connection lost** with **Retry**. Either choice leaves your
+saved location unchanged.
+
+For an encrypted backup, set a password and select **Sources** to include Jellyfin sign-in
+and your saved SMB and WebDAV accounts, passwords and destination. **Settings** also includes
+the server list and folder choices. Select **History** and **Resume** for viewing activity.
+Jellyfin uses its session token. If the server invalidates it, sign in again. Android may
+ask for access to a local folder again after a reinstall or on a different device.
+The backup stores locations and account details. Media files stay in their folders.
 
 ### 🗂️ Several playlists
 **Where:** the playlist button at the top right
@@ -553,7 +586,7 @@ In a queue they still change items. After a call, OwnTV resumes the same film un
 it yourself or changed titles.
 
 Files always has a **This device** tab; a **Jellyfin** tab appears once a Jellyfin server is added and a
-**WebDAV** tab once a WebDAV server is saved (see **Jellyfin** and **WebDAV servers**). Files returns to
+**WebDAV** tab once a WebDAV or SMB server is saved (see **Jellyfin** and **WebDAV and SMB servers**). Files returns to
 the same tab and folder after the player. **Manage folders** lists the folders you added to Files; until
 you add one, each server tab opens at the top of the server. Tap **Add folder** and pick **This device**
 (Android's folder picker opens), **Jellyfin** or **WebDAV** and the server; tick the folders you want —
@@ -570,14 +603,16 @@ Three tabs — **Recordings** (opens first), **Movies**, **Series** — with a f
 measured transfer rate, and pause · resume · retry · delete per item. Downloads keep running when you
 leave the app. A download adds connections, up to eight, while each makes it faster, never more than
 your playlist allows. A failed one says why (account busy, connection lost, not enough space, …), and
-a finished one whose file is gone says **File missing**.
+a finished one whose file is gone says **File missing**. Finished files on a server are listed under
+**Download servers**.
 On a playlist that allows one stream, pressing Play during a download pauses it and asks **Pause
 download and watch** or **Keep downloading**, with **Don't ask again**; change the answer later under
 **Watching while downloading** in the download options.
 
 ### 📂 Choose where they are saved
 **Where:** Settings → App → **Download folder**
-Pick any folder with your phone's own folder picker, an SD card included. **Export** copies a
+Pick any folder with your phone's own folder picker, an SD card included, or a writable download
+server (see **WebDAV and SMB servers**). **Export** copies a
 finished download or recording anywhere you like. If that folder goes missing — a card removed, or
 permission withdrawn — downloads go to OwnTV's own folder until it is back, and the Downloads screen
 says so.

@@ -74,6 +74,9 @@ Scan to join from your phone:
 
 ### 🎬 Playback
 
+- Browse **SMB and WebDAV** shares, choose one device or server folder for downloads and recordings.
+- Turn on certificate checks for HTTPS playback in mpv under **Network**.
+
 - **Two engines** — libmpv for films and series and the widest codec/HDR support, ExoPlayer for
   fast-starting Live TV, with an automatic handover between them and a **per-channel compatibility
   mode** when a stream only likes one of them.

@@ -227,7 +227,7 @@ class DownloadsViewModel(
     fun setDownloadRoot(path: String) {
         viewModelScope.launch {
             releasePreviousTree(path)
-            settings.setDownloadRoot(path)
+            downloadManager.setDeviceRoot(path)
         }
     }
 
@@ -244,7 +244,7 @@ class DownloadsViewModel(
             if (!StorageAccess.persistAccess(context, tree)) return@launch
             val stored = tree.toString()
             releasePreviousTree(stored)
-            settings.setDownloadRoot(stored)
+            downloadManager.setDeviceRoot(stored)
             withContext(Dispatchers.IO) { MediaRoot.of(context, stored).ensureFolders() }
         }
     }

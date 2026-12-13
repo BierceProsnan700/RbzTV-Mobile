@@ -96,10 +96,7 @@ fun SettingsPlaylistsPage(
     SettingsStagePage(modifier) {
         item(key = "add") {
             Box(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StageButton(onClick = { nav(SettingsLeaf.ADD_SOURCE.route) }, text = stringResource(R.string.settings_sources_add), icon = MobileIcons.Add, small = true)
-                    StageButton(onClick = { destination.addServer() }, text = stringResource(R.string.settings_sources_add_webdav), icon = MobileIcons.Storage, small = true)
-                }
+                StageButton(onClick = { nav(SettingsLeaf.ADD_SOURCE.route) }, text = stringResource(R.string.settings_sources_add), icon = MobileIcons.Add, small = true)
             }
         }
         if (sources.isEmpty() && webdav.isEmpty()) item(key = "empty") { PageNote(stringResource(R.string.settings_sources_empty)) }
@@ -131,7 +128,8 @@ fun SettingsPlaylistsPage(
                 val separator = stringResource(R.string.settings_sources_details_separator)
                 StageMenuItem(
                     server.title, { destination.edit(server) }, icon = MobileIcons.Storage, chevron = true,
-                    value = listOfNotNull(stringResource(R.string.setup_webdav), stringResource(R.string.settings_sources_webdav_use)).joinToString(separator),
+                    value = listOfNotNull(stringResource(if (server.smb) R.string.setup_smb else R.string.setup_webdav),
+                        stringResource(if (server.readOnly) R.string.server_read_only else R.string.settings_sources_webdav_use)).joinToString(separator),
                 )
             }
         }

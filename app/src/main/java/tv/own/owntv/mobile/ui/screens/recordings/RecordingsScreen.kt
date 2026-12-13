@@ -150,7 +150,7 @@ fun RecordingsScreen(
             vm = vm,
             onSaveCopy = {
                 savingCopyOf = recording
-                saveCopy.launch(recording.filePath?.substringAfterLast('/') ?: recording.title)
+                saveCopy.launch(vm.exportName(recording))
             },
             onDelete = { confirmDelete = recording },
             onDismiss = { menuFor = null },
@@ -172,7 +172,9 @@ fun RecordingsScreen(
     confirmDelete?.let { recording ->
         StageConfirmSheet(
             title = stringResource(R.string.content_downloads_delete_title, recording.title),
-            text = stringResource(R.string.recording_delete_message),
+            text = stringResource(if (tv.own.owntv.core.download.RemoteFileRelay.isRemote(recording.filePath) ||
+                tv.own.owntv.core.download.isServerDownload(recording.filePath)) R.string.files_delete_message
+                else R.string.recording_delete_message),
             confirm = stringResource(R.string.common_delete),
             confirmIcon = MobileIcons.Delete,
             danger = true,
@@ -232,7 +234,7 @@ private fun RecordingRow(recording: RecordingEntity, onClick: () -> Unit, onLong
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            tv.own.owntv.core.storage.MediaFolders.crumb(recording.filePath, "/")?.takeIf { '/' in it }?.let {
+            tv.own.owntv.core.storage.MediaFolders.crumb(recording.filePath?.takeUnless { tv.own.owntv.core.download.isServerDownload(it) || tv.own.owntv.core.download.RemoteFileRelay.isRemote(it) }, "/")?.takeIf { '/' in it }?.let {
                 Text(PATH_ELLIPSIS + it, style = stageText(10f, 500), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -320,7 +322,7 @@ private fun RecordingMenu(
             StageMenuItem(stringResource(R.string.settings_export), act(onSaveCopy), icon = MobileIcons.Save)
         }
         // Where the file actually is, spelled out in full and copied on a tap — the download menu's row.
-        recording.filePath?.let { stored ->
+        recording.filePath?.takeUnless { tv.own.owntv.core.download.isServerDownload(it) || tv.own.owntv.core.download.RemoteFileRelay.isRemote(it) }?.let { stored ->
             val path = tv.own.owntv.core.storage.StorageAccess.folderLabel(stored) ?: stored
             StageSettingRow(
                 title = stringResource(R.string.settings_backup_location),
