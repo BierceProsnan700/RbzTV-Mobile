@@ -4,6 +4,12 @@ import android.content.Context
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import tv.own.owntv.mobile.playback.PlaybackService
@@ -18,8 +24,10 @@ import tv.own.owntv.player.PlaybackSession
  * the receiver giving it back.
  */
 interface CastHandoff {
-    /** Stop local playback because the television is taking it, and say where it had got to. */
-    fun releaseToCast(): Long
+    val castPositionMs: Long
+
+    /** Stop local playback and wait a bounded time for the connection to close. */
+    suspend fun releaseToCast()
 
     /** Play the same thing on this phone again, from [positionMs]. */
     fun resumeFromCast(positionMs: Long)
@@ -39,6 +47,7 @@ interface CastHandoff {
 class CastController(
     private val context: Context,
     private val session: PlaybackSession,
+    private val seekStepMs: StateFlow<Long>,
 ) {
 
     private val castContext: CastContext? =
@@ -53,6 +62,16 @@ class CastController(
 
     /** What the receiver calls itself — "Living Room TV" — for the message over the picture. */
     val deviceName: StateFlow<String?> = _deviceName
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var takeover: Job? = null
+    private var pendingPosition: Long? = null
+
+    private fun cancelTakeover() {
+        takeover?.cancel()
+        takeover = null
+        pendingPosition = null
+    }
 
     private var connected: CastSession? = null
     private var owner: CastHandoff? = null
@@ -94,6 +113,7 @@ class CastController(
      * getting it on the handset would be the confusing outcome, not the helpful one.
      */
     fun offer(owner: CastHandoff, request: CastRequest): Boolean {
+        cancelTakeover()
         this.owner = owner
         current = request
         val s = connected ?: return false
@@ -109,6 +129,7 @@ class CastController(
     /** The caller stopped playing altogether. The device stays connected, ready for the next thing. */
     fun release(owner: CastHandoff) {
         if (this.owner !== owner) return
+        cancelTakeover()
         this.owner = null
         current = null
         _engine.value?.let { it.stopRemote(); it.detach() }
@@ -116,32 +137,41 @@ class CastController(
     }
 
     private fun takeOver(s: CastSession) {
+        if (connected === s && (_engine.value != null || pendingPosition != null)) return
+        cancelTakeover()
         connected = s
         _deviceName.value = s.castDevice?.friendlyName
         val request = current ?: return
         val handoff = owner ?: return
         // Where the phone had got to. A live channel resumes at the edge, so its position is not a
         // place to start from and is deliberately thrown away.
-        val position = handoff.releaseToCast()
-        startRemote(s, request.copy(startPositionMs = if (request.isLive) 0L else position))
+        val position = if (request.isLive) 0L else handoff.castPositionMs
+        pendingPosition = position
+        takeover = scope.launch {
+            val fresh = request.forTakeover(position, handoff::releaseToCast)
+            ensureActive()
+            pendingPosition = null
+            startRemote(s, fresh, position)
+        }
     }
 
-    private fun startRemote(s: CastSession, request: CastRequest) {
-        val remote = CastPlaybackEngine(s)
+    private fun startRemote(s: CastSession, request: CastRequest?, resumePosition: Long = 0L) {
+        val remote = CastPlaybackEngine(s, seekStepMs)
         _engine.value = remote
         // The lock screen, the media buttons and the notification follow the engine, so they follow
         // the television without a second implementation of any of the three.
         session.attach(remote)
         PlaybackService.start(context)
-        remote.load(request)
+        if (request == null) remote.refuse(resumePosition) else remote.load(request)
     }
 
     private fun handBack() {
         connected = null
         _deviceName.value = null
-        val remote = _engine.value ?: return
-        val position = remote.position.value
-        remote.detach()
+        val remote = _engine.value
+        val position = pendingPosition ?: remote?.position?.value ?: return
+        cancelTakeover()
+        remote?.detach()
         _engine.value = null
         // Withdrawn before the local engine starts: the tuner attaches its own on the way back in,
         // and two attaches racing would leave the session pointing at a stopped engine.

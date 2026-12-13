@@ -331,7 +331,7 @@ private fun LazyListScope.musicGroup(heading: Int, rows: List<JellyfinMusicItem>
     if (rows.isEmpty()) return
     item(key = "heading-$heading") {
         Text(stringResource(heading), Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
-            style = stageText(14f, 800), color = LocalStagePalette.current.muted, maxLines = 1)
+            style = stageText(14f, 800), color = LocalStagePalette.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     items(rows, key = { it.id }) { item -> MusicRow(item, item.id == playingId, null) { open(item) } }
 }
@@ -390,7 +390,7 @@ private fun AlbumPage(
                                 pluralStringResource(R.plurals.files_music_song_count, tracks.size, tracks.size),
                                 total.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
                             ).joinToString(stringResource(R.string.content_epg_bits_separator)),
-                            style = stageText(12f, 500), color = palette.muted, maxLines = 1,
+                            style = stageText(12f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -424,7 +424,7 @@ private fun MusicRow(item: JellyfinMusicItem, playing: Boolean, number: Int?, on
         if (number != null) {
             Box(Modifier.width(24.dp), contentAlignment = Alignment.CenterEnd) {
                 if (playing) StageIcon(MobileIcons.MusicNote, 16.dp, accent)
-                else Text(number.toString(), style = stageText(12.5f, 700), color = palette.dim, maxLines = 1)
+                else Text(number.toString(), style = stageText(12.5f, 700), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))) {
@@ -440,7 +440,7 @@ private fun MusicRow(item: JellyfinMusicItem, playing: Boolean, number: Int?, on
             StageTag(stringResource(R.string.shell_now_playing), tone = StageTagTone.ACCENT)
         } else {
             item.durationMs?.takeIf { it > 0 && item.type != ARTIST && item.type != ALBUM }?.let {
-                Text(DateUtils.formatElapsedTime(it / 1000), style = stageText(12f, 600), color = palette.dim, maxLines = 1)
+                Text(DateUtils.formatElapsedTime(it / 1000), style = stageText(12f, 600), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

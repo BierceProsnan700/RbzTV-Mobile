@@ -138,16 +138,24 @@ than growing.
   can arm itself when the screen goes off or on mobile data, and remembers the choice per channel.
 - **Background playback** — a `mediaPlayback` foreground service hung on core's `PlaybackSession`
   token, so the lock screen, the notification and the media buttons are the session's own rather than
-  a second copy that can disagree with it.
+  a second copy that can disagree with it. Rewind and fast-forward use the configured Seek step.
+  On phones that show Previous and Next for standalone films, those buttons also seek by that step.
+  Queues and live channels keep their navigation controls.
 - **Audio focus for a phone** — a call **pauses** the film rather than playing it quietly under the
-  caller, and it plays on by itself when the call ends; WhatsApp and other internet calls too (from
-  Android 12). A notification sound only turns it down for a moment. Unplugging headphones stops it
+  caller. Playback resumes when the call ends unless the user paused again or changed titles.
+  This includes WhatsApp and other internet calls from Android 12. A notification sound only turns
+  it down for a moment. Unplugging headphones stops it
   instead of switching to the loudspeaker. Play after a live pause of over a minute goes back to the
   live edge rather than resuming old pictures. These differ from the television's defaults on purpose.
 - **Casting (Google Cast)** — sender-side only, and absent from the television by nature: an Android
   TV box *is* a receiver. `CastPlaybackEngine` is another `PlaybackEngine`, so the lock screen and
   notification followed it for free. A stream a receiver cannot decode gets a readable, translated
-  refusal rather than a silent failure.
+  refusal rather than a silent failure. During takeover the phone waits briefly for local
+  playback to stop and requests a fresh Stalker link.
+- **Playback preferences** — saved zoom and volume counts and resets follow the active profile.
+  All profiles share saved audio sync for a stream. Output latency stays on the device. Both engines
+  support Prefer SDR. Only ExoPlayer uses custom DNS for playback. The audio menu explains when
+  hardware tunneling prevents a saved delay from taking effect.
 
 ### 2.4 Subtitles & audio
 
@@ -168,7 +176,7 @@ television's.
 
 ## 3. Browse
 
-Jellyfin servers appear in the playlist switcher. OwnTV can sign in with Quick Connect or a password and sync movies, shows, seasons and episodes for browsing and search. Movies and episodes play inside OwnTV with two-way resume and watched status. Files includes a Jellyfin music browser with live server listings and lyrics. Downloads can save to the device or a writable WebDAV folder that Jellyfin scans.
+Jellyfin servers appear in the playlist switcher. OwnTV can sign in with Quick Connect or a password and sync movies, shows, seasons and episodes for browsing and search. Movies and episodes play inside OwnTV with two-way resume and watched status. Files includes a Jellyfin music browser with live server listings and lyrics. WebDAV and SMB servers are added in Add Source beside the playlists (on the TV also by QR from a phone) or from Downloads. A read-only server is browsed and played in Files through a local relay and is never offered as a download folder. One destination, the device or a writable server folder, serves new downloads and recordings; the device is the default. SMB requires signing or encryption, with an option to require SMB3 encryption. Finished server files are listed under Download servers in Downloads; deleting a finished server download keeps the file on the server. If the server is offline when a transfer starts, OwnTV offers to continue on the device. Network settings also offer certificate verification for mpv playback.
 
 ### 3.1 Shell & navigation
 

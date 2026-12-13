@@ -71,10 +71,6 @@ class PlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        // Post once, synchronously, before anything can await a network image: a service that has not
-        // called startForeground() within a few seconds of being started is killed outright.
-        val local = tuner.currentEngine
-        startForeground(build(Shown(local.currentMeta.value, local.isPlaying.value, local.audioOnly.value, local.isLiveContent)))
         // Whichever engine has the stream. While casting the notification must read the receiver, or
         // it would sit there saying paused at 00:00 for something playing perfectly well next door.
         //
@@ -108,7 +104,7 @@ class PlaybackService : Service() {
         val meta: MediaMeta,
         val playing: Boolean,
         val audioOnly: Boolean,
-        /** Live has no ±10 s to skip — the buttons would only nudge the stream off the live edge. */
+        /** Live has no seek step — the buttons would only nudge the stream off the live edge. */
         val live: Boolean,
         /** The receiver's name while casting, null while playing here. */
         val castingTo: String? = null,
@@ -121,10 +117,22 @@ class PlaybackService : Service() {
         // The local fallback is the ACTIVE engine, not mpv — otherwise every one of these buttons
         // was a no-op throughout a live channel, on the notification and on the lock screen alike.
         val local = tuner.currentEngine
+        val engine = remote ?: local
+        // Every startForegroundService request needs promotion, including a Cast takeover
+        // while this service is already running. Notification actions use getService instead.
+        if (intent?.action == null) {
+            val shown = Shown(
+                engine.currentMeta.value, engine.isPlaying.value,
+                remote == null && local.audioOnly.value, engine.isLiveContent,
+                castingTo = remote?.let { cast.deviceName.value },
+            )
+            startForeground(build(shown))
+        }
+        val step = engine.seekStepMs.value
         when (intent?.action) {
             ACTION_TOGGLE -> remote?.togglePlayPause() ?: local.togglePlayPause()
-            ACTION_BACK -> remote?.seekBy(-SEEK_MS) ?: local.seekBy(-SEEK_MS)
-            ACTION_FORWARD -> remote?.seekBy(SEEK_MS) ?: local.seekBy(SEEK_MS)
+            ACTION_BACK -> remote?.seekBy(-step) ?: local.seekBy(-step)
+            ACTION_FORWARD -> remote?.seekBy(step) ?: local.seekBy(step)
             ACTION_AUDIO_ONLY -> local.enterAudioOnly()
             ACTION_STOP -> tuner.stop() // which stops this service in turn
         }
@@ -298,10 +306,6 @@ class PlaybackService : Service() {
         private const val ACTION_FORWARD = "tv.own.owntv.mobile.SKIP_FORWARD"
         private const val ACTION_AUDIO_ONLY = "tv.own.owntv.mobile.AUDIO_ONLY"
         private const val ACTION_STOP = "tv.own.owntv.mobile.STOP"
-
-        /** Fixed, for the same reason the Picture-in-Picture window's is: a notification chip is not
-         *  where anyone configures a jump length. */
-        private const val SEEK_MS = 10_000L
 
         /** Called when a stream starts. Safe to call again for a stream already playing. */
         fun start(context: Context) {

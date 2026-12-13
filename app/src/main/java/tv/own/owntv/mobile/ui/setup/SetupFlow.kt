@@ -252,6 +252,8 @@ fun SetupFlow(
                     },
                     // Remote's submission fills the form; the user still presses Start import.
                     initial = remoteInitial,
+                    // Settings' Add a source only: a saved server needs no import, so the page closes.
+                    onServerSaved = if (firstRun) null else leave,
                     onStartXtream = { name, server, user, pass, ua, referer, refresh, live, movies, series, hls, catchupHls ->
                         importName = name.ifBlank { defaultIptvName }
                         vm.startXtream(importName!!, server, user, pass, ua, referer, refresh, live, movies, series, hls, catchupHls)
@@ -557,10 +559,12 @@ private fun RestoreBackup(
 
 /** A Remote submission as the form's own values (the TV fills its Add Source screen the same way). */
 private fun tv.own.owntv.core.companion.CompanionPayload.toFormValues(): SourceFormValues = SourceFormValues(
-    kind = when (type) {
-        tv.own.owntv.core.model.SourceType.M3U -> SourceKind.M3U
-        tv.own.owntv.core.model.SourceType.STALKER -> SourceKind.STALKER
-        tv.own.owntv.core.model.SourceType.JELLYFIN -> SourceKind.JELLYFIN
+    kind = when {
+        storage == tv.own.owntv.core.companion.CompanionPayload.Storage.WEBDAV -> SourceKind.WEBDAV
+        storage == tv.own.owntv.core.companion.CompanionPayload.Storage.SMB -> SourceKind.SMB
+        type == tv.own.owntv.core.model.SourceType.M3U -> SourceKind.M3U
+        type == tv.own.owntv.core.model.SourceType.STALKER -> SourceKind.STALKER
+        type == tv.own.owntv.core.model.SourceType.JELLYFIN -> SourceKind.JELLYFIN
         else -> SourceKind.XTREAM
     },
     name = name,
@@ -577,6 +581,7 @@ private fun tv.own.owntv.core.companion.CompanionPayload.toFormValues(): SourceF
     live = syncLive,
     movies = syncMovies,
     series = syncSeries,
+    readOnly = readOnly,
 )
 
 /**

@@ -12,6 +12,11 @@
 **Database v58**
 
 ### ✨ New features
+- **SMB shares in Files and Downloads**
+- **One device, WebDAV or SMB folder for downloads and recordings**
+- **Optional HTTPS certificate checks for mpv**
+- **WebDAV and SMB servers in Add Source**
+- **Downloads: files on a server in their own group, deleting one keeps the file on the server**
 - **🎵 Music player with lyrics, album covers, shuffle and repeat**
 - **Local file resume, folder search and file deletion**
 - **📁 Files section for video and audio in a folder you choose**
@@ -44,6 +49,17 @@
 - **🔐 DRM: the newer Kodi `drm` and `drm_legacy` playlist lines (ahXN00/OwnTV#393)**
 
 ### 🐛 Fixes
+- **Playback recovery after a stuck stream or quick file switch**
+- **Video surface cleanup during player handovers**
+- **Recordings to a server are kept when the stream dropped and reconnected**
+- **🎚️ Saved zoom and volume counts and resets follow the active profile**
+- **🔊 The audio menu explains when tunneling prevents a saved delay from taking effect**
+- **📺 Correct Prefer SDR and custom DNS help for both players**
+- **⏩ Previous and Next on the phone's media panel seek in a film or episode played on its own**
+- **⏸️ A manual pause or title change cancels automatic resume after an interruption**
+- **⏩ Notification controls follow the Seek step setting**
+- **📺 Fixed a crash when stopping Cast playback**
+- **📺 Cast waits for local playback to stop and requests a fresh Stalker link**
 - **🔄 Player: with auto-rotate off, videos open upright and a rotate button turns them (#82)**
 - **📺 Player channel list: a programme that ends is replaced by the next one**
 - **📺 Live TV: the now and next card moves on when a programme ends (ahXN00/OwnTV#400)**

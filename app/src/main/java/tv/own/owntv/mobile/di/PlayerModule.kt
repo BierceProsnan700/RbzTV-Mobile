@@ -66,12 +66,19 @@ val playerModule = module {
             context = androidContext(),
             focusPolicy = PlaybackSession.FocusPolicy.PAUSE,
             pauseWhenOutputDisconnects = true,
+            seekOnStandaloneSkip = true,
         )
     }
     // Casting. Built with the session, because a cast session takes the lock screen and the audio
     // focus exactly as the local engine does — it is another PlaybackEngine, and nothing else about
     // the media session had to learn what a Chromecast is.
-    single { CastController(context = androidContext(), session = get()) }
+    single {
+        CastController(
+            context = androidContext(),
+            session = get(),
+            seekStepMs = get<tv.own.owntv.player.OwnTVPlayer>().seekStepMs,
+        )
+    }
     single { ownTVPlayer() }
     // Bridges the playing item to the OpenSubtitles search, and owns the downloaded-subtitle cache
     // the settings page deletes from. Bound here rather than with the rest of the subtitle stack

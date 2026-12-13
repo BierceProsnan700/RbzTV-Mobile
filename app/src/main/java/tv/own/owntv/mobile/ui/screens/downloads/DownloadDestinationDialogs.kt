@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,7 +33,9 @@ import tv.own.owntv.mobile.ui.stage.StageButtonStyle
 import tv.own.owntv.mobile.ui.stage.StageField
 import tv.own.owntv.mobile.ui.stage.StageGroupLabel
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
+import tv.own.owntv.mobile.ui.stage.StageSettingRow
 import tv.own.owntv.mobile.ui.stage.StageSheetHeader
+import tv.own.owntv.mobile.ui.stage.StageSwitch
 import tv.own.owntv.mobile.ui.stage.stageAccent
 import tv.own.owntv.mobile.ui.stage.stageText
 
@@ -46,14 +49,6 @@ internal fun DownloadDestinationDialogs(destination: DownloadDestination = koinI
     val step by destination.step.collectAsStateWithLifecycle()
     val fallback by destination.fallback.collectAsStateWithLifecycle()
     when (val current = step) {
-        is Step.Offline -> StageConfirmSheet(
-            title = current.server.title,
-            text = stringResource(R.string.download_server_offline_prompt),
-            confirm = stringResource(R.string.download_server_continue_locally),
-            cancel = stringResource(R.string.download_server_stop),
-            onConfirm = destination::chooseDevice,
-            onDismiss = destination::close,
-        )
         null -> if (fallback.isNotEmpty()) StageConfirmSheet(
             title = stringResource(R.string.download_server_offline_prompt),
             text = fallback.joinToString("\n") { it.title },
@@ -76,18 +71,24 @@ internal fun DownloadDestinationDialogs(destination: DownloadDestination = koinI
 
 @Composable
 private fun ChooseStep(destination: DownloadDestination) {
-    val servers by destination.servers.collectAsStateWithLifecycle()
-    val last by destination.lastServer.collectAsStateWithLifecycle()
+    val all by destination.servers.collectAsStateWithLifecycle()
+    val last by destination.selectedServer.collectAsStateWithLifecycle(initialValue = null)
     val busy by destination.busy.collectAsStateWithLifecycle()
-    StageSheetHeader(stringResource(R.string.download_to_title))
+    // Only servers that may be written to: a read-only one is for browsing and playing, and is
+    // switched over in Download servers rather than offered here as a folder that would refuse.
+    val servers = all.filterNot { it.readOnly }
+    StageSheetHeader(stringResource(R.string.settings_download_folder))
     SheetScroll {
         StageMenuItem(stringResource(R.string.download_to_device), { if (!busy) destination.chooseDevice() },
-            icon = MobileIcons.Download, value = stringResource(R.string.download_to_device_summary))
+            icon = MobileIcons.Download, value = stringResource(R.string.download_to_device_summary),
+            selected = servers.none { it.id == last })
         StageGroupLabel(stringResource(R.string.download_servers).uppercase())
+        if (servers.isEmpty()) SheetText(stringResource(R.string.download_server_none))
         servers.forEach { server ->
             ServerItem(server, selected = server.id == last) { if (!busy) destination.chooseServer(server) }
         }
         StageMenuItem(stringResource(R.string.download_server_add), destination::addServer, icon = MobileIcons.Add)
+        SheetText(stringResource(R.string.recording_staging))
     }
     Message(destination)
 }
@@ -98,7 +99,11 @@ private fun ManageStep(destination: DownloadDestination) {
     StageSheetHeader(stringResource(R.string.download_servers))
     SheetScroll {
         if (servers.isEmpty()) SheetText(stringResource(R.string.download_server_none))
-        servers.forEach { server -> ServerItem(server, selected = false, chevron = true) { destination.edit(server) } }
+        val readOnly = stringResource(R.string.server_read_only)
+        val writable = stringResource(R.string.settings_sources_webdav_use)
+        servers.forEach { server ->
+            ServerItem(server, selected = false, chevron = true, use = if (server.readOnly) readOnly else writable) { destination.edit(server) }
+        }
         StageMenuItem(stringResource(R.string.download_server_add), destination::addServer, icon = MobileIcons.Add)
     }
 }
@@ -106,6 +111,8 @@ private fun ManageStep(destination: DownloadDestination) {
 @Composable
 private fun EditStep(destination: DownloadDestination, step: Step.Edit) {
     val original = step.original
+    // A server added from Downloads is there to receive downloads; one added elsewhere starts read-only.
+    var readOnly by remember(original) { mutableStateOf(original?.readOnly ?: (step.from == null)) }
     var name by remember(original) { mutableStateOf(original?.name.orEmpty()) }
     var root by remember(original) { mutableStateOf(original?.root.orEmpty()) }
     var user by remember(original) { mutableStateOf(original?.username.orEmpty()) }
@@ -113,11 +120,23 @@ private fun EditStep(destination: DownloadDestination, step: Step.Edit) {
     var confirmRemove by remember(original) { mutableStateOf(false) }
     val busy by destination.busy.collectAsStateWithLifecycle()
     val standalone = step.from == null
-    StageSheetHeader(original?.title ?: stringResource(if (standalone) R.string.settings_sources_add_webdav else R.string.download_server_add),
+    StageSheetHeader(original?.title ?: stringResource(R.string.download_server_add),
         eyebrow = stringResource(if (standalone) R.string.settings_sources_home else R.string.download_servers))
     SheetScroll {
-        SheetText(stringResource(R.string.download_server_help))
-        Fields(root, { root = it }, name, { name = it }, user, { user = it }, password, { password = it })
+        // The same fields, in the same order, as a server in Add source.
+        StageField(name, { name = it }, stringResource(R.string.download_server_name))
+        StageField(root, { root = it }, stringResource(R.string.setup_server_url), placeholder = "https://server/dav", keyboardType = KeyboardType.Uri)
+        SheetText(stringResource(R.string.server_protocol_examples))
+        StageField(user, { user = it }, stringResource(R.string.setup_username))
+        // A saved password is never read back into the form: empty keeps it, and the dots say one is there.
+        StageField(password, { password = it }, stringResource(if (original != null) R.string.setup_password_keep else R.string.setup_password),
+            password = true, placeholder = if (original != null) SAVED_PASSWORD else "")
+        StageSettingRow(
+            title = stringResource(R.string.server_read_only),
+            subtitle = stringResource(R.string.server_read_only_help),
+            role = Role.Switch,
+            onClick = { readOnly = !readOnly },
+        ) { StageSwitch(readOnly) }
         if (destination.plainHttpCredentials(root, user)) {
             Text(stringResource(R.string.download_server_plain_http), style = stageText(12f, 600),
                 color = LocalStagePalette.current.warn, modifier = Modifier.padding(horizontal = 8.dp))
@@ -126,9 +145,9 @@ private fun EditStep(destination: DownloadDestination, step: Step.Edit) {
     Message(destination)
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (original != null) StageButton(onClick = { confirmRemove = true }, icon = MobileIcons.Delete, style = StageButtonStyle.DANGER)
-        StageButton(onClick = { destination.test(name, root, user, password) }, text = stringResource(R.string.setup_test_connection),
+        StageButton(onClick = { destination.test(name, root, user, password, readOnly) }, text = stringResource(R.string.setup_test_connection),
             enabled = !busy, modifier = Modifier.weight(1f))
-        StageButton(onClick = { destination.save(name, root, user, password) }, text = stringResource(R.string.common_save),
+        StageButton(onClick = { destination.save(name, root, user, password, readOnly) }, text = stringResource(R.string.common_save),
             style = StageButtonStyle.PRIMARY, enabled = !busy, modifier = Modifier.weight(1f))
     }
     if (confirmRemove && original != null) StageConfirmSheet(
@@ -141,24 +160,13 @@ private fun EditStep(destination: DownloadDestination, step: Step.Edit) {
     )
 }
 
-@Composable
-private fun Fields(
-    root: String, onRoot: (String) -> Unit, name: String, onName: (String) -> Unit,
-    user: String, onUser: (String) -> Unit, password: String, onPassword: (String) -> Unit,
-) {
-    StageField(root, onRoot, stringResource(R.string.download_server_address), placeholder = "https://server/dav", keyboardType = KeyboardType.Uri)
-    StageField(name, onName, stringResource(R.string.download_server_name))
-    StageField(user, onUser, stringResource(R.string.setup_username))
-    StageField(password, onPassword, stringResource(R.string.setup_password), password = true)
-}
-
 /** A server's folders: where it is, "Use this folder", the folders, then New folder. */
 @Composable
 private fun BrowseStep(destination: DownloadDestination, step: Step.Browse) {
     var naming by remember(step) { mutableStateOf(false) }
     var folderName by remember(step) { mutableStateOf("") }
     val busy by destination.busy.collectAsStateWithLifecycle()
-    StageSheetHeader(step.server.title, eyebrow = stringResource(R.string.download_to_title),
+    StageSheetHeader(step.server.title, eyebrow = stringResource(R.string.settings_download_folder),
         subtitle = (listOf(stringResource(R.string.download_server_top_folder)) + step.path).joinToString(" / "))
     StageButton(onClick = { if (!busy) destination.useFolder() }, text = stringResource(R.string.setup_use_folder), icon = MobileIcons.Check,
         style = StageButtonStyle.PRIMARY, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp))
@@ -185,11 +193,12 @@ private fun BrowseStep(destination: DownloadDestination, step: Step.Browse) {
 }
 
 @Composable
-private fun ServerItem(server: DownloadServerProfile, selected: Boolean, chevron: Boolean = false, click: () -> Unit) {
+private fun ServerItem(server: DownloadServerProfile, selected: Boolean, chevron: Boolean = false, use: String? = null, click: () -> Unit) {
     val host = server.root.substringAfter("://")
+    val kind = stringResource(if (server.smb) R.string.setup_smb else R.string.setup_webdav)
     StageMenuItem(
         server.title, click, icon = MobileIcons.Storage, selected = selected, chevron = chevron,
-        value = listOfNotNull(host.takeIf { it != server.title }, server.username.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { null },
+        value = listOfNotNull(kind, host.takeIf { it != server.title }, use).joinToString(" · "),
     )
 }
 
@@ -203,3 +212,6 @@ private fun Message(destination: DownloadDestination) {
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }
+
+/** Stands for a saved password the form does not show. */
+private const val SAVED_PASSWORD = "••••••••"

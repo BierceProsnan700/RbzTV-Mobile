@@ -1,6 +1,7 @@
 package tv.own.owntv.mobile.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import tv.own.owntv.mobile.R
@@ -17,7 +18,11 @@ class BulkDownloadAsk(val episodes: Int, val onConfirm: () -> Unit)
 fun BulkDownloadConfirm(ask: BulkDownloadAsk, onDismiss: () -> Unit) {
     StageConfirmSheet(
         title = pluralStringResource(R.plurals.content_download_episodes_confirm, ask.episodes, ask.episodes),
-        text = stringResource(R.string.content_download_episodes_confirm_message),
+        text = org.koin.compose.koinInject<tv.own.owntv.core.download.DownloadDestination>()
+                .locationLabel.collectAsStateWithLifecycle(initialValue = null).value?.let { label ->
+                    stringResource(R.string.download_to_title) + stringResource(R.string.content_epg_bits_separator) +
+                        label.ifBlank { stringResource(R.string.files_folder_unavailable) }
+                } ?: stringResource(R.string.content_download_episodes_confirm_message),
         confirm = stringResource(R.string.content_download),
         confirmIcon = MobileIcons.Download,
         onConfirm = ask.onConfirm,

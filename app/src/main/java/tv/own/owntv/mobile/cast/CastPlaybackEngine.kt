@@ -29,7 +29,10 @@ import tv.own.owntv.player.ZoomMode
  * no subtitle to shift and no engine to swap — every one of those is a property of a decoder running
  * on this phone, and while casting there isn't one.
  */
-class CastPlaybackEngine(private val session: CastSession) : PlaybackEngine {
+class CastPlaybackEngine(
+    private val session: CastSession,
+    override val seekStepMs: StateFlow<Long>,
+) : PlaybackEngine {
 
     private val _isPlaying = MutableStateFlow(false)
     private val _buffering = MutableStateFlow(false)
@@ -122,7 +125,8 @@ class CastPlaybackEngine(private val session: CastSession) : PlaybackEngine {
      * is the end of the attempt, and the user is told so in their own language through core's
      * existing player wording.
      */
-    private fun refuse() {
+    internal fun refuse(position: Long = _position.value) {
+        _position.value = position
         _buffering.value = false
         _isPlaying.value = false
         _error.value = PlaybackFailure.CastUnsupported

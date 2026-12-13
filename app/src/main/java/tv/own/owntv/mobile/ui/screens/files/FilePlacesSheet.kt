@@ -46,7 +46,7 @@ internal fun FilePlaceKind.label(): String = stringResource(
     when (this) {
         FilePlaceKind.DEVICE -> R.string.download_to_device
         FilePlaceKind.JELLYFIN -> R.string.setup_jellyfin
-        FilePlaceKind.WEBDAV -> R.string.setup_webdav
+        FilePlaceKind.WEBDAV -> R.string.server_protocols
     },
 )
 
@@ -144,7 +144,7 @@ private fun ServersSheet(step: Step.Servers, picker: FilePlacePicker, onAddJelly
             servers.forEach { server ->
                 StageMenuItem(server.title, onClick = { picker.chooseWebdav(server) }, icon = MobileIcons.Storage, chevron = true)
             }
-            StageMenuItem(stringResource(R.string.settings_sources_add_webdav), onClick = { picker.close(); destination.addServer() }, icon = MobileIcons.Add)
+            StageMenuItem(stringResource(R.string.download_server_add), onClick = { picker.close(); destination.addServer() }, icon = MobileIcons.Add)
         }
     }
 }
