@@ -1,176 +1,166 @@
 # OwnTV Mobile — Changelog
 
-> Release notes: two parts per version — New features (by name) and Fixes. This file feeds the GitHub release body and the in-app update sheet.
+> Release notes: two parts per version — New features and Fixes. This file feeds the GitHub release body and the in-app update sheet.
 >
-> **Rule: bullet points only — no descriptions.** Each line is a short bolded feature/fix title and
-> nothing more. The only extra detail ever allowed is a contribution credit for community work.
-> Issue numbers that are part of a title are fine; explanatory parentheticals are not. The detail —
-> what, why, files and verification — belongs in the commit message, never here.
+> **Rule: one line per commit — its subject as a bolded title and its hash, no descriptions.** Only
+> commits users notice are listed (no library updates, lint, docs or changelog commits); a change made
+> in the core library links its core commit. Each version ends with **Closed:** (this repository's own
+> issues and pull requests) and **Thanks:** (community contributors), each left out when empty. The
+> detail is in the commit itself. Sections before v1.1.2 keep their old form.
 
 ## v1.1.3 — unreleased
 
 **Database v58**
 
 ### ✨ New features
-- **SMB shares in Files and Downloads**
-- **One device, WebDAV or SMB folder for downloads and recordings**
-- **Optional HTTPS certificate checks for mpv**
-- **WebDAV and SMB servers in Add Source**
-- **Downloads: files on a server in their own group, deleting one keeps the file on the server**
-- **🎵 Music player with lyrics, album covers, shuffle and repeat**
-- **Local file resume, folder search and file deletion**
-- **📁 Files section for video and audio in a folder you choose**
-- **Connect to Jellyfin and browse its movie and series libraries**
-- **Jellyfin movie and episode playback with synced resume and watched status**
-- **Jellyfin music, server lyrics, and intro and credits markers**
-- **Local or WebDAV server destinations for movie and episode downloads**
-- **⏭️ Skip intro, recap, end credits and preview, from TheIntroDB**
-- **🎬 Next-episode countdown starts with the end credits**
-- **🔑 Settings › Content & metadata › TheIntroDB, with an optional API key**
-- **🔍 "Check TheIntroDB" in the long-press menu of films, series and episodes**
-- **⏱️ Skip button can stay for the first 30 seconds**
-- **🔒 Player screen lock: touches do nothing until you hold "Hold to unlock"**
-- **📄 GPL-3.0 licence file (#78)**
-- **📼 "Prefer HLS for catch-up" on each Xtream playlist**
-- **⏺️ Downloads opens on Recordings (ahXN00/OwnTV#384)**
-- **🖼️ Episode tiles show the provider's own picture of each episode (ahXN00/OwnTV#367)**
-- **📼 "Prefer HLS for catch-up" on M3U playlists too: Flussonic catch-up shows its full length and can be sought** (community PR #93 by @Sekator778)
-- **🎓 Sports: college teams and games**
-- **📊 Sports: standings columns per sport, "Standings" and "Games" tabs outside football**
-- **🌍 Ukrainian and Central Kurdish**
-- **🔤 Search and A–Z ignore letter case in every alphabet**
-- **👤 Zoom, text size and recent searches per profile**
-- **📂 Subtitles: "Find in folder", with automatic loading of the matching file**
-- **⏳ "Performing database migration" screen on the first start after an update**
-- **🖥️ Player zoom: Force 20:9 (ahXN00/OwnTV#378)**
-- **🕐 "Save watch history" for Live TV, Movies and Series, and "Allow downloads", in Settings › Watching & recording (ahXN00/OwnTV#401)** (community PR #84 by @Zokii0)
-- **👆 Player swipes: left/right to change channel in Live TV, swipe down for the channel list, brightness and volume swipes can be turned off** (community PR #83 by @Zokii0)
-
-- **🔐 DRM: the newer Kodi `drm` and `drm_legacy` playlist lines (ahXN00/OwnTV#393)**
+- **WebDAV and SMB servers in Add source, server downloads in Downloads** `448b1c51`
+- **SMB and WebDAV servers for Files, downloads and recordings; mpv engine hardening** `ahXN00/OwnTV_Core@8f34186f`
+- **Local files, Jellyfin and WebDAV: Files section, music player, server downloads** `ahXN00/OwnTV_Core@8ddf95c3`
+- **Watch history per section: Live TV, Movies and Series switches** `ahXN00/OwnTV_Core@390a01d2`
+- **Save watch history and Allow downloads move to Settings > Watching & recording** `b95d804b`
+- **Let a profile turn off watch history** `ac54299a`
+- **Player swipes: sideways zap in Live TV, swipe-down action, brightness/volume swipe toggle** `6f42f0a2`
+- **Skip intro, recap, end credits and preview; Check TheIntroDB** `21f66ae1`
+- **Player zoom: Force 20:9** `2f5499b8`
+- **Episodes keep the provider's own picture (database v57)** `ahXN00/OwnTV_Core@5a131a04`
+- **Downloads opens on Recordings** `e49f3edf`
+- **"Prefer HLS for catch-up" on M3U playlists; changelog for Flussonic and guide matches** `9ff74589`
+- **Catch-up on Flussonic: play a finished programme from its VOD playlist** `ahXN00/OwnTV_Core@7d7dedb1`
+- **Unicode search and A-Z, per-profile sizes and searches, subtitles from a folder, migration screen** `ahXN00/OwnTV_Core@0d6d95ef`
+- **Catch-up decoding, Prefer HLS for catch-up, college sports, standings per sport, full Central Kurdish** `ahXN00/OwnTV_Core@66296747`
+- **Add Ukrainian (99.9% translated)** `ahXN00/OwnTV_Core@4045bcd1`
+- **Add Central Kurdish (99.9% translated)** `ahXN00/OwnTV_Core@f9726310`
+- **Player screen lock, settings text boxes survive the keyboard, fixed sort on Favorites/History, GPL-3.0 licence** `7957328a`
+- **Prefer SDR on mpv; HEVC and catch-up timing measured** `ahXN00/OwnTV_Core@47555fe6`
 
 ### 🐛 Fixes
-- **Playback recovery after a stuck stream or quick file switch**
-- **Video surface cleanup during player handovers**
-- **Recordings to a server are kept when the stream dropped and reconnected**
-- **🎚️ Saved zoom and volume counts and resets follow the active profile**
-- **🔊 The audio menu explains when tunneling prevents a saved delay from taking effect**
-- **📺 Correct Prefer SDR and custom DNS help for both players**
-- **⏩ Previous and Next on the phone's media panel seek in a film or episode played on its own**
-- **⏸️ A manual pause or title change cancels automatic resume after an interruption**
-- **⏩ Notification controls follow the Seek step setting**
-- **📺 Fixed a crash when stopping Cast playback**
-- **📺 Cast waits for local playback to stop and requests a fresh Stalker link**
-- **🔄 Player: with auto-rotate off, videos open upright and a rotate button turns them (#82)**
-- **📺 Player channel list: a programme that ends is replaced by the next one**
-- **📺 Live TV: the now and next card moves on when a programme ends (ahXN00/OwnTV#400)**
-- **🎬 Stalker films play on portals that need the film's file first, and say so when a film cannot open (ahXN00/OwnTV#390)**
-- **🎞️ Stalker films and episodes play on portals that list their files by storage address (ahXN00/OwnTV#397)** (community PR ahXN00/OwnTV_Core#98 by @imom39a)
-- **🎯 Stalker films no longer play another title on some portals, and open faster there**
-- **⏳ Stalker: a film or episode opened while the playlist is still loading is no longer refused (ahXN00/OwnTV#398)** (community PR ahXN00/OwnTV_Core#99 by @imom39a)
-- **🔄 Local sync: synced episodes and films show in Keep watching straight away (ahXN00/OwnTV#394)**
-- **🌐 Update check asks again when GitHub briefly fails**
-- **🔒 A Merge restore or a sync with the TV no longer removes a category lock**
-- **📅 Guide: a channel matched by hand gets its programmes and past days even when the downloaded guide is old** (reported in PR #380 by @Sekator778)
-- **📼 Catch-up: a channel's past days fill in from the provider's archive when the downloaded guide stopped early**
-- **📼 Catch-up: a programme ExoPlayer could not start no longer puts later catch-up on mpv into software decoding**
-- **📼 Catch-up: switching a programme from mpv to ExoPlayer starts it at once, in hardware, instead of after 12 seconds in software**
-- **📼 Catch-up: no more stutter after a programme that failed to open**
-- **📅 Guide: the "ids don't match" notice says to use Auto-match EPG, then Match EPG**
-- **🏒 Sports: "Starting soon" shows today's games after midnight**
-- **🏈 Sports: US team pages list their games, college tables show the real record**
-- **🕒 More: the last backup's date in your language**
-- **⌨️ Settings: a text box at the bottom of a page no longer closes when the keyboard opens**
-- **🗂️ Favorites and History show their sort as "Newest first", greyed out**
-- **📺 Live TV: a channel that stops playing in the preview says why, instead of freezing on its last picture**
-- **📶 Live TV: after the network drops, a channel comes back by itself once the provider lets go of the old connection**
-- **🔤 Local subtitles: UTF-8 files no longer show Chinese characters**
-- **⏪ Catch-up of interlaced channels plays smoothly on mpv, on the hardware decoder**
-- **📏 Catch-up scrub bar shows the programme's real length**
-- **🔊 Surround failsafe no longer cuts the sound on interlaced channels**
-- **🔐 Pause and rewind works on AES-128 encrypted HLS channels**
-- **📺 Continue chip and "Last channel" no longer show a channel from a deleted playlist**
-- **📺 "All channels" stays in Live TV while the playlist has channels with no category (ahXN00/OwnTV#404)**
-- **📅 Guides packed as .xz load (ahXN00/OwnTV#409)**
-- **🔁 LAN auto-sync works while a VPN is on (ahXN00/OwnTV#408)** (community PR ahXN00/OwnTV_Core#105 by @Nyx787)
-- **🧩 Multiview no longer keeps the full-screen channel playing hidden behind the grid**
-- **⏪ Timeshift: leaving a channel frees the provider's connection at once**
-- **📡 Stalker: a channel the portal gives no link for moves to the next engine**
-- **🧊 A live channel that freezes after playing on ExoPlayer is tried once on mpv**
+- **Phase 1: saved password, Cast errors, sheet fixes, offline-server choice** `8e1b439e`
+- **Phase 1: servers, recordings, film details, guide ids, Sports and setup fixes** `ahXN00/OwnTV_Core@2a814502`
+- **Metadata: keep hyphenated upper-case titles, strip en-dash and no-break-space prefixes** `ahXN00/OwnTV_Core@5eaaf42d`
+- **Fix Cast disconnect crash and enable standalone film seeking from phone controls** `a8bf9d57`
+- **Keep Jellyfin music labels within one line and refresh text checks** `fe86c45e`
+- **Show saved audio delay while tunneling and hide unavailable controls** `842b14e1`
+- **Wait for local release, refresh Stalker links on Cast takeover and share the seek step** `c04e72c0`
+- **Explain SDR, custom DNS and tunneled audio timing in every packaged language** `ahXN00/OwnTV_Core@0ae273d6`
+- **Cancel interruption resume on a new title, user playback or an explicit pause** `ahXN00/OwnTV_Core@5e8a9277`
+- **Follow the configured seek step for phone notification controls** `d0560eac`
+- **Scope saved zoom and volume resets to the active profile and clarify shared audio sync** `ahXN00/OwnTV_Core@3702a6fc`
+- **Metadata: fall back to English overview from TMDB translations** `ahXN00/OwnTV_Core@2fb81d12`
+- **Metadata: strip hyphenated colon/pipe prefixes in TitleNormalizer** `ahXN00/OwnTV_Core@a766073f`
+- **Live TV: All channels rule, Multiview stands the live tune down** `8970ab64`
+- **Live TV, timeshift and DRM fixes; All channels rule; XZ guides** `ahXN00/OwnTV_Core@b251de18`
+- **Open the LAN auto-sync listener while a VPN is the default network** `ahXN00/OwnTV_Core@43145ff9`
+- **Continue chip: skip history of deleted items; i18n literal records** `ahXN00/OwnTV_Core@2afea28f`
+- **Pause and rewind: decrypt AES-128 HLS as it is saved** `ahXN00/OwnTV_Core@bef4f93c`
+- **Catch-up keeps its programme's length on the scrub bar** `ahXN00/OwnTV_Core@0453d0aa`
+- **Catch-up opens on the direct hardware path; software is learned per channel** `ahXN00/OwnTV_Core@e4a4f456`
+- **Surround failsafe: a deinterlaced stream is not a runaway** `ahXN00/OwnTV_Core@0e20420b`
+- **Save watch history: one check, Continue watching follows it, translations** `ahXN00/OwnTV_Core@efee4b6b`
+- **Live TV: the now and next card follows the clock** `38abeec9`
+- **Stalker: send the episode number with a film-catalogue episode's file** `ahXN00/OwnTV_Core@24fff114`
+- **Player: with auto-rotate off, videos open upright and a rotate button turns them; skip button "First 30 seconds"** `04db02b8`
+- **Stalker: link only a film's own file, by its file id; ask again on 429; sync waits on Retry-After 0** `ahXN00/OwnTV_Core@c5d761e5`
+- **Stalker: ask again when the portal throttles the request that starts playback** `ahXN00/OwnTV_Core@28159eab`
+- **Stalker: link a film or episode by its file id, not the file's storage URL** `ahXN00/OwnTV_Core@31cd80f5`
+- **Player channel sheet refresh, Stalker film links, Keep watching after sync** `5235b9e7`
+- **Stalker film files, Kodi drm lines, shortcut actions, sync and update fixes** `ahXN00/OwnTV_Core@59307b71`
+- **Category locks survive a Merge restore and local sync; Force 20:9 zoom** `ahXN00/OwnTV_Core@2f5ff536`
+- **Guide: the "ids don't match" notice says how to fix it** `ahXN00/OwnTV_Core@df645a0f`
+- **Catch-up: mpv → ExoPlayer switch restarts the archive at its beginning** `ahXN00/OwnTV_Core@d3f4cf68`
+- **Catch-up guide fill for stale feeds; ExoPlayer's no-frame rescue no longer moves mpv to software** `ahXN00/OwnTV_Core@f90a3104`
+- **Guide matches: one core entry point; re-sync the feed when the cache cannot fill the match** `ahXN00/OwnTV_Core@03fe4221`
+- **Flussonic catch-up: VOD playlist only with "Prefer HLS for catch-up", MPEG-TS fallback** `ahXN00/OwnTV_Core@5434369c`
+- **Catch-up: reopen a frame-dropping programme on the direct path; decoder in the report** `ahXN00/OwnTV_Core@8d3dea0f`
+- **Playback engine tests, mpv events on the main thread, stuck-film hand-over fix** `ahXN00/OwnTV_Core@239b0634`
+- **Live TV preview says why a channel stopped instead of freezing** `01ed8444`
+- **Live TV: app hidden on the TV, network back, mpv hand-back, provider lessons kept** `ahXN00/OwnTV_Core@9b9b4e02`
+- **Playback edge fixes: tune races, timeshift cancel and replay, stale engine callbacks** `ahXN00/OwnTV_Core@458e286f`
+
+**Closed:** issues #78, #82, #85 · PRs #83, #84
+**Thanks:** @Sekator778, @imom39a, @Nyx787, @Zokii0, @usameje
 
 ## v1.1.2 — 2026-11-09
 
-### New features
-- **✨ Clean channel names: a Names option on each playlist**
-- **📋 EPG sources: Move up / Move down set the guide priority**
-- **🚀 Start on the last channel in the TV Guide or Live TV**
-- **🔒 Lock a category with its own category lock PIN**
-- **🔐 Settings › App › Settings lock: a PIN of its own per profile, optionally for long-press changes too**
-- **🛡️ Protected profiles: new profiles, backups, restores and profile edits respect profile and Settings locks**
-- **🔀 Restore: a profile with the same name asks Merge, Replace or Keep both**
-- **👤 Local sync syncs the profile in use with the one in use on the other device**
-- **🔁 Local auto-sync: paired devices keep each other in step by themselves, with what each one allows** (community PR #71 by @igebara)
-- **👂 Keep auto-sync listening, as a switch (off by default)**
-- **🔑 Stalker portals: an optional username and password**
-- **🏆 Sports: Scores | Calendar | Leagues tabs**
-- **📅 Sports Calendar: the month of every followed league, with the day's matches**
-- **🗂️ Sports Leagues: tables, fixtures and results; F1 drivers, constructors and races; tennis rankings**
-- **👕 Team pages: fixtures, results, next match, last five and table place**
-- **🆕 54 more leagues, with Volleyball and Lacrosse**
-- **🔄 Calendar refresh setting**
-- **📚 Home says the library is still loading, with the titles so far**
-- **👁️ Long-press menus: hide actions, and the default order matches the menus**
-- **📺 Hide All channels or Catch-up from the Live TV categories**
-- **⬇️ Allow downloads per profile; a whole show or season asks first with the episode count**
-- **📅 TV Guide: catch-up channels show their past days, up to a week back**
-- **⏮️ "Start of the programme" first in "Go back to…"**
-- **🎞️ Auto frame rate: separate switches for films and series, and Live TV**
-- **🔓 Ignore connection limit, per playlist**
-- **🔀 Sources: switch to another version of the channel playing**
-- **🧭 TV Guide follows Live TV's category, as a switch in Browsing & lists**
-- **👤 Each profile remembers its own last category and channel**
-- **🔎 Sports: Find channels knows every name a competition goes by — F1, EPL, La Liga, Formel 1 and more**
-- **🎚️ Sports: "Show likely channels" in Filter channels**
-- **🎬 Player: a film's or show's title art in place of its name, and a 4K badge**
-- **⏺️ Downloads › Live TV: every "Record every showing" listed, with Stop**
+### ✨ New features
+- **Player title art and 4K check, "every showing" rules for the Recordings list, Fit uses the display shape** `ahXN00/OwnTV_Core@ea670292`
+- **Sports: "Show likely channels" in Filter channels; docs for the name matching** `3d882210`
+- **Sports: find competitions by every name, as phrases; Xtream categories accept booleans** `ahXN00/OwnTV_Core@eb5e09de`
+- **Restore asks about same-name profiles; Local sync is profile-based** `ahXN00/OwnTV_Core@c41dadca`
+- **Local auto-sync that runs by itself: paired-only listener, signed requests, agreements** `ahXN00/OwnTV_Core@3c5f9981`
+- **Settings lock with its own PIN, separate wrong-PIN counts, protected profiles** `ahXN00/OwnTV_Core@5744893e`
+- **Live TV category memory: one restore rule, per-profile positions, Guide follows Live** `ahXN00/OwnTV_Core@38324d08`
+- **Player: Sources — swap to another version of the channel playing** `30383861`
+- **Connection limit: a measured limit sticks; per-playlist "Ignore connection limit"** `ahXN00/OwnTV_Core@053601b3`
+- **Auto frame rate: separate switches for films and series, and Live TV** `ahXN00/OwnTV_Core@4c0ad46b`
+- **Catch-up "Start of the programme": the rule and its bounded lookup in core** `ahXN00/OwnTV_Core@dce11b34`
+- **Long-press menus show/hide, Live TV categories, downloads per profile** `ahXN00/OwnTV_Core@85592330`
+- **Home: say the library is still loading while a large playlist fills in** `32f0230b`
+- **Sports: Scores | Calendar | Leagues tabs, team pages, Calendar refresh** `17df0767`
+- **Add settings to hide the Live TV All channels and Catch-up categories** `ahXN00/OwnTV_Core@40cda328`
+- **Guide: catch-up channels get their past days from the provider's archive** `ahXN00/OwnTV_Core@14afa93b`
+- **Start on: Last channel · Live TV / TV Guide** `9148a5fa`
+- **Local sync: automatic passes need both devices to agree** `ahXN00/OwnTV_Core@c1e7e3e0`
+- **Move auto-sync to per-paired-device settings** `ahXN00/OwnTV_Core@46041541`
+- **Local sync: say which profiles and which devices an automatic pass may use** `ahXN00/OwnTV_Core@4b318444`
+- **Local sync: a schedule of its own, so a paired device is synced without anyone there** `ahXN00/OwnTV_Core@f62eff2c`
+- **Add a per-profile switch to ask for the PIN to open Settings** `ahXN00/OwnTV_Core@ad1b6bc5`
+- **Add a per-playlist option to clean channel names** `ahXN00/OwnTV_Core@96f803ea`
+- **EPG: guide priority follows the EPG Sources order** `ahXN00/OwnTV_Core@d2a17718`
+- **Lock a category behind the Customize PIN** `ahXN00/OwnTV_Core@7c1d89de`
 
-### Fixes
-- **Fit: wide films stored in a 16:9 frame are no longer stretched**
-- **A series page shows the show's title art instead of its name**
-- **Deleting a download or recording asks first**
-- **Re-test measures the connection limit on Xtream, and the next sync keeps it**
-- **"Live now" shows the programme's start and end**
-- **Moved categories, channels, films and series keep their place in A–Z and Provider; the rest follow the sort**
-- **"Mark as watched" no longer shows "0 min"**
-- **Clean channel names can be found in Settings search**
-- **Channel logos no longer all disappear when one fails to load (#73)**
-- **Backup to "File on this phone" no longer crashes when no app can save it (#74)**
-- **Home, Library and the TV Guide follow the playlist you switch to**
-- **Large playlists keep loading in the background after a pause, and a minute after playback stops**
-- **Films tagged " - CAM" find their poster**
-- **Stalker series filed under films get their episodes**
-- **Live TV no longer keeps showing a category from the playlist you just switched away from**
-- **An Xtream playlist with a refused password says so instead of loading empty**
-- **A changed password, server, username or MAC re-syncs the playlist on save**
-- **Restoring a backup without passwords names the playlists that need one**
-- **A new playlist with a name already in use is numbered: "My IPTV 2"**
-- **Renamed channels, films and series keep their name on Home and in Continue**
-- **Stalker portals behind a redirect stay signed in; their posters load**
-- **Stalker sync slows down on portals that refuse parallel requests and loses no page; fast portals keep full speed**
-- **Stalker series listed among the films go to Series when the portal has no series section**
-- **Playlist rows show the full catalogue once the background download finishes**
-- **A notification sound only turns the sound down; calls, WhatsApp included, pause and resume**
-- **A live channel whose decoder fails to start is retried a few more times before giving up**
-- **Dolby Vision profile 5 films and series play with the right colours on mpv**
-- **Apple FairPlay channels say why they cannot play; FairPlay-labelled ClearKey channels play**
-- **Live TV no longer comes back on a hidden, locked or deleted category; switching profile brings back that profile's own**
-- **A channel from Search opens Live TV on its own category, scrolled to it** (community PR #75 by @saltimbanco)
-- **Series whose episodes carry two dates load their episodes again**
-- **A guide download cut off midway no longer deletes the rest of the guide**
-- **Play after a pause of over a minute on a live channel goes to the live edge, after a headphone unplug or a screen-off too**
-- **Panels that serve some channels as HLS behind a .ts address open faster and no longer fail after an offline channel** (community PRs ahXN00/OwnTV_Core#76 and #77 by @SirKitboard)
-- **Sports: Formula 1 no longer lists Formula E channels, nor the Premier League the Indian Premier League's**
-- **Sports: a broadcaster's unrelated channels are no longer "likely"**
-- **Adding an Xtream playlist no longer fails with "Expected a string but was BOOLEAN"**
+### 🐛 Fixes
+- **Local sync and protected-profile polish after device test** `39268e42`
+- **Live comes back at the live edge after the TV is switched off, or a long pause** `ahXN00/OwnTV_Core@36a6c323`
+- **mpv: check an early live EOF instead of guessing, reopen a playlist as .m3u8** `ahXN00/OwnTV_Core@dbb35a3c`
+- **Live HLS lesson: mark a panel mixed only on proof, keep per-channel lessons** `ahXN00/OwnTV_Core@b35811dd`
+- **Long-press menus: the phone's Customize list leaves out TV-only actions** `f651861a`
+- **Live TV shows a category picked in the TV Guide at once while the Guide follows Live TV** `a58c6ad2`
+- **Movies and Series follow a profile switch without a restart** `ede807e7`
+- **Search: a channel opens Live TV on its own category, through a one-time request** `277d144e`
+- **Guide: a cut-off download fails instead of passing as the whole feed** `ahXN00/OwnTV_Core@991118af`
+- **Xtream series: read every date key, so a second one cannot fail the show** `ahXN00/OwnTV_Core@51fdc1d1`
+- **Player guide card: show the programme's whole slot, not only its end** `542e8fe4`
+- **Sources: a list icon, not swap arrows** `ddaaabfe`
+- **Sources: the channel playing first; a shared guide id needs matching names** `ahXN00/OwnTV_Core@abbdc199`
+- **Guide archive: only archived programmes, paced queue in core** `ahXN00/OwnTV_Core@e548a48e`
+- **Library and Guide: a playlist switch falls back to All from another playlist's folder** `449517d0`
+- **Library loading: count only the playlists Home is showing** `ahXN00/OwnTV_Core@aee7a518`
+- **Home: reload the rows when the playlist picker changes** `dd58a2b2`
+- **mpv: learn a redirecting panel from FFmpeg's EOF reconnect loop** `ahXN00/OwnTV_Core@feebdb44`
+- **Live HLS lesson: an offline channel's 404 no longer marks the panel mixed** `ahXN00/OwnTV_Core@bb7843db`
+- **Search: a channel result opens in Live TV, on its own category** `cd4ff95f`
+- **Logos: one failed logo no longer blanks every logo from its host** `5070367a`
+- **Backup: no crash when no app can save the file; the choice survives a recreate** `8d781726`
+- **Stalker: episodes from the film catalogue's tree, lazy setup and clean tabs on portals without a series section** `ahXN00/OwnTV_Core@d7bead6a`
+- **Backfill: a waiting pass starts at once, and the drain resumes after playback** `ahXN00/OwnTV_Core@dae57e7e`
+- **Sports: key hints for Calendar and Leagues, best record leads NBA/NFL/MLB cards** `ahXN00/OwnTV_Core@f993bc49`
+- **Playback: calls pause the phone, live decoder retries, FairPlay says why** `ahXN00/OwnTV_Core@4048d4c1`
+- **Stalker: gentler crawl, series in the film list, optional login; playlist counts after the backfill** `ahXN00/OwnTV_Core@052cf6de`
+- **Moved items keep their place, delete asks first, no "0 min" after Mark as watched** `9a04fa79`
+- **Trending while a lazily-added catalogue fills in** `ahXN00/OwnTV_Core@79a14702`
+- **Metadata: strip a trailing " - CAM" before the TMDB search** `ahXN00/OwnTV_Core@7642e902`
+- **Backfill: keep draining after a pause** `ahXN00/OwnTV_Core@cd170e18`
+- **Guide: archive rows get a store of their own and survive guide refreshes** `ahXN00/OwnTV_Core@d2ca0072`
+- **Playlists: edits go through core, renamed names in the Resume pill, restore names playlists without a password** `ffce25ad`
+- **Playlists: refused logins, edits that re-sync, restore without passwords, Stalker redirects** `ahXN00/OwnTV_Core@38f30e67`
+- **Category locks: a stopped locked stream closes the player; no count for a locked category** `a4920c63`
+- **Category locks: the same profile again is not a profile change** `ahXN00/OwnTV_Core@149434f3`
+- **Live TV: a category from another playlist falls back to All channels** `44295e01`
+- **Settings search: find Clean channel names** `25cc84bc`
+- **Stalker re-sync: compare channels without the per-call play_token, still store the newest one** `ahXN00/OwnTV_Core@fcf87b96`
+- **Playlist re-sync: keep titles in provider order, so an unchanged re-sync moves nothing** `ahXN00/OwnTV_Core@6a9bbeb5`
+- **TV guide sync: write batches directly, drop two redundant guide indexes (DB v50)** `ahXN00/OwnTV_Core@356e9210`
+- **EPG: say when a guide's channels match none of the playlist's** `ahXN00/OwnTV_Core@90c069ef`
+- **Xtream: encode the account in stream URLs as path segments** `ahXN00/OwnTV_Core@6d656bd1`
+- **Fill legacy ${(b)FMT}/${(e)FMT} catchup placeholders** `ahXN00/OwnTV_Core@8ed4d5b8`
+- **Re-sort saved M3U playlists once after the update** `ahXN00/OwnTV_Core@8c3893fc`
+- **Retry the M3U download after a dropped connection** `ahXN00/OwnTV_Core@b6abd1a1`
+- **Number M3U channels by playlist order when none are given** `ahXN00/OwnTV_Core@77b3fb1a`
+- **M3U: file untagged entries pointing at a video file under Movies** `ahXN00/OwnTV_Core@4bb7350c`
+- **Move M3U entries retagged as VOD out of Live TV** `ahXN00/OwnTV_Core@f4ead976`
+
+**Closed:** issues #73, #74 · PRs #71, #75
+**Thanks:** @igebara, @saltimbanco, @SirKitboard
 
 ## v1.1.1 — 2026-10-21
 
