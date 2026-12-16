@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.ui.components.LocalSheetHost
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.StageConfirmItems
 import androidx.compose.runtime.remember
@@ -361,6 +362,12 @@ fun StageTextRow(
     current: Boolean = false,
     trailing: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
 ) {
+    // Inside a sheet there is no host for a second sheet (opening one crashed the app), so the field
+    // is typed in place there, as every field drawn inside a sheet is.
+    if (LocalSheetHost.current == null) {
+        StageField(value, onSave, label, modifier, placeholder = placeholder, password = password, keyboardType = keyboardType)
+        return
+    }
     var editing by remember { mutableStateOf(false) }
     val palette = LocalStagePalette.current
     StageSettingRow(

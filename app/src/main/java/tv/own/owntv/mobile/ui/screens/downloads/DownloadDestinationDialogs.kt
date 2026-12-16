@@ -1,5 +1,6 @@
 package tv.own.owntv.mobile.ui.screens.downloads
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +27,7 @@ import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.SheetScroll
 import tv.own.owntv.mobile.ui.screens.settings.SheetText
-import tv.own.owntv.mobile.ui.screens.settings.StageConfirmSheet
+import tv.own.owntv.mobile.ui.screens.settings.StageConfirmContent
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
 import tv.own.owntv.mobile.ui.stage.StageButtonStyle
@@ -49,14 +50,17 @@ internal fun DownloadDestinationDialogs(destination: DownloadDestination = koinI
     val step by destination.step.collectAsStateWithLifecycle()
     val fallback by destination.fallback.collectAsStateWithLifecycle()
     when (val current = step) {
-        null -> if (fallback.isNotEmpty()) StageConfirmSheet(
-            title = stringResource(R.string.download_server_offline_prompt),
-            text = fallback.joinToString("\n") { it.title },
-            confirm = stringResource(R.string.download_server_continue_locally),
-            cancel = stringResource(R.string.download_server_stop),
-            onConfirm = { destination.answerFallback(local = true) },
-            onDismiss = { destination.answerFallback(local = false) },
-        )
+        // The server is offline: save on this device, choose another folder, or stop.
+        null -> if (fallback.isNotEmpty()) MobileBottomSheet(onDismissRequest = { destination.answerFallback(local = false) }) {
+            StageSheetHeader(stringResource(R.string.download_server_offline_prompt))
+            SheetText(fallback.joinToString("\n") { it.title })
+            StageMenuItem(stringResource(R.string.download_server_continue_locally), { destination.answerFallback(local = true) },
+                icon = MobileIcons.Download)
+            StageMenuItem(stringResource(R.string.content_storage_choose_folder), destination::answerFallbackElsewhere,
+                icon = MobileIcons.Folder)
+            StageMenuItem(stringResource(R.string.download_server_stop), { destination.answerFallback(local = false) },
+                icon = MobileIcons.Close)
+        }
         // One sheet for every other step, so moving between them changes its content in place.
         else -> MobileBottomSheet(onDismissRequest = destination::back) {
             when (current) {
@@ -119,6 +123,20 @@ private fun EditStep(destination: DownloadDestination, step: Step.Edit) {
     var password by remember(original) { mutableStateOf("") }
     var confirmRemove by remember(original) { mutableStateOf(false) }
     val busy by destination.busy.collectAsStateWithLifecycle()
+    // Asked in place of the form, in this same sheet: a sheet opened from inside a sheet has no host
+    // and crashed the app. The fields above stay remembered, so Cancel returns to the edits as typed.
+    if (confirmRemove && original != null) {
+        BackHandler { confirmRemove = false }
+        StageConfirmContent(
+            title = original.title,
+            text = stringResource(R.string.download_server_remove_confirm, original.title),
+            confirm = stringResource(R.string.settings_customize_remove),
+            danger = true,
+            onConfirm = { destination.remove(original) },
+            onDismiss = { confirmRemove = false },
+        )
+        return
+    }
     val standalone = step.from == null
     StageSheetHeader(original?.title ?: stringResource(R.string.download_server_add),
         eyebrow = stringResource(if (standalone) R.string.settings_sources_home else R.string.download_servers))
@@ -150,14 +168,6 @@ private fun EditStep(destination: DownloadDestination, step: Step.Edit) {
         StageButton(onClick = { destination.save(name, root, user, password, readOnly) }, text = stringResource(R.string.common_save),
             style = StageButtonStyle.PRIMARY, enabled = !busy, modifier = Modifier.weight(1f))
     }
-    if (confirmRemove && original != null) StageConfirmSheet(
-        title = original.title,
-        text = stringResource(R.string.download_server_remove_confirm, original.title),
-        confirm = stringResource(R.string.settings_customize_remove),
-        danger = true,
-        onConfirm = { destination.remove(original) },
-        onDismiss = { confirmRemove = false },
-    )
 }
 
 /** A server's folders: where it is, "Use this folder", the folders, then New folder. */

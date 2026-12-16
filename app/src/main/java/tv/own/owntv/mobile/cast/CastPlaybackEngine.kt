@@ -1,6 +1,7 @@
 package tv.own.owntv.mobile.cast
 
 import androidx.core.net.toUri
+import com.google.android.gms.cast.CastStatusCodes
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
@@ -43,6 +44,9 @@ class CastPlaybackEngine(
     private val _meta = MutableStateFlow(MediaMeta())
     private var live = false
 
+    /** Counts loads, so a reply to an earlier one cannot fail the one now playing. */
+    private var attempt = 0
+
     /** Kept so [retry] has something to send again, and so a reconnect reloads the same stream. */
     private var request: CastRequest? = null
 
@@ -79,6 +83,7 @@ class CastPlaybackEngine(
     /** Send [request] to the receiver, or refuse it outright when nothing could ever play it. */
     fun load(request: CastRequest) {
         this.request = request
+        val current = ++attempt
         live = request.isLive
         _meta.value = MediaMeta(
             title = request.title,
@@ -91,7 +96,7 @@ class CastPlaybackEngine(
             refuse()
             return
         }
-        val client = client ?: run { refuse(); return }
+        val client = client ?: run { lost(); return }
         _error.value = null
         _buffering.value = true
         client.registerCallback(callback)
@@ -115,22 +120,37 @@ class CastPlaybackEngine(
             .build()
         runCatching {
             client.load(load).setResultCallback { result ->
-                if (!result.status.isSuccess) refuse()
+                val code = result.status.statusCode
+                when {
+                    current != attempt || result.status.isSuccess -> Unit
+                    // A newer load took this one's place: that load reports for itself.
+                    code == CastStatusCodes.CANCELED || code == CastStatusCodes.REPLACED -> Unit
+                    !connected() || code in LINK_FAILURES -> lost()
+                    else -> refuse()
+                }
             }
-        }.onFailure { refuse() }
+        }.onFailure { if (current == attempt) lost() }
     }
+
+    private fun connected() = runCatching { session.isConnected }.getOrDefault(false)
 
     /**
      * The receiver said no. There is nothing to fall back to — no ladder, no second engine — so this
      * is the end of the attempt, and the user is told so in their own language through core's
      * existing player wording.
      */
-    internal fun refuse(position: Long = _position.value) {
+    internal fun refuse(position: Long = _position.value, failure: PlaybackFailure = PlaybackFailure.CastUnsupported) {
         _position.value = position
         _buffering.value = false
         _isPlaying.value = false
-        _error.value = PlaybackFailure.CastUnsupported
+        _error.value = failure
     }
+
+    /**
+     * The link to the receiver went, not the stream: said as such, so nobody gives up on a channel
+     * that would have played. [retry] sends it again once the receiver is back.
+     */
+    private fun lost() = refuse(failure = PlaybackFailure.CastConnectionLost)
 
     private fun sync() {
         val client = client ?: return
@@ -199,5 +219,15 @@ class CastPlaybackEngine(
         /** Matches the local engines' chips ("MPV", "EXO"), so the top bar reads the same way. */
         const val ENGINE_CHIP = "CAST"
         const val PROGRESS_MS = 1_000L
+
+        /** Load results that mean the receiver could not be reached, not that it refused the stream. */
+        val LINK_FAILURES = setOf(
+            CastStatusCodes.NETWORK_ERROR,
+            CastStatusCodes.TIMEOUT,
+            CastStatusCodes.INTERRUPTED,
+            CastStatusCodes.APPLICATION_NOT_RUNNING,
+            CastStatusCodes.DEVICE_CONNECTION_SUSPENDED,
+            CastStatusCodes.ERROR_SERVICE_DISCONNECTED,
+        )
     }
 }

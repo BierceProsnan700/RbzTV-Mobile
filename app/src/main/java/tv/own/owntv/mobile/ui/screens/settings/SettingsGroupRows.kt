@@ -728,6 +728,7 @@ internal fun quickSwitch(vm: SettingsViewModel, key: String, icon: androidx.comp
 }
 
 /** A search box over the profile's live channels — a playlist is far too long to scroll blind. */
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 @Composable
 private fun StartupChannelSheet(vm: SettingsViewModel, onPick: (ChannelEntity) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
