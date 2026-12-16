@@ -45,7 +45,8 @@ A backup made on the TV also restores here, encrypted ones included — and **Re
 what to bring back before it applies anything, so you can take the playlists and leave the old
 device's settings behind. The app opens once the restore is complete and starts downloading the
 restored playlists straight away. An Xtream playlist whose password was not in the backup waits
-instead: the last screen names it, and typing the password in that playlist's **Edit** form loads it.
+instead: the last screen names it, and typing the password in that playlist's **Edit** form loads it. The eye
+button on the password field shows the saved password.
 Later on, the full two-way version lives at
 More → [Local sync](#-local-sync-with-your-tv).
 
@@ -256,9 +257,11 @@ removes its file on the server.
 playback. It starts off. A provider with an expired or untrusted certificate may stop playing
 in mpv when this is enabled.
 
-If a download server goes offline, OwnTV asks whether to continue the affected download on the
-phone. **Stop** leaves it as **Failed · Connection lost** with **Retry**. Either choice leaves your
-saved location unchanged.
+If a download server goes offline, OwnTV asks what to do with the affected download: **Continue
+locally** on the phone, **Choose another folder…**, or **Stop**, which leaves it as **Failed · Connection
+lost** with **Retry**. Continuing locally or stopping leaves your saved location unchanged.
+
+A failed or missed recording offers **Retry** only while its time slot is still open.
 
 For an encrypted backup, set a password and select **Sources** to include Jellyfin sign-in
 and your saved SMB and WebDAV accounts, passwords and destination. **Settings** also includes
@@ -684,6 +687,7 @@ OwnTV stops the local player first and requests a new link for Stalker streams.
 
 > The receiver decodes the stream, and a Chromecast cannot play raw MPEG-TS — a large share of an
 > IPTV catalogue. OwnTV says so plainly rather than failing silently.
+If the connection to the receiver drops, OwnTV says that instead, so you know the stream itself may be fine.
 
 ---
 

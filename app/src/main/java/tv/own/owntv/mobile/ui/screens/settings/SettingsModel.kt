@@ -290,18 +290,37 @@ fun StageConfirmSheet(
     cancel: String = stringResource(R.string.common_cancel),
 ) {
     MobileBottomSheet(onDismissRequest = onDismiss) {
-        StageSheetHeader(title, eyebrow = eyebrow)
-        SheetText(text)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StageButton(onClick = onDismiss, text = cancel, modifier = Modifier.weight(1f))
-            StageButton(
-                onClick = { onConfirm(); onDismiss() },
-                text = confirm,
-                icon = confirmIcon,
-                style = if (danger) StageButtonStyle.DANGER else StageButtonStyle.PRIMARY,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        StageConfirmContent(title, text, confirm, onConfirm, onDismiss, eyebrow, danger, confirmIcon, cancel)
+    }
+}
+
+/**
+ * [StageConfirmSheet]'s content, for a question asked inside a sheet that is already open. A sheet
+ * cannot open another sheet from its own content, so such a sheet shows this in place of its rows.
+ */
+@Composable
+fun StageConfirmContent(
+    title: String,
+    text: String?,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    eyebrow: String? = null,
+    danger: Boolean = false,
+    confirmIcon: ImageVector? = null,
+    cancel: String = stringResource(R.string.common_cancel),
+) {
+    StageSheetHeader(title, eyebrow = eyebrow)
+    SheetText(text)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StageButton(onClick = onDismiss, text = cancel, modifier = Modifier.weight(1f))
+        StageButton(
+            onClick = { onConfirm(); onDismiss() },
+            text = confirm,
+            icon = confirmIcon,
+            style = if (danger) StageButtonStyle.DANGER else StageButtonStyle.PRIMARY,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 

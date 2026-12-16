@@ -79,6 +79,8 @@ class DetailViewModel(
     private val customize: CustomizationStore,
     /** A Jellyfin film's resume point and watched state, fetched fresh when its page opens. */
     private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress,
+    /** The panel's own details for an Xtream film its list left without a plot. */
+    private val providerDetails: tv.own.owntv.core.metadata.ProviderMovieDetails,
 ) : ViewModel() {
 
     private data class Target(val tab: LibraryTab, val id: Long)
@@ -311,7 +313,10 @@ class DetailViewModel(
                 // A title from a locked category the PIN has not opened does not open (search, a link).
                 val film = movieDao.getById(id)?.takeUnless { customize.sealsCategory(profileId.value, it.categoryId) }
                 _movie.value = film
-                if (film != null) loadMoviePage(film)
+                if (film != null) {
+                    launch { providerDetails.complete(film).takeIf { it != film }?.let { _movie.compareAndSet(film, it) } }
+                    loadMoviePage(film)
+                }
                 return@launch
             }
             _loading.value = true

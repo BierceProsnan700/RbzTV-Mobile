@@ -313,8 +313,11 @@ private fun RecordingMenu(
             }
             RecordingStatus.RECORDING -> StageMenuItem(stringResource(R.string.recording_stop), act { vm.stop(recording) }, icon = MobileIcons.Pause)
             RecordingStatus.SCHEDULED -> StageMenuItem(stringResource(R.string.common_cancel), act { vm.cancel(recording) }, icon = MobileIcons.Delete)
+            // Retry only while the window is still open; afterwards it could only be missed again.
             RecordingStatus.FAILED, RecordingStatus.MISSED ->
-                StageMenuItem(stringResource(R.string.common_retry), act { vm.retry(recording) }, icon = MobileIcons.Refresh)
+                if (tv.own.owntv.core.recording.RecordingSchedule.canRetry(recording, System.currentTimeMillis())) {
+                    StageMenuItem(stringResource(R.string.common_retry), act { vm.retry(recording) }, icon = MobileIcons.Refresh)
+                }
             RecordingStatus.CANCELLED -> Unit
         }
         // Only a finished recording has a file worth copying anywhere.

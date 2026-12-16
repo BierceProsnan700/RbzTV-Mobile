@@ -47,6 +47,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -236,7 +237,20 @@ private fun BoxScope.SheetLayer(entry: SheetEntry) {
         }
         opened = true
         snapshotFlow { state.settledValue }
-            .collect { if (it == SheetAnchor.HIDDEN) entry.onDismissRequest() }
+            .collect {
+                if (it != SheetAnchor.HIDDEN) return@collect
+                entry.onDismissRequest()
+                // A sheet with steps answers a dismissal by going back one step and stays open. Left
+                // at HIDDEN, it is off screen while its full-screen scrim still takes every touch, and
+                // the app looks frozen. Once the caller has recomposed, a sheet still here comes back
+                // up with its new step; one the caller removed has cancelled this coroutine by then.
+                // Three frames: a step held in a StateFlow reaches the screen through a collector that
+                // is resumed on a later dispatch, not in the same frame.
+                repeat(3) { withFrameNanos { } }
+                runCatching {
+                    if (animations == AnimationLevel.OFF) state.snapTo(landing) else state.animateTo(landing)
+                }
+            }
     }
 
     // The keyboard takes the bottom half of the screen, which is exactly where a half-open sheet
@@ -307,7 +321,26 @@ private fun BoxScope.SheetLayer(entry: SheetEntry) {
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { scope.launch { close() } },
+                onClick = {
+                    scope.launch {
+                        // A sheet already at rest off screen is invisible, yet its scrim covers the app:
+                        // nothing would move again on its own. Ask the caller to close it once more,
+                        // and bring it back up if the caller keeps it open.
+                        if (opened && state.settledValue == SheetAnchor.HIDDEN && !state.isAnimationRunning) {
+                            entry.onDismissRequest()
+                            repeat(3) { withFrameNanos { } }
+                            runCatching {
+                                if (animations == AnimationLevel.OFF) {
+                                    state.snapTo(SheetAnchor.EXPANDED)
+                                } else {
+                                    state.animateTo(SheetAnchor.EXPANDED)
+                                }
+                            }
+                        } else {
+                            close()
+                        }
+                    }
+                },
             ),
     )
 

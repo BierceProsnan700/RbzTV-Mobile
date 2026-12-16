@@ -39,6 +39,7 @@ import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
 import tv.own.owntv.mobile.ui.stage.StageButtonStyle
 import tv.own.owntv.mobile.ui.stage.StageIcon
+import tv.own.owntv.mobile.ui.stage.StagePill
 import tv.own.owntv.mobile.ui.stage.StageSectionHead
 import tv.own.owntv.mobile.ui.stage.StageSegmented
 import tv.own.owntv.mobile.ui.stage.StageSettingRow
@@ -106,6 +107,8 @@ fun AddSourceForm(
     modifier: Modifier = Modifier,
     initial: SourceFormValues? = null,
     onSave: ((SourceFormValues) -> Unit)? = null,
+    // An Xtream edit only: the stored password, shown masked with an eye to reveal it.
+    savedPassword: String = "",
     onStartJellyfin: ((String, tv.own.owntv.core.jellyfin.JellyfinClient.Connection) -> Unit)? = null,
     // Adding from Settings only: WebDAV and SMB servers are offered beside the playlists; called once one is saved.
     onServerSaved: (() -> Unit)? = null,
@@ -117,7 +120,8 @@ fun AddSourceForm(
         mutableStateOf(if (initial?.kind in setOf(SourceKind.XTREAM, SourceKind.JELLYFIN)) initial?.urlOrServer.orEmpty() else "")
     }
     var username by rememberSaveable { mutableStateOf(initial?.username.orEmpty()) }
-    var password by rememberSaveable { mutableStateOf(initial?.password.orEmpty()) }
+    // Never saveable: the saved state outlives the screen, and a password must not.
+    var password by remember { mutableStateOf(savedPassword.ifEmpty { initial?.password.orEmpty() }) }
     var m3uUrl by rememberSaveable {
         mutableStateOf(if (initial?.kind == SourceKind.M3U) initial.urlOrServer else "")
     }
@@ -279,9 +283,18 @@ fun AddSourceForm(
                 }
                 item(key = "user") { StageTextRow(MobileIcons.Person, stringResource(R.string.setup_username), username, { username = it }) }
                 item(key = "pass") {
+                    var shown by remember { mutableStateOf(false) }
                     StageTextRow(
-                        MobileIcons.Lock, stringResource(if (editing) R.string.setup_password_keep else R.string.setup_password),
-                        password, { password = it }, password = true,
+                        MobileIcons.Lock,
+                        stringResource(if (editing && savedPassword.isEmpty()) R.string.setup_password_keep else R.string.setup_password),
+                        password, { password = it }, password = !shown,
+                        trailing = {
+                            if (password.isNotEmpty()) StagePill(
+                                onClick = { shown = !shown },
+                                icon = if (shown) MobileIcons.VisibilityOff else MobileIcons.Visibility,
+                                contentDescription = stringResource(if (shown) R.string.common_hide else R.string.common_show),
+                            )
+                        },
                     )
                 }
                 item(key = "hls") {
