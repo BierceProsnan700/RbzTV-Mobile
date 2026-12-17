@@ -34,6 +34,8 @@
 - **Prefer SDR on mpv; HEVC and catch-up timing measured** `ahXN00/OwnTV_Core@47555fe6`
 
 ### 🐛 Fixes
+- **Fix the upgrade from database v7 or older ("no such column: nameKey")** `ahXN00/OwnTV_Core@4a95cbec`
+- **Phase 2: one SMB connection per file, "file no longer on the server", Free frame timing, mpv surface checks** `ahXN00/OwnTV_Core@eeb4f6d0`
 - **Phase 1: saved password, Cast errors, sheet fixes, offline-server choice** `8e1b439e`
 - **Phase 1: servers, recordings, film details, guide ids, Sports and setup fixes** `ahXN00/OwnTV_Core@2a814502`
 - **Metadata: keep hyphenated upper-case titles, strip en-dash and no-break-space prefixes** `ahXN00/OwnTV_Core@5eaaf42d`
