@@ -30,7 +30,8 @@
     <string name="rbz_icon_violet">Violet</string>
     <string name="rbz_see_all">See all</string>
     <string name="rbz_add_channel">Add</string>
-    <string name="rbz_add_channel_hint">Hold a channel to add it to your favorites</string>
+    <string name="rbz_add_channel_hint">Tap the heart to add a channel to your favorites</string>
     <!-- Core's heading, in RbzTV's words. -->
     <string name="home_row_now_trending">Trending in your playlist</string>
+    <string name="rbz_next_source">This source stopped. Trying another…</string>
 </resources>

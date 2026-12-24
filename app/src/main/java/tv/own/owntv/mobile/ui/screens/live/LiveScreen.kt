@@ -1,5 +1,7 @@
 package tv.own.owntv.mobile.ui.screens.live
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import tv.own.owntv.mobile.ui.stage.stageClickable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -275,7 +277,7 @@ fun LiveScreen(
             }
         }
         if (categoryPicker) {
-            val counts by vm.categoryCounts.collectAsStateWithLifecycle()
+            val counts by (if (guideView) vm.categoryCounts else vm.listCounts).collectAsStateWithLifecycle()
             val showCounts by vm.sheetCounts.collectAsStateWithLifecycle()
             LiveCategoriesSheet(
                 categories = categories,
@@ -343,6 +345,7 @@ fun LiveScreen(
                                     }
                                 },
                                 onLongClick = { menuFor = channel },
+                                onFavorite = { vm.toggleFavorite(channel) },
                             )
                         }
                     }
@@ -550,6 +553,8 @@ internal fun LiveChannelRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     current: Boolean = false,
+    /** The heart as a button at the end of the row; without it a favourite only carries the mark. */
+    onFavorite: (() -> Unit)? = null,
 ) {
     val palette = LocalStagePalette.current
     val accent = stageAccent.accent
@@ -603,9 +608,29 @@ internal fun LiveChannelRow(
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
             name.tags.forEach { StageTag(it) }
             if (channel.catchup) StageIcon(MobileIcons.Catchup, 14.dp, palette.dim)
-            if (isFavorite) StageIcon(MobileIcons.Favorite, 14.dp, accent)
+            if (isFavorite && onFavorite == null) StageIcon(MobileIcons.Favorite, 14.dp, accent)
             mark?.let { StagePlaylistMark(it) }
+            onFavorite?.let { FavoriteButton(isFavorite, it) }
         }
+    }
+}
+
+/** 48 dp to the finger, 22 to the eye: outlined, or filled in the accent once the channel is a favourite. */
+@Composable
+private fun FavoriteButton(isFavorite: Boolean, onToggle: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val label = stringResource(if (isFavorite) R.string.content_favorited else R.string.content_favorite)
+    Box(
+        Modifier
+            .size(48.dp)
+            .stageClickable(interaction, onToggle, null)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        StageIcon(
+            if (isFavorite) MobileIcons.Favorite else MobileIcons.FavoriteBorder, 22.dp,
+            if (isFavorite) stageAccent.accent else LocalStagePalette.current.dim,
+        )
     }
 }
 

@@ -85,6 +85,7 @@ internal fun LivePreview(
     val previewing by tuner.previewing.collectAsStateWithLifecycle()
     val chips by (if (previewing) tuner.exoEngine else engine).streamChips.collectAsStateWithLifecycle()
     val failure by (if (previewing) tuner.exoEngine else engine).error.collectAsStateWithLifecycle()
+    val switchingSource by tuner.switchingSource.collectAsStateWithLifecycle()
     val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
     val fullscreen = stringResource(R.string.multiview_tile_fullscreen)
     val shape = RoundedCornerShape(StageRadii.Video)
@@ -109,7 +110,7 @@ internal fun LivePreview(
             if (sheetOpen()) Box(Modifier.fillMaxSize().background(Color.Black))
             // A channel that failed says so. Without this the last frame stayed up under the LIVE badge,
             // looking like a picture that had merely frozen.
-            failure?.let { f ->
+            failure?.takeUnless { switchingSource }?.let { f ->
                 val resources = androidx.compose.ui.platform.LocalResources.current
                 LocalConfiguration.current // a language change recomposes the message
                 Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {

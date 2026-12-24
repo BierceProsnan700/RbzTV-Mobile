@@ -2,6 +2,12 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.4
+
+- **Troca automática de fonte**: quando um canal para, o app tenta as outras cópias dele
+- **Favoritar com um toque** no coração, direto na lista de TV
+- **Contador das categorias** igual ao número de canais da lista, sem as cópias
+
 ## v1.0.3
 
 - **Esportes no menu principal**, com placares, jogos e tabelas

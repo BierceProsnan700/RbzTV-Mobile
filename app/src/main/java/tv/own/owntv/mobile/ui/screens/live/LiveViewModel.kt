@@ -24,8 +24,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import tv.own.owntv.core.categorylock.lockAwareCatchupCount
 import tv.own.owntv.core.categorylock.visibleOnceRead
@@ -52,6 +55,7 @@ import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.ContentOrderEntity
 import tv.own.owntv.core.database.entity.FavoriteEntity
+import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.epg.EpgShift
 import tv.own.owntv.core.live.LiveEpgReader
 import tv.own.owntv.core.live.LiveKey
@@ -264,6 +268,44 @@ class LiveViewModel(
         .flatMapLatest { it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /**
+     * [categoryCounts] as the list shows them, copies left out. Only while the sheet is open; the guide
+     * lists every copy and keeps the plain ones.
+     */
+    val listCounts: StateFlow<Map<LiveKey, Int>> = combine(categoryCounts, ctx, customOnceRead.filterNotNull(), hiddenCategoryIds, ::CountArgs)
+        .mapLatest { (plain, c, cust, hidden) ->
+            if (plain.isEmpty()) return@mapLatest plain
+            val counts = withContext(Dispatchers.IO) { readCounts(LiveKey.All, c, cust, hidden) } ?: return@mapLatest plain
+            plain.mapValues { (key, count) ->
+                when (key) {
+                    is LiveKey.Folder -> counts.of(key.id)
+                    LiveKey.All -> counts.all
+                    else -> count
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private data class CountArgs(val plain: Map<LiveKey, Int>, val ctx: ActiveProfileSources, val cust: SectionCustomizations, val hidden: Set<Long>)
+
+    /** The rows of [key] (All reads every folder at once) counted as listed; null for a playlist too large to read for it. */
+    private suspend fun readCounts(key: LiveKey, c: ActiveProfileSources, cust: SectionCustomizations, hidden: Set<Long>): ChannelCounts? {
+        val rows = when (key) {
+            is LiveKey.Folder -> channelDao.snapshotByCategoryManual(key.id, -1L, "", false, ChannelCounts.MAX_ROWS + 1)
+            else -> channelDao.snapshotAll(c.liveSourceIds.ifEmpty { listOf(-1L) }, ChannelCounts.MAX_ROWS + 1)
+        }
+        if (rows.size > ChannelCounts.MAX_ROWS) return null
+        val folders = folderContextKeys.value
+        return ChannelCounts().apply {
+            rows.forEach { ch ->
+                if (!tv.own.owntv.core.live.isChannelVisible(ch, cust, hidden, key)) return@forEach
+                // Moved to a category of the user's own: gone from its folder, still in All.
+                val moved = ch.categoryId != null && cust.movedFromOrigin[CustomizeKeys.channel(ch)]?.let { it == folders[ch.categoryId] } == true
+                add(ch.categoryId.takeUnless { moved }, ChannelGrouping.keyOf(ch.matchName))
+            }
+        }
+    }
+
     /** Settings › Layout › Navigation › Show counts. */
     val sheetCounts: StateFlow<Boolean> = settings.sheetCounts
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
@@ -394,6 +436,16 @@ class LiveViewModel(
             else liveCountFlow(key, c.profileId, c.liveSourceIds, hidden, channelDao, customCategoryDao, sealed)
         }
         .flatMapLatest { it.throttleLatest() }
+        .combine(combine(_selected, ctx, liveView, ::Triple)) { plain, (key, c, view) -> Triple(plain, key to view, c) }
+        .combine(combine(customOnceRead.filterNotNull(), hiddenCategoryIds, ::Pair), ::Pair)
+        .mapLatest { (open, edits) ->
+            val (plain, place, c) = open
+            val (key, view) = place
+            // The guide view lists every copy, and so do Favorites, History and the user's own categories.
+            if (plain == 0 || view == SettingsRepository.LiveView.GUIDE || !ChannelGrouping.appliesTo(key)) return@mapLatest plain
+            val counts = withContext(Dispatchers.IO) { readCounts(key, c, edits.first, edits.second) } ?: return@mapLatest plain
+            if (key is LiveKey.Folder) counts.of(key.id) else counts.all
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val _nowPlaying = MutableStateFlow<Map<Long, XtEpgEntry>>(emptyMap())

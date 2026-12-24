@@ -110,6 +110,9 @@ class LiveTuner(
     private val watchSession: tv.own.owntv.core.live.WatchSession,
     /** Keeps the preview off a one-stream playlist while a download is using it. */
     private val downloadWatchGuard: tv.own.owntv.core.download.DownloadWatchGuard,
+    /** The channel's copies, as the Sources button lists them: where to go when the one playing gives up. */
+    private val channelVersions: tv.own.owntv.core.live.ChannelVersions,
+    private val channelSources: ChannelSources,
 ) : CastHandoff {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -591,6 +594,7 @@ class LiveTuner(
         // a reconnection and a second of black for a screen you had just come back to.
         if (loadedId == channelId && hasStream) return
         loadedId = channelId
+        fallback.picked(channelId)
         // One tune in flight: a newer pick, or a catch-up, cancels this one wherever it has got to.
         live.launch {
             val channel = withContext(Dispatchers.IO) { channelDao.getById(channelId) } ?: return@launch
@@ -598,6 +602,11 @@ class LiveTuner(
             loadSiblings(channel)
         }
     }
+
+    private val fallback = SourceFallback()
+
+    /** The channel on screen failed and another copy of it is being tried: a wait, not an error. */
+    val switchingSource: StateFlow<Boolean> = fallback.switching
 
     private val _previewing = MutableStateFlow(false)
 
@@ -622,11 +631,52 @@ class LiveTuner(
         }
     }
 
+    init {
+        // Whichever engine shows the channel: the pane's while previewing, else the one core chose.
+        val shown = combine(_previewing, activeEngine) { previewing, active -> if (previewing) exo else active }
+        val failures = shown.flatMapLatest { it.error }
+            .combine(_channel) { failure, ch -> if (failure == null || ch == null) null else ch to failure }
+            .distinctUntilChanged()
+            .map { failed ->
+                failed?.let { (ch, failure) -> FailingSource(ch.id, ch.streamUrl, failure.asSourceFailure(shownEngine().errorInfo.value?.reason)) }
+            }
+        scope.launch { fallback.follow(failures, playing = { shownEngine().isPlaying.value }, hop = ::openNextSource) }
+    }
+
+    private fun shownEngine(): PlaybackEngine = if (_previewing.value) exo else currentEngine
+
+    /** Opens the next copy of the channel that failed; false when it is not the live channel's turn or none is left. */
+    private suspend fun openNextSource(failing: FailingSource): Boolean {
+        // A replay or a rewind is a recording of this very copy, and the television reports its own failures.
+        fun stillOurs() = loadedId == failing.channelId && !_replaying.value && !timeshift.isRewound && cast.deviceName.value == null
+        val channel = _channel.value?.takeIf { it.id == failing.channelId && stillOurs() } ?: return false
+        val copies = runCatching { channelSources.withCopies(channel, channelVersions.of(channel)) }.getOrDefault(emptyList())
+        val nextId = fallback.next(failing, copies.map { SourceCandidate(it.channel.id, it.channel.streamUrl) }) ?: return false
+        val next = copies.first { it.channel.id == nextId }.channel
+        // Picked by hand meanwhile: the user's choice stands.
+        if (!stillOurs()) return false
+        android.widget.Toast.makeText(context, context.getString(R.string.rbz_next_source), android.widget.Toast.LENGTH_SHORT).show()
+        if (_previewing.value) {
+            preview(next.id, picked = false)
+        } else {
+            loadedId = next.id
+            live.launch {
+                open(next)
+                if (_siblings.value.none { it.id == next.id }) loadSiblings(next)
+            }
+        }
+        return true
+    }
+
     /** The channel row the preview is playing, unrenamed, for [promote]. */
     private var previewChannel: ChannelEntity? = null
 
     /** Play [channelId] in Live TV's preview pane (see [previewing]). */
     fun preview(channelId: Long) {
+        preview(channelId, picked = true)
+    }
+
+    private fun preview(channelId: Long, picked: Boolean) {
         // Casting: the television plays what is picked, as before — a silent preview belongs to the phone.
         if (cast.deviceName.value != null) return tune(channelId)
         if (loadedId == channelId) return
@@ -634,6 +684,7 @@ class LiveTuner(
         // row leaves it, as on the television.
         if (!_previewing.value && loadedId != null) stop()
         loadedId = channelId
+        if (picked) fallback.picked(channelId)
         live.launch {
             val channel = withContext(Dispatchers.IO) { channelDao.getById(channelId) } ?: return@launch
             val pid = ctx.value.profileId.takeIf { it >= 0 }
@@ -680,6 +731,7 @@ class LiveTuner(
     fun switchTo(channel: ChannelEntity) {
         if (channel.id == loadedId) return
         loadedId = channel.id
+        fallback.picked(channel.id)
         live.launch { open(channel) }
     }
 
@@ -699,6 +751,7 @@ class LiveTuner(
         val target = list[(index + delta).mod(list.size)]
         if (target.id == loadedId) return
         loadedId = target.id
+        fallback.picked(target.id)
         live.launch {
             kotlinx.coroutines.delay(ZAP_TUNE_DELAY_MS)
             open(target)
@@ -1279,4 +1332,19 @@ sealed interface DirectTune {
     data object NotFound : DirectTune
     data class Ambiguous(val count: Int) : DirectTune
     data object Failed : DirectTune
+}
+
+/** What [this] failure means for the channel's other copies. */
+internal fun tv.own.owntv.player.PlaybackFailure.asSourceFailure(reason: tv.own.owntv.player.PlayerFailureReason?): SourceFailure = when (this) {
+    tv.own.owntv.player.PlaybackFailure.NoInternet,
+    tv.own.owntv.player.PlaybackFailure.DecoderBusy,
+    tv.own.owntv.player.PlaybackFailure.DecoderExhausted,
+    -> SourceFailure.DEVICE
+    else -> when (reason) {
+        tv.own.owntv.player.PlayerFailureReason.HTTP_509,
+        tv.own.owntv.player.PlayerFailureReason.HTTP_401,
+        tv.own.owntv.player.PlayerFailureReason.ONE_SESSION_PROVIDER,
+        -> SourceFailure.SERVER
+        else -> SourceFailure.LINK
+    }
 }

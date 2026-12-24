@@ -809,10 +809,12 @@ fun PlayerScreen(
             )
         }
 
-        val failure = error
+        // Between two copies of a channel the wait is shown, not the error of the one left behind.
+        val switchingSource by tuner.switchingSource.collectAsStateWithLifecycle()
+        val failure = error.takeUnless { isLive && switchingSource }
         if (failure != null) {
             ErrorPanel(failure = failure, info = errorInfo, onRetry = activeEngine::retry)
-        } else if (buffering && !noPicture) {
+        } else if ((buffering || (isLive && switchingSource)) && !noPicture) {
             // On the same material as every other message over the picture, rather than a bare ring.
             PlayerToast(Modifier.align(Alignment.Center)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

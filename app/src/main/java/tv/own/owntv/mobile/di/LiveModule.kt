@@ -48,6 +48,8 @@ val liveModule = module {
             player = get(),
             watchSession = get(),
             downloadWatchGuard = get(),
+            channelVersions = get(),
+            channelSources = get(),
         )
     }
     viewModelOf(::LiveViewModel)
