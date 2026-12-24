@@ -63,7 +63,7 @@ import tv.own.owntv.player.PlaybackErrorLog
 
 /**
  * RbzTV's menu: the playlist with Update and Change, then the few places most people want, each with a line
- * saying what it is, and Advanced settings last. The rest — sports, files, local sync, the error log, About
+ * saying what it is, and Advanced settings last. The rest — files, local sync, the error log, About
  * and the profile — sits under "More options". Two layers: the menu, then a page.
  */
 @Composable
@@ -126,6 +126,9 @@ fun MoreScreen(
         }
         item {
             Column(Modifier.padding(top = 10.dp)) {
+                if (tv.own.owntv.core.nav.MainSection.SPORTS in visibleSections) {
+                    MenuPlace(R.string.sports_title, R.string.rbz_sports_desc) { onNavigate(MobileDestination.SPORTS) }
+                }
                 if (tv.own.owntv.core.nav.MainSection.EPG in visibleSections) {
                     MenuPlace(R.string.common_nav_guide, R.string.rbz_guide_desc) { onNavigate(MobileDestination.GUIDE) }
                 }
@@ -146,9 +149,6 @@ fun MoreScreen(
                 }
                 MenuPlace(R.string.rbz_advanced, R.string.rbz_advanced_desc) { onNavigate(MobileDestination.SETTINGS) }
                 StageGroupLabel(stringResource(R.string.rbz_more_options))
-                if (tv.own.owntv.core.nav.MainSection.SPORTS in visibleSections) {
-                    MoreItem(R.string.sports_title, MobileIcons.Sports, null) { onNavigate(MobileDestination.SPORTS) }
-                }
                 if (tv.own.owntv.core.nav.MainSection.FILES in visibleSections) {
                     MoreItem(R.string.files_title, MobileIcons.Folder, null) { onNavigate(MobileDestination.FILES) }
                 }

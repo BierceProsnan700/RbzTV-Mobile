@@ -1,3 +1,12 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
 import java.io.ByteArrayOutputStream
 import java.util.Properties
 import javax.inject.Inject
@@ -210,6 +219,54 @@ androidComponents {
 // x86_64 APK — and so there is one file to review in a diff instead of two.
 baselineProfile {
     mergeIntoMain = true
+}
+
+// --- Brazilian competitions in the Sports catalogue -----------------------------------------
+//
+// Core comes compiled and its catalogue is a constant, so the two lists are passed through
+// BrazilLeagues on their way into SportsCatalog's fields. Nothing else in core is touched. If a new core
+// renames either list the build stops here, rather than shipping without the leagues.
+abstract class BrazilLeaguesTransform : AsmClassVisitorFactory<InstrumentationParameters.None> {
+
+    override fun isInstrumentable(classData: ClassData): Boolean =
+        classData.className == "tv.own.owntv.core.sports.SportsCatalog"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val api = instrumentationContext.apiVersion.get()
+        val hooks = mapOf("leagues" to "extendLeagues", "otherCompetitions" to "extendOtherCompetitions")
+        val done = mutableSetOf<String>()
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val next = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (name != "<clinit>") return next
+                return object : MethodVisitor(api, next) {
+                    override fun visitFieldInsn(opcode: Int, owner: String, field: String, fieldDescriptor: String) {
+                        val hook = hooks[field]
+                        if (opcode == Opcodes.PUTSTATIC && hook != null && fieldDescriptor == "Ljava/util/List;") {
+                            super.visitMethodInsn(
+                                Opcodes.INVOKESTATIC, "tv/own/owntv/mobile/sports/BrazilLeagues", hook,
+                                "(Ljava/util/List;)Ljava/util/List;", false,
+                            )
+                            done += field
+                        }
+                        super.visitFieldInsn(opcode, owner, field, fieldDescriptor)
+                    }
+                }
+            }
+
+            override fun visitEnd() {
+                check(done == hooks.keys) { "SportsCatalog changed: BrazilLeagues reached only $done" }
+                super.visitEnd()
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.instrumentation.transformClassesWith(BrazilLeaguesTransform::class.java, InstrumentationScope.ALL) {}
+        variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
+    }
 }
 
 // --- hardcoded-literal gate ----------------------------------------------------------------

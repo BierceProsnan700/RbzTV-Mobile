@@ -9,6 +9,7 @@
     <string name="rbz_change_playlist">Trocar lista</string>
     <string name="rbz_playlist_updating">Atualizando…</string>
     <string name="rbz_guide_desc">O que passa em cada canal</string>
+    <string name="rbz_sports_desc">Placares, jogos e tabelas</string>
     <string name="rbz_history_desc">O que você assistiu</string>
     <string name="rbz_favorites_desc">O que você salvou</string>
     <string name="rbz_downloads_desc">Filmes e séries salvos</string>

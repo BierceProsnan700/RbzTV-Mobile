@@ -57,6 +57,56 @@
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.TOGGLE
 1	technical	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderNotifier.kt	owntv_reminders
 1	empty	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderPrompt.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	BR
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão Feminino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão Sub-20
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão Série A
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão Série B
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão Série C
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão Série D
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Brasileiro
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Brasileiro Feminino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Brasileiro Sub-20
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Brasileiro Série A
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Brasileiro Série B
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Brasileiro Série C
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Brasileiro Série D
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Carioca
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Carioca Feminino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Carioca Série A2
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Gaúcho
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Gaúcho Feminino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Mineiro
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Mineiro Feminino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Paulista
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Paulista Feminino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Campeonato Paulista Série A2
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Cariocão
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Copa do Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Copa do Brasil Feminina
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Copa do Brasil Sub-17
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Copa do Brasil Sub-20
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Copa do Nordeste
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Gauchão
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Nordestão
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Paulistão
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Paulistão A2
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Paulistão Feminino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Supercopa Rei
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Supercopa do Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Supercopa do Brasil Feminina
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.2
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.3
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.4
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.camp.carioca
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.camp.gaucho
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.camp.mineiro
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.camp.paulista
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.copa_do_brazil
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.copa_do_nordeste
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.supercopa_do_brazil
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/LocalizedContent.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/categorylock/CategoryLockPrompts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/AirDateLabel.kt	yMMMd

@@ -2,6 +2,11 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.3
+
+- **Esportes no menu principal**, com placares, jogos e tabelas
+- **Campeonatos brasileiros**: Séries A, B, C e D, Copa do Brasil, Supercopa, Copa do Nordeste, Paulista, Carioca, Mineiro e Gaúcho
+
 ## v1.0.2
 
 - **Capa no Início**: o filme ou a série em andamento abre a tela, com o botão Continuar
