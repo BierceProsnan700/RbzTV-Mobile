@@ -2,6 +2,14 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.6
+
+- **Esportes encontra os clubes brasileiros** como os guias os escrevem, a começar por Athletico e Atlético Mineiro
+- **Canais prováveis** de cada campeonato (Globo, SporTV, Premiere, ESPN, Record, TNT e outros), mesmo sem guia
+- **Busca de canais automática** ao abrir a partida, até dois dias antes, com uma linha por canal
+- **Próximos jogos** quando não há partida hoje nem amanhã
+- **Seguir campeonatos brasileiros** com um toque na primeira abertura
+
 ## v1.0.5
 
 - **Logos dos canais** feitos para fundo escuro, da coleção tv-logos, com o logo da sua lista como reserva; pode ser desligado em Ajustes avançados

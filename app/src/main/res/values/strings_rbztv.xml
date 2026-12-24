@@ -36,4 +36,7 @@
     <string name="rbz_next_source">This source stopped. Trying another…</string>
     <string name="rbz_channel_logos">Channel logos from tv-logos</string>
     <string name="rbz_channel_logos_line">For channels seen in Brazil. Off, your playlist\'s logos are used</string>
+    <string name="rbz_follow_brazil">Follow the Brazilian competitions</string>
+    <string name="rbz_choose_leagues">Choose sports and leagues</string>
+    <string name="rbz_next_matches">Next matches</string>
 </resources>

@@ -229,10 +229,11 @@ baselineProfile {
 abstract class BrazilLeaguesTransform : AsmClassVisitorFactory<InstrumentationParameters.None> {
 
     override fun isInstrumentable(classData: ClassData): Boolean =
-        classData.className == "tv.own.owntv.core.sports.SportsCatalog"
+        classData.className == "tv.own.owntv.core.sports.SportsCatalog" || classData.className == "tv.own.owntv.core.sports.TeamNames"
 
     override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
         val api = instrumentationContext.apiVersion.get()
+        if (classContext.currentClassData.className.endsWith(".TeamNames")) return teamNames(api, nextClassVisitor)
         val hooks = mapOf("leagues" to "extendLeagues", "otherCompetitions" to "extendOtherCompetitions")
         val done = mutableSetOf<String>()
         return object : ClassVisitor(api, nextClassVisitor) {
@@ -256,6 +257,41 @@ abstract class BrazilLeaguesTransform : AsmClassVisitorFactory<InstrumentationPa
 
             override fun visitEnd() {
                 check(done == hooks.keys) { "SportsCatalog changed: BrazilLeagues reached only $done" }
+                super.visitEnd()
+            }
+        }
+    }
+
+    /** `variantsOf(team)` returns `BrazilTeams.variants(itsAnswer, team)`. */
+    private fun teamNames(api: Int, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val team = "tv/own/owntv/core/sports/model/Team"
+        var done = false
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val next = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (name != "variantsOf" || descriptor != "(L$team;)Ljava/util/List;") return next
+                // The object's method: `this` is local 0, the team local 1.
+                val teamLocal = if (access and Opcodes.ACC_STATIC != 0) 0 else 1
+                return object : MethodVisitor(api, next) {
+                    override fun visitInsn(opcode: Int) {
+                        if (opcode == Opcodes.ARETURN) {
+                            super.visitVarInsn(Opcodes.ALOAD, teamLocal)
+                            super.visitMethodInsn(
+                                Opcodes.INVOKESTATIC, "tv/own/owntv/mobile/sports/BrazilTeams", "variants",
+                                "(Ljava/util/List;L$team;)Ljava/util/List;", false,
+                            )
+                            done = true
+                        }
+                        super.visitInsn(opcode)
+                    }
+
+                    // COPY_FRAMES keeps core's own sizes, and the team is one more on the stack.
+                    override fun visitMaxs(maxStack: Int, maxLocals: Int) = super.visitMaxs(maxStack + 1, maxLocals)
+                }
+            }
+
+            override fun visitEnd() {
+                check(done) { "TeamNames changed: BrazilTeams was not reached" }
                 super.visitEnd()
             }
         }

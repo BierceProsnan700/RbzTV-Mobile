@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.reminder.ReminderManager
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
@@ -302,6 +303,33 @@ class SportsViewModel(
         else combine(calendar.month(a.leagues, a.month, a.focus), repository.observe(Demand.Calendar)) { m, _ -> m }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    // --- Scores with nothing on: what comes next --------------------------------------------------
+
+    private val nextAsk = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Scores has nothing today or tomorrow: look for the next matches of [keys] (empty: stop). */
+    fun showNext(keys: Set<String>) { nextAsk.value = keys }
+
+    /** The next matches of the asked leagues, from this month's calendar and the next one's; null while not known. */
+    val nextMatches: StateFlow<List<Match>?> = nextAsk.flatMapLatest { keys ->
+        if (keys.isEmpty()) return@flatMapLatest flowOf(null)
+        val month = YearMonth.now()
+        combine(calendar.month(keys, month), calendar.month(keys, month.plusMonths(1))) { a, b ->
+            val now = System.currentTimeMillis()
+            val coming = (a.fixtures() + b.fixtures()).distinctBy { it.key }
+                .filter { it.state == tv.own.owntv.core.sports.model.MatchState.PRE && it.startMs > now }.sortedBy { it.startMs }
+            val loading = listOf(a, b).any { it.status is tv.own.owntv.core.sports.CalendarStatus.Loading }
+            coming.takeIf { it.isNotEmpty() || !loading }
+        }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The first page's button: every Brazilian competition at once. */
+    fun followBrazil() = viewModelScope.launch {
+        settings.updateSportsConfig(settings.activeProfileIdNow()) { c ->
+            c.copy(leagues = (c.leagues + tv.own.owntv.mobile.sports.BrazilLeagues.keys).distinct())
+        }
+    }
+
     // --- The Leagues tab ----------------------------------------------------------------------------
 
     private val cardsAsk = MutableStateFlow<List<String>>(emptyList())
@@ -384,8 +412,8 @@ class SportsViewModel(
     /** The filter while a match page is open; null = the profile's defaults (Settings → Sports). */
     private val pageFilter = MutableStateFlow<WatchFilter?>(null)
 
-    /** Set by Find channels on the open match page; reset when another match opens. */
-    private val findAsked = MutableStateFlow(false)
+    /** Searched as the page opens; false only until then. */
+    private val findAsked = MutableStateFlow(true)
 
     /** Find channels: search this match's channels (only this match, only now). */
     fun findChannels() { findAsked.value = true }
@@ -405,7 +433,7 @@ class SportsViewModel(
             val fresh = repository.refetch(m) ?: m
             while (true) {
                 val b = repository.board.value
-                emit(WatchWindow.of(b.match(m.key) ?: fresh, b.endedAt[m.key], System.currentTimeMillis()))
+                emit(openEarlier(WatchWindow.of(b.match(m.key) ?: fresh, b.endedAt[m.key], System.currentTimeMillis()), m))
                 delay(60_000L)
             }
         }.distinctUntilChanged()
@@ -420,7 +448,7 @@ class SportsViewModel(
                 !(av as Boolean) -> emit(ChannelSearch.NotSearched)
                 else -> {
                     emit(ChannelSearch.Searching)
-                    emit(ChannelSearch.Found(watchReader.watchFor(listOf(m)) { SportsMemory.rememberedFor(c, it) }[m.key].orEmpty()))
+                    emit(ChannelSearch.Found(watchReader.watchFor(listOf(tv.own.owntv.mobile.sports.BrazilBroadcasters.fill(m))) { SportsMemory.rememberedFor(c, it) }[m.key].orEmpty()))
                 }
             }
         }.flowOn(Dispatchers.Default)
@@ -428,7 +456,7 @@ class SportsViewModel(
             val appLanguage = Locale.getDefault().language
             val filter = f ?: WatchFilter.from(c, appLanguage, lists.map { it.first })
             val preferred = c.preferredLanguages(appLanguage).toList()
-            val opts = (s as? ChannelSearch.Found)?.options.orEmpty()
+            val opts = (s as? ChannelSearch.Found)?.options.orEmpty().let { if (filter.minQuality == tv.own.owntv.core.sports.MinQuality.ANY && filter.sourceIds.isEmpty()) onePerChannel(it) else it }
             MatchPageState(
                 match = b.match(m.key) ?: m,
                 summary = b.summaries[m.key],
@@ -450,7 +478,7 @@ class SportsViewModel(
     fun open(match: Match) {
         if (openMatch.value?.key == match.key) return
         pageFilter.value = null
-        findAsked.value = false
+        findAsked.value = true
         openMatch.value = match
     }
 
@@ -459,6 +487,17 @@ class SportsViewModel(
         pageFilter.value = filter
         if (config.first().rememberFilters) saveFilter(filter, remember = true)
     }
+
+    /**
+     * The guide usually reaches a day or two ahead, so a match can be looked up that early and not only in
+     * core's last half hour.
+     */
+    private fun openEarlier(window: WatchWindow, match: Match): WatchWindow =
+        if (window is WatchWindow.TooEarly && match.startMs - System.currentTimeMillis() <= FIND_AHEAD_MS) WatchWindow.Open else window
+
+    /** One row per channel, the best of its copies: the player goes to the next one by itself. */
+    private fun onePerChannel(options: List<WatchOption>): List<WatchOption> =
+        options.distinctBy { tv.own.owntv.mobile.ui.screens.live.ChannelGrouping.keyOf(it.channel.matchName) ?: it.channel.id }
 
     /** "Remember for every match": on saves the current filter as the profile's default. */
     fun setRememberFilters(on: Boolean) = viewModelScope.launch {
@@ -539,6 +578,7 @@ class SportsViewModel(
     }
 
     companion object {
+        private const val FIND_AHEAD_MS = 48 * 60 * 60_000L
         private const val HOME_ROW_DELAY_MS = 3_000L
         private const val MATCH_WAIT_MS = 10_000L
 

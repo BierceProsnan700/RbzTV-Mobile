@@ -25,6 +25,9 @@ object BrazilLeagues {
         league("bra.camp.gaucho", "Campeonato Gaúcho", "Gauchão"),
     )
 
+    /** Every one of them, for "Follow the Brazilian competitions". */
+    val keys: List<String> get() = leagues.map { it.key }
+
     /** Names that contain one of the above and are something else: a match there is not a match here. */
     private val others = listOf(
         "Brasileirão Feminino", "Campeonato Brasileiro Feminino", "Brasileirão Sub-20", "Campeonato Brasileiro Sub-20",

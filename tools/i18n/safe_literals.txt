@@ -107,6 +107,76 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.copa_do_brazil
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.copa_do_nordeste
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	bra.supercopa_do_brazil
+1	empty	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	AE Velo Clube|Velo Clube
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	América Mineiro|América-MG|América
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	América-RN|América de Natal
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Athletico-PR|Athletico Paranaense|Athletico|Atlético-PR|Atlético Paranaense
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Atlético Goianiense|Atlético-GO
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Atlético-MG|Atlético Mineiro|Atlético
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Bahia|Botafogo|Chapecoense|Corinthians|Coritiba|Cruzeiro|Flamengo|Fluminense|Grêmio|Mirassol|Palmeiras|Remo|
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Betim FC|Betim
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Botafogo PB|Botafogo da Paraíba
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Botafogo-SP|Botafogo Ribeirão
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Caxias do Sul|Caxias
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	CazéTV
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Confiança|Ferroviário|Itabaiana|Jacuipense|Juazeirense|Maranhão|Retró
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Democrata GV|Democrata
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	EC Noroeste|Noroeste
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	ESPN
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Fluminense PI|Fluminense do Piauí
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	GE TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Globo
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Globo MG
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Globo Minas
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Globo RJ
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Globo RS
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Globo SP
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Guarany de Bagé|Guarany
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	HBO Max
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Inter Santa Maria|Inter SM|Inter de Santa Maria
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Internacional|Inter
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Itabirito|Pouso Alegre|Tombense|URT|Uberlândia|Bangu|Boavista|Madureira|Maricá|Nova Iguaçu|Volta Redonda|ABC|ASA|
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	North EC|North
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Náutico|Ponte Preta|São Bernardo|Vila Nova|Capivariano|Guarani|Portuguesa|Avenida|Monsoon|Novo Hamburgo|Ypiranga|
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Operário PR|Operário
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Piauí Teresina|Piauí
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Portuguesa-RJ|Portuguesa RJ|Portuguesa
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Premiere
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Premiere Clubes
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Primavera SP|Primavera
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Prime Video
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	RBS TV
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Record
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Record SP
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Record TV
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	RecordTV
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	RecordTV SP
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Red Bull Bragantino|Bragantino
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	RedeTV!
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	SBT Nordeste
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Sampaio Correa RJ|Sampaio RJ|Sampaio Corrêa
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Santos|São Paulo|Vitória|Athletic|Avaí|CRB|Ceará|Criciúma|Cuiabá|Fortaleza|Goiás|Juventude|Londrina|Novorizontino|
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Sociedade Imperatriz de Desportos|Imperatriz
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Sousa EC|Sousa
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	SporTV
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	SportyNet
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Sport|Sport Recife
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	São José-RS|São José
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	São Luiz-RS|São Luiz
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	TNT
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	TV Globo
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Vasco da Gama|Vasco
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	Xsports
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.2
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.camp.carioca
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.camp.gaucho
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.camp.mineiro
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.camp.paulista
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.copa_do_brazil
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.copa_do_nordeste
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.supercopa_do_brazil
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/LocalizedContent.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/categorylock/CategoryLockPrompts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/AirDateLabel.kt	yMMMd

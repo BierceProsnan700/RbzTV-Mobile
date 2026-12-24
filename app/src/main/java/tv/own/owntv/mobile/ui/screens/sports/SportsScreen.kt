@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,7 +136,7 @@ internal fun SportsTabPage(
             item(key = "tabs") { SportsTabs(frame.tab, vm::setTab) }
             item(key = "sub") { Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { subtitle() } }
             if (config.followedLeagues().isEmpty()) {
-                item(key = "none") { NothingFollowedNote(frame.onChooseSports) }
+                item(key = "none") { NothingFollowedNote(onFollowBrazil = { vm.followBrazil() }, onChooseSports = frame.onChooseSports) }
                 return@LazyColumn
             }
             item(key = "chips") {
@@ -272,6 +273,11 @@ private fun ScoresTab(
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
     val onNow = state.onNow.values.flatten().take(6)
     val context = LocalContext.current
+    // A quiet day: the next matches of the followed leagues instead of an empty page.
+    val quiet = live.isEmpty() && soon.isEmpty() && !state.rebuilding
+    LaunchedEffect(quiet, config.leagues) { vm.showNext(if (quiet) config.leagues.take(NEXT_LEAGUES).toSet() else emptySet()) }
+    DisposableEffect(Unit) { onDispose { vm.showNext(emptySet()) } }
+    val next = vm.nextMatches.collectAsStateWithLifecycle().value.orEmpty().filter(filter::passes).take(12)
 
     SportsTabPage(
         frame,
@@ -284,7 +290,7 @@ private fun ScoresTab(
             }
         },
     ) {
-        val nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty()
+        val nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty() && next.isEmpty()
         if (nothing && !state.rebuilding) {
             item(key = "empty") {
                 val unreachable = state.board.failing.isNotEmpty() && state.board.today.isEmpty()
@@ -314,9 +320,10 @@ private fun ScoresTab(
                 OnChannelsRow(item, now) { onPlayChannel(item.channels.first().id) }
             }
         }
-        if (soon.isNotEmpty()) {
-            item(key = "soonHead") { RowHeader(stringResource(R.string.sports_starting_soon)) }
-            items(soon, key = { "soon-" + it.key }) { m ->
+        val coming: List<Match> = if (soon.isEmpty() && quiet) next else soon
+        if (coming.isNotEmpty()) {
+            item(key = "soonHead") { RowHeader(stringResource(if (soon.isEmpty()) R.string.rbz_next_matches else R.string.sports_starting_soon)) }
+            items(coming, key = { "soon-" + it.key }) { m ->
                 SoonRow(
                     m,
                     reminded = SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in state.reminders,
@@ -338,6 +345,9 @@ private fun ScoresTab(
     }
 }
 
+/** Leagues whose calendars are read on a quiet day: each is a request or two. */
+private const val NEXT_LEAGUES = 20
+
 /** "**Today** · 6 live · 41 matches · Scores: ESPN" (no channel count — channels are found per match). */
 @Composable
 private fun HubSubtitle(today: List<Match>) {
@@ -348,13 +358,14 @@ private fun HubSubtitle(today: List<Match>) {
 
 /** The page with nothing followed: what to do, where, why to choose with care — and the way there. */
 @Composable
-private fun NothingFollowedNote(onChooseSports: () -> Unit) {
+private fun NothingFollowedNote(onFollowBrazil: () -> Unit, onChooseSports: () -> Unit) {
     val palette = LocalStagePalette.current
     Column(Modifier.padding(horizontal = 14.dp, vertical = 32.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.sports_empty_nothing_followed), style = stageText(16f, 800), color = palette.text)
         Text(stringResource(R.string.sports_empty_choose_in), style = stageText(13f, 600), color = palette.body)
         Text(stringResource(R.string.sports_load_time_warning), style = stageText(12f, 500, lineHeight = 1.5f), color = palette.muted)
-        StageButton(onClick = onChooseSports, text = stringResource(R.string.sports_leagues), icon = MobileIcons.Sports, style = StageButtonStyle.PRIMARY, modifier = Modifier.padding(top = 8.dp))
+        StageButton(onClick = onFollowBrazil, text = stringResource(R.string.rbz_follow_brazil), icon = MobileIcons.Star, style = StageButtonStyle.PRIMARY, modifier = Modifier.padding(top = 8.dp).fillMaxWidth())
+        StageButton(onClick = onChooseSports, text = stringResource(R.string.rbz_choose_leagues), icon = MobileIcons.Sports, modifier = Modifier.fillMaxWidth())
     }
 }
 
