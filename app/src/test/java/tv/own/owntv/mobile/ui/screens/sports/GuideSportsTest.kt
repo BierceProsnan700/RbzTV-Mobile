@@ -1,0 +1,48 @@
+package tv.own.owntv.mobile.ui.screens.sports
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.sports.GuideSport
+import tv.own.owntv.core.sports.GuideSportItem
+import tv.own.owntv.core.sports.model.Sport
+import tv.own.owntv.core.sports.model.Team
+
+class GuideSportsTest {
+    private var id = 0L
+    private fun channel(name: String) = ChannelEntity(id = ++id, sourceId = 1, categoryId = null, name = name, streamUrl = "http://x/$id")
+    private fun item(sport: GuideSport, title: String, vararg channels: String, start: Long = 0) =
+        GuideSportItem(sport, title, start, 100, channels.map(::channel))
+
+    private val guide = listOf(
+        item(GuideSport.FOOTBALL, "LaLiga", "Top Barça"),
+        item(GuideSport.FOOTBALL, "Os trapalhões e o rei do futebol", "Pluto TV Cine Trapalhões"),
+        item(GuideSport.FOOTBALL, "All Goals FIFA Women's World Cup", "FIFA+"),
+        item(GuideSport.FOOTBALL, "Futebol Americano Universitário: UTSA x Air Force", "ESPN 3"),
+        item(GuideSport.FOOTBALL, "Armed Forces Bowl: Texas-San Antonio vs. Air Force", "ESPN 3 FHD"),
+        item(GuideSport.FOOTBALL, "Galatasaray x Alanyaspor - Campeonato Turco", "ESPN 4", "ESPN 4 HD"),
+        item(GuideSport.FOOTBALL, "Flamengo x Vasco", "Globo RJ", start = 60),
+    )
+
+    @Test
+    fun `each channel once, matches first, films out`() {
+        val rows = GuideSports.rows(guide, now = 50, limit = 6)
+        assertEquals(listOf("ESPN 4", "ESPN 3", "FIFA+", "Globo RJ"), rows.map { it.channel.name })
+        assertEquals(GuideSport.AMERICAN_FOOTBALL, rows[1].sport)
+    }
+
+    @Test
+    fun `the football chip leaves American football out`() {
+        val rows = GuideSports.rows(guide, now = 50, limit = 6) { GuideSports.chipOf(it) == Sport.SOCCER }
+        assertEquals(listOf("ESPN 4", "FIFA+", "Globo RJ"), rows.map { it.channel.name })
+    }
+
+    @Test
+    fun `clubs are named, not abbreviated`() {
+        fun shown(name: String, short: String) = Team("1", name, short).shownName
+        assertEquals("Capitão Poço", shown("CAPITÃO POÇO", "CPEC"))
+        assertEquals("Atlético Piauiense", shown("ATLÉTICO PIAUIENSE", "Piauiense"))
+        assertEquals("CRB", shown("CRB", "CRB"))
+        assertEquals("Bragantino", shown("Red Bull Bragantino", "Bragantino"))
+    }
+}

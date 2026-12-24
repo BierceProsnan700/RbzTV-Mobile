@@ -2,6 +2,12 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.7
+
+- **Esporte nos seus canais** mostra cada canal uma só vez, separa futebol americano de futebol, deixa filmes de fora e segue o filtro escolhido
+- **Próximos jogos** com o nome completo dos clubes e o mês na data
+- **Logos novos** também em Esportes
+
 ## v1.0.6
 
 - **Esportes encontra os clubes brasileiros** como os guias os escrevem, a começar por Athletico e Atlético Mineiro

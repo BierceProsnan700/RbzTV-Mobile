@@ -52,13 +52,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.SharedFlow
 import org.koin.androidx.compose.koinViewModel
-import tv.own.owntv.core.sports.GuideSportItem
 import tv.own.owntv.core.sports.MatchNotifications
 import tv.own.owntv.core.sports.WatchOption
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.mobile.ui.screens.ObeyScrollToTop
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
@@ -271,7 +271,7 @@ private fun ScoresTab(
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { !filter.isMine(it) }, { it.startMs }))
     val soon = state.board.startingSoon(now, filter::passes)
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
-    val onNow = state.onNow.values.flatten().take(6)
+    val onNow = remember(state.onNow, filter) { GuideSports.rows(state.onNow.values.flatten(), now, 6, filter::passesGuide) }
     val context = LocalContext.current
     // A quiet day: the next matches of the followed leagues instead of an empty page.
     val quiet = live.isEmpty() && soon.isEmpty() && !state.rebuilding
@@ -316,8 +316,8 @@ private fun ScoresTab(
         }
         if (onNow.isNotEmpty()) {
             item(key = "onNowHead") { RowHeader(stringResource(R.string.sports_on_channels_now_mobile)) }
-            items(onNow, key = { "on-" + it.title + it.startMs + it.channels.first().id }) { item ->
-                OnChannelsRow(item, now) { onPlayChannel(item.channels.first().id) }
+            items(onNow, key = { "on-" + it.channel.id }) { row ->
+                OnChannelsRow(row, now) { onPlayChannel(row.channel.id) }
             }
         }
         val coming: List<Match> = if (soon.isEmpty() && quiet) next else soon
@@ -353,7 +353,8 @@ private const val NEXT_LEAGUES = 20
 private fun HubSubtitle(today: List<Match>) {
     val liveText = pluralStringResource(R.plurals.sports_hub_live, today.count { it.isLive }, today.count { it.isLive })
     val matchesText = pluralStringResource(R.plurals.sports_hub_matches, today.size, today.size)
-    SportsSubtitle(stringResource(R.string.content_epg_today), liveText, matchesText)
+    if (today.isEmpty()) SportsSubtitle(stringResource(R.string.content_epg_today), stringResource(R.string.rbz_no_matches_today))
+    else SportsSubtitle(stringResource(R.string.content_epg_today), liveText, matchesText)
 }
 
 /** The page with nothing followed: what to do, where, why to choose with care — and the way there. */
@@ -378,20 +379,21 @@ private fun RowHeader(title: String, live: Boolean = false) {
     }
 }
 
-/** "Sport on your channels": the logo, "Handball · Kiel – Magdeburg", "DYN SPORT 1 · until 20:45" and how far it is. */
+/** "Sport on your channels": the logo, "Kiel – Magdeburg", "Handball · DYN SPORT 1 · until 20:45" and how far it is. */
 @Composable
-private fun OnChannelsRow(item: GuideSportItem, now: Long, onClick: () -> Unit) {
+private fun OnChannelsRow(row: OnNowRow, now: Long, onClick: () -> Unit) {
     val palette = LocalStagePalette.current
-    val ch = item.channels.first()
+    val item = row.item
+    val ch = row.channel
     val sep = stringResource(R.string.content_epg_bits_separator)
     StageRow(onClick = onClick, height = 64.dp, modifier = Modifier.padding(horizontal = 2.dp)) {
         Box(Modifier.size(46.dp, 32.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-            ChannelLogoImage(url = ch.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 16.dp, palette.dim) })
+            ChannelLogoImage(url = ch.shownLogoUrl, orUrl = ch.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 16.dp, palette.dim) })
         }
         Column(Modifier.weight(1f)) {
-            Text(guideSportLabel(item.sport) + sep + item.title, style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.title, style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                tv.own.owntv.core.live.ProviderTags.parse(ch.name).name + sep + stringResource(R.string.sports_until, timeText(item.stopMs)),
+                guideSportLabel(row.sport) + sep + tv.own.owntv.core.live.ProviderTags.parse(ch.name).name + sep + stringResource(R.string.sports_until, timeText(item.stopMs)),
                 style = stageText(12f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             val span = (item.stopMs - item.startMs).coerceAtLeast(1)
@@ -424,7 +426,7 @@ private fun SoonRow(m: Match, reminded: Boolean, onClick: () -> Unit, onLongClic
         m.home?.let { Crest(it.team, 24) }
         m.away?.let { Crest(it.team, 24) }
         Column(Modifier.weight(1f)) {
-            Text(MatchNotifications.pair(context, m), style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(clubsText(context, m), style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(leagueName(m), style = stageText(11.5f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         StageIcon(MobileIcons.Bell, 18.dp, if (reminded) stageAccent.accent else palette.dim)

@@ -126,6 +126,9 @@ class ChipFilter(val config: SportsConfig, val chips: Set<HubChip>, leagues: Set
         return bySport || (myTeams && isMine(m))
     }
 
+    /** The guide's row under the same chips: a chosen sport keeps its own; My teams alone keeps none. */
+    fun passesGuide(sport: tv.own.owntv.core.sports.GuideSport): Boolean = chips.isEmpty() || GuideSports.chipOf(sport) in chosenSports
+
     private fun leaguesOf(sport: Sport) = activeLeagues.filterTo(HashSet()) { k -> sportLeagues.any { it.key == k && it.sport == sport } }
 
     /** The followed leagues whose matches can pass, in the profile's order. */

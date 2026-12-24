@@ -39,4 +39,5 @@
     <string name="rbz_follow_brazil">Seguir campeonatos brasileiros</string>
     <string name="rbz_choose_leagues">Escolher esportes e campeonatos</string>
     <string name="rbz_next_matches">Próximos jogos</string>
+    <string name="rbz_no_matches_today">Sem partidas hoje</string>
 </resources>

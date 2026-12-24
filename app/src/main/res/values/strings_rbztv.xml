@@ -39,4 +39,5 @@
     <string name="rbz_follow_brazil">Follow the Brazilian competitions</string>
     <string name="rbz_choose_leagues">Choose sports and leagues</string>
     <string name="rbz_next_matches">Next matches</string>
+    <string name="rbz_no_matches_today">No matches today</string>
 </resources>

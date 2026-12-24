@@ -189,7 +189,7 @@ internal fun timeText(ms: Long): String =
 internal fun dayOf(ms: Long, locale: Locale, today: LocalDate = LocalDate.now()): String? {
     val date = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
     if (date == today) return null
-    val pattern = if (date.isBefore(today.plusDays(7))) "EEE" else android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEd")
+    val pattern = if (date.isBefore(today.plusDays(7))) "EEE" else android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
     return DateTimeFormatter.ofPattern(pattern, locale).format(date)
 }
 
@@ -197,6 +197,14 @@ internal fun dayOf(ms: Long, locale: Locale, today: LocalDate = LocalDate.now())
 @Composable
 internal fun kickOffText(ms: Long): String =
     (dayOf(ms, LocalConfiguration.current.locales[0]) ?: stringResource(R.string.content_epg_today)) + " " + timeText(ms)
+
+/** "Capitão Poço – Atlético Piauiense": a match's two sides by [shownName]; its title when it has none. */
+internal fun clubsText(context: android.content.Context, m: tv.own.owntv.core.sports.model.Match): String {
+    val home = m.home?.team
+    val away = m.away?.team
+    if (m.competitors.size < 2 || home == null || away == null) return m.title
+    return context.getString(R.string.sports_pair, home.shownName, away.shownName)
+}
 
 internal fun isToday(ms: Long): Boolean = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate() == LocalDate.now()
 
@@ -258,7 +266,7 @@ internal val Match.off: Boolean get() = state == MatchState.POSTPONED || state =
 
 /** A side's name on a card: the short name, unless ESPN gives only a code ("GHA" in cricket), then the full name. */
 internal fun teamLabel(t: Team): String =
-    if (t.shortName.length <= 4 && t.shortName == t.shortName.uppercase() && t.name.length > t.shortName.length) t.name else t.shortName
+    t.shownName
 
 /** A language code as the user's language names it ("DE" → "German"). */
 @Composable

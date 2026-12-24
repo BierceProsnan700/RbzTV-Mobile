@@ -1293,6 +1293,17 @@
 2	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/customize/CustomizeItemsViewModel.kt	EPISODE not applicable to category items
 2	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/customize/CustomizeSpanUi.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/customize/CustomizeViewModel.kt	\0
+1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\\bgp\\b|grande pr[eê]mio|grand prix|f[oó]rmula|motogp|stock car
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	ao vivo|\\blive\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	da
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	das
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	de
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	do
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	dos
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	e
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	futebol americano|american football|college football|\\b(?:nfl|ncaa|ncaaf|bowl|superbowl)\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	premiere|combate|\\bfifa\\b|\\bge ?tv\\b|caz[eé] ?tv|\\bgoat\\b|nosso futebol|golf
 3	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	$sep★
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	${scoreText(m.sport, home?.score)} – ${scoreText(m.sport, away?.score)}
@@ -1375,13 +1386,12 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	4K
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	8K
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	EEE
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	EEEd
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	EEEdMMM
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	FHD
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	HD
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	MMMMyyyy
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	cricket/all
-2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	dMMM
+3	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	dMMM
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	⚽
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	⚾
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	⛳
