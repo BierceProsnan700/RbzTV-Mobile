@@ -322,7 +322,8 @@ private fun ScoresTab(
         }
         val coming: List<Match> = if (soon.isEmpty() && quiet) next else soon
         if (coming.isNotEmpty()) {
-            item(key = "soonHead") { RowHeader(stringResource(if (soon.isEmpty()) R.string.rbz_next_matches else R.string.sports_starting_soon)) }
+            // The board turns to tomorrow once today has none left: that is next, not soon.
+            item(key = "soonHead") { RowHeader(stringResource(if (coming.none { isToday(it.startMs) }) R.string.rbz_next_matches else R.string.sports_starting_soon)) }
             items(coming, key = { "soon-" + it.key }) { m ->
                 SoonRow(
                     m,

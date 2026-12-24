@@ -29,13 +29,16 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
 
     private class Day(val matches: List<Match>, val at: Long)
 
+    /** The sides as ESPN's team lists have them; [sport] when one list has both. */
+    private class Listed(val left: Team?, val right: Team?, val sport: Sport?)
+
     private val days = ConcurrentHashMap<String, Day>()
     private val lists = ConcurrentHashMap<String, List<Team>>()
 
     /** Facts by programme title, better with every step: the board's matches, ESPN's day, then crests. */
     fun observe(asks: List<GuideAsk>, board: () -> List<Match>): Flow<Map<String, GuideFact>> = flow {
         if (asks.isEmpty()) { emit(emptyMap()); return@flow }
-        val teams = HashMap<String, Pair<Team?, Team?>>()
+        val teams = HashMap<String, Listed>()
         while (true) {
             emit(facts(asks, board() + fetched(), teams))
             val open = asks.filter { GuideMatches.matchFor(it, board()) == null && !it.pair.repeat }
@@ -55,16 +58,16 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
     /** Old answers are left out: an old score is no live score. */
     private fun fetched(): List<Match> = System.currentTimeMillis().let { now -> days.values.filter { now - it.at < STALE_MS }.flatMap { it.matches } }
 
-    private fun facts(asks: List<GuideAsk>, matches: List<Match>, teams: Map<String, Pair<Team?, Team?>>): Map<String, GuideFact> = asks.associate { ask ->
+    private fun facts(asks: List<GuideAsk>, matches: List<Match>, teams: Map<String, Listed>): Map<String, GuideFact> = asks.associate { ask ->
         val match = GuideMatches.matchFor(ask, matches)
         val sides = match?.let { GuideMatches.sidesOf(ask, it) }
         val listed = teams[ask.title]
         // Until ESPN's lists are read, no sport: the crest search waits for them.
-        val sport = match?.sport ?: if (listed == null) null else GuideMatches.sportsOf(ask.sport).firstOrNull()
+        val sport = match?.sport ?: if (listed == null) null else listed.sport ?: GuideMatches.sportsOf(ask.sport).firstOrNull()
         ask.title to GuideFact(
-            sides?.first ?: listed?.first ?: unknown(ask.pair.left),
-            sides?.second ?: listed?.second ?: unknown(ask.pair.right),
-            sport, match,
+            sides?.first ?: listed?.left ?: unknown(ask.pair.left),
+            sides?.second ?: listed?.right ?: unknown(ask.pair.right),
+            sport, match, match?.sport ?: listed?.sport,
         )
     }
 
@@ -77,15 +80,16 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
         if (matches != null) days[league.key] = Day(matches, now)
     }
 
-    private suspend fun teamsOf(ask: GuideAsk): Pair<Team?, Team?> {
+    private suspend fun teamsOf(ask: GuideAsk): Listed {
         val read = ArrayList<List<Team>>()
         for (league in GuideMatches.sportsOf(ask.sport).flatMap(::listLeagues)) {
             val list = teamList(league) ?: continue
             read += list
             val (left, right) = GuideMatches.teamsFor(ask.pair, listOf(list))
-            if (left != null && right != null) return left to right
+            if (left != null && right != null) return Listed(left, right, league.sport)
         }
-        return GuideMatches.teamsFor(ask.pair, read)
+        val (left, right) = GuideMatches.teamsFor(ask.pair, read)
+        return Listed(left, right, null)
     }
 
     private suspend fun teamList(league: League): List<Team>? {

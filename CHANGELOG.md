@@ -2,6 +2,12 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.9
+
+- **Escudos e placar** de times americanos que o guia chama pelo lugar, como Jacksonville State
+- **Cards de esporte** com a modalidade certa quando o guia só traz os dois times
+- **Próximos jogos** no lugar de "Começa em breve" quando as partidas são de amanhã
+
 ## v1.0.8
 
 - **Esporte nos seus canais em cards**: escudos dos dois lados, canal e quanto falta, com placar e tempo de jogo quando a partida está em andamento, mesmo de campeonatos que você não segue

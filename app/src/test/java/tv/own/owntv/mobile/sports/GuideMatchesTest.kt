@@ -51,6 +51,19 @@ class GuideMatchesTest {
     }
 
     @Test
+    fun `an American team goes by its place too`() {
+        val jax = Team("55", "Jacksonville State Gamecocks", "Jax State", "JXST", "Jacksonville State")
+        val louisiana = Team("309", "Louisiana Ragin' Cajuns", "Louisiana", "UL", "Louisiana")
+        val college = listOf(jax, louisiana, Team("2", "Los Angeles Lakers", "Lakers", "LAL", "Los Angeles"), Team("3", "LA Clippers", "Clippers", "LAC", "Los Angeles"))
+        assertEquals(jax, GuideMatches.teamCalled("Jacksonville State", college))
+        assertNull(GuideMatches.teamCalled("Los Angeles", college))
+        val game = match("a", "b", 0, sport = Sport.FOOTBALL).copy(competitors = listOf(Competitor(jax, true, null, null), Competitor(louisiana, false, null, null)))
+        val asked = ask("Futebol Americano Universitário: Louisiana x Jacksonville State", 0, GuideSport.AMERICAN_FOOTBALL)
+        assertEquals(game, GuideMatches.matchFor(asked, listOf(game)))
+        assertEquals(louisiana, GuideMatches.sidesOf(asked, game)?.first)
+    }
+
+    @Test
     fun `teams keep the title's order`() {
         val m = match("Palmeiras", "Estudiantes", 0)
         assertEquals("Estudiantes", GuideMatches.sidesOf(ask("Estudiantes x Palmeiras", 0), m)?.first?.name)

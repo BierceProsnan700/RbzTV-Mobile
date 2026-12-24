@@ -14,7 +14,14 @@ data class GuidePair(val left: String, val right: String, val competition: Strin
 data class GuideAsk(val title: String, val startMs: Long, val sport: GuideSport, val pair: GuidePair)
 
 /** What is known of a guide's match: its sides in the title's order, and [match] when ESPN has it at that hour. */
-data class GuideFact(val left: Team, val right: Team, val sport: Sport?, val match: Match?)
+data class GuideFact(
+    val left: Team,
+    val right: Team,
+    val sport: Sport?,
+    val match: Match?,
+    /** The sport ESPN confirms, by the match or by a list with both sides; null while only the guide says. */
+    val confirmed: Sport? = match?.sport,
+)
 
 /** Reads matches off guide titles and compares them with ESPN's; no network. */
 object GuideMatches {
@@ -65,9 +72,9 @@ object GuideMatches {
         val sports = sportsOf(ask.sport)
         return matches.filter { m ->
             m.sport in sports && !m.off() && ask.startMs - m.startMs in -EARLY_MS..LATE_MS && run {
-                val home = m.home?.team?.let(TeamNames::keyOf) ?: return@run false
-                val away = m.away?.team?.let(TeamNames::keyOf) ?: return@run false
-                (home.foundIn(left) && away.foundIn(right)) || (home.foundIn(right) && away.foundIn(left))
+                val home = m.home?.team ?: return@run false
+                val away = m.away?.team ?: return@run false
+                (named(home, left) && named(away, right)) || (named(home, right) && named(away, left))
             }
         }.minWithOrNull(compareBy({ !it.isLive }, { kotlin.math.abs(ask.startMs - it.startMs) }))
     }
@@ -78,14 +85,19 @@ object GuideMatches {
     fun sidesOf(ask: GuideAsk, match: Match): Pair<Team, Team>? {
         val home = match.home?.team ?: return null
         val away = match.away?.team ?: return null
-        return if (TeamNames.keyOf(home).foundIn(TeamNames.tokens(ask.pair.left).toSet())) home to away else away to home
+        return if (named(home, TeamNames.tokens(ask.pair.left).toSet())) home to away else away to home
     }
+
+    /** American teams go by their place too: "Jacksonville State" is ESPN's "Jacksonville State Gamecocks", "Jax State". */
+    private fun placeOf(team: Team): Set<String> = team.location?.let { TeamNames.tokens(it).toSet() }.orEmpty()
+
+    private fun named(team: Team, side: Set<String>): Boolean = TeamNames.keyOf(team).foundIn(side) || (side.isNotEmpty() && placeOf(team) == side)
 
     /** The one team of [teams] called [name], by any of its names; null when none or several are. */
     fun teamCalled(name: String, teams: List<Team>): Team? {
         val wanted = TeamNames.tokens(name).toSet()
         if (wanted.isEmpty()) return null
-        return teams.filter { t -> TeamNames.variantsOf(t).any { it == wanted } }.distinctBy { it.id }.singleOrNull()
+        return teams.filter { t -> TeamNames.variantsOf(t).any { it == wanted } || placeOf(t) == wanted }.distinctBy { it.id }.singleOrNull()
     }
 
     /** Both sides from the first list that has both; else each where every list agrees on the club. */

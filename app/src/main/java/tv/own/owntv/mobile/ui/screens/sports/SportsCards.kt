@@ -137,7 +137,7 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                row.pair?.competition ?: guideSportLabel(row.sport),
+                row.pair?.competition ?: fact?.confirmed?.let { sportLabel(it) } ?: guideSportLabel(row.sport),
                 style = stageText(11.5f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             when {
