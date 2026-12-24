@@ -1,6 +1,5 @@
 package tv.own.owntv.mobile.ui.screens.live
 
-import tv.own.owntv.mobile.ui.nav.windowWidthDp
 import tv.own.owntv.mobile.ui.stage.stageClickable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
@@ -149,11 +148,7 @@ fun LiveScreen(
     var jumpBackOpen by remember { mutableStateOf(false) }
     // Wide: the list on the left, the preview and its programme on the right — the same preview
     // the phone draws on top, so a tap plays and a second tap is full screen there too.
-    // RbzTV: a phone held sideways too — the list on the left, the picture on the right, whatever its width.
-    val width = windowWidthDp()
-    val twoPane = isExpandedWidth() || (width >= SIDEWAYS_DP && width > windowHeightDp())
-    // Sideways a phone is short: the search and sort line gives its room to the channels.
-    val shortWindow = windowHeightDp() < 480
+    val twoPane = isExpandedWidth()
 
     // While the pane is showing the channel, the picture is already on screen, so the shell must not
     // also put a floating window over it. Cleared on the way out, or leaving Live TV with a channel
@@ -165,9 +160,6 @@ fun LiveScreen(
     // of opening a channel page.
     // Settings › Live TV › Live preview: off, a tap opens the channel full screen with no preview first.
     val settings = koinInject<SettingsRepository>()
-    val vodTuner: tv.own.owntv.mobile.ui.screens.library.VodTuner = koinInject()
-    val cast: tv.own.owntv.mobile.cast.CastController = koinInject()
-    val context = androidx.compose.ui.platform.LocalContext.current
     val previewOn by settings.livePreviewEnabled.collectAsStateWithLifecycle(true)
     val showPreview = playing != null
     val paneHasChannel = showPreview
@@ -228,17 +220,7 @@ fun LiveScreen(
     // Search has already started its preview; a startup one is previewed here, and with Live preview off
     // only shown, not played — opening Live TV is not watching.
     LaunchedEffect(Unit) {
-        val opening = vm.applyOpeningSelection()
-        if (opening == null) {
-            // RbzTV opens TV with the last channel already playing — on Wi-Fi only, so it never spends mobile
-            // data unasked, and never over something else: a film, a receiver, channels waiting for Multiview.
-            val busy = tuner.channel.value != null || vodTuner.playing.value != null || cast.deviceName.value != null ||
-                tuner.multiviewSelection.value.isNotEmpty()
-            if (!busy && settings.livePreviewEnabled.first() && onFreeNetwork(context)) {
-                vm.lastChannel()?.let { tuner.preview(it.id) }
-            }
-            return@LaunchedEffect
-        }
+        val opening = vm.applyOpeningSelection() ?: return@LaunchedEffect
         if (opening.preview && settings.livePreviewEnabled.first()) tuner.preview(opening.channel.id)
         scrollToChannel(listState, channels, opening.channel.id)
     }
@@ -264,7 +246,7 @@ fun LiveScreen(
                 onGuideView = vm::toggleLiveView,
                 modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = TOOLS_TOP, bottom = 12.dp),
             )
-        } else if (!shortWindow) {
+        } else {
             // `.tools`: the search field takes the room, then the order tool (Provider / A–Z), then Guide view.
             Row(
                 Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = TOOLS_TOP, bottom = 12.dp),
@@ -350,7 +332,6 @@ fun LiveScreen(
                                 mark = marks[channel.sourceId],
                                 isFavorite = channel.id in favorites,
                                 current = showPreview && channel.id == playing?.id,
-                                position = index + 1,
                                 // Beside the list the channel opens in the pane; on a phone it is
                                 // a screen of its own, which is the same screen either way.
                                 onClick = {
@@ -405,7 +386,7 @@ fun LiveScreen(
                 }
             },
             // Half and half (list 390 of 791 dp).
-            listShare = if (shortWindow) 0.42f else 0.5f,
+            listShare = 0.5f,
             modifier = modifier,
         )
     } else {
@@ -580,27 +561,22 @@ internal fun LiveChannelRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     current: Boolean = false,
-    /** The Live TV list: the row's own number for a playlist that gives none, and the playing row filled. */
-    position: Int? = null,
 ) {
     val palette = LocalStagePalette.current
-    val filled = current && position != null
-    val onFill = stageAccent.onAccent
-    val accent = if (filled) onFill else stageAccent.accent
+    val accent = stageAccent.accent
     val name = remember(channel.name) { ProviderTags.parse(channel.name) }
     StageRow(
         onClick = onClick,
         onLongClick = onLongClick,
-        modifier = if (filled) Modifier.clip(RoundedCornerShape(16.dp)).background(stageAccent.accent) else Modifier,
-        current = current && !filled,
-        selected = current && !filled,
+        current = current,
+        selected = current,
         height = 72.dp,
     ) {
         if (showNumber) {
             Text(
-                (channel.number?.takeIf { it > 0 } ?: position)?.let(::formatYear).orEmpty(),
+                channel.number?.takeIf { it > 0 }?.let(::formatYear).orEmpty(),
                 style = stageText(13f, 600).copy(textAlign = TextAlign.End, fontFeatureSettings = "tnum"),
-                color = if (filled) onFill else palette.muted,
+                color = palette.dim,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 // 28 dp by design; a playlist with five-digit numbers widens it rather than cutting them.
@@ -616,20 +592,19 @@ internal fun LiveChannelRow(
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(name.name, style = stageText(16.5f, 700), color = if (filled) onFill else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name.name, style = stageText(16.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (now != null) {
                 val left = timeLeftText(((now.stopMs - nowMs).coerceAtLeast(0) + 59_999) / 60_000)
                 Text(
                     now.title + stringResource(R.string.content_epg_bits_separator) + left,
                     style = stageText(13.5f, 400),
-                    color = if (filled) onFill else if (current) palette.body else palette.muted,
+                    color = if (current) palette.body else palette.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 1.dp),
                 )
                 val span = (now.stopMs - now.startMs).coerceAtLeast(1)
-                // The band under the picture has the playing channel's; an accent bar would not show on the fill.
-                if (!filled) StageProgress(
+                StageProgress(
                     (nowMs - now.startMs).toFloat() / span,
                     Modifier.padding(top = 6.dp).fillMaxWidth(0.7f),
                     thin = true,
@@ -637,23 +612,12 @@ internal fun LiveChannelRow(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (filled) StageIcon(MobileIcons.PlayArrow, 18.dp, onFill)
-            if (!filled) name.tags.forEach { StageTag(it) }
-            if (channel.catchup) StageIcon(MobileIcons.Catchup, 14.dp, if (filled) onFill else palette.dim)
+            name.tags.forEach { StageTag(it) }
+            if (channel.catchup) StageIcon(MobileIcons.Catchup, 14.dp, palette.dim)
             if (isFavorite) StageIcon(MobileIcons.Favorite, 14.dp, accent)
             mark?.let { StagePlaylistMark(it) }
         }
     }
-}
-
-/** From this width, wider than tall, the list and the picture sit side by side. */
-private const val SIDEWAYS_DP = 600
-
-/** Wi-Fi or another connection that costs nothing to use. */
-private fun onFreeNetwork(context: android.content.Context): Boolean {
-    val manager = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
-    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
-    return capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
 }
 
 /** The room between the crumb and the tools (`.tools` at 128 under a 102 dp header). */
