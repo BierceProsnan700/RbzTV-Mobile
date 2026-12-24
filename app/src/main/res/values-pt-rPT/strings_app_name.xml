@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Core's sentences that name the app, with RbzTV's name. The ones about OwnTV's own service and translations stay core's. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="content_storage_folder_fallback">A sua pasta de transferências não está disponível de momento, por isso as transferências estão a ser guardadas na pasta do RbzTV até ela voltar.</string>
+    <string name="setup_disclaimer">O RbzTV é apenas um leitor multimédia. Não inclui canais, listas de reprodução nem conteúdos. É responsável por adicionar as suas próprias origens Xtream, M3U, Stalker ou Jellyfin às quais tenha acesso legal.</string>
+    <string name="setup_set_up_owntv">Configurar o RbzTV</string>
+    <string name="setup_sync_device_description">Copie tudo do seu outro dispositivo RbzTV por Wi-Fi</string>
+    <string name="companion_pin_page_title">RbzTV — Introduzir PIN</string>
+    <string name="companion_add_page_title">RbzTV — Adicionar origem</string>
+    <string name="companion_saved_page_title">RbzTV — Enviado</string>
+    <string name="companion_edit_page_title">RbzTV — Editar origem</string>
+    <string name="companion_backup_page_title">RbzTV — Restaurar cópia de segurança</string>
+    <string name="companion_backup_description">Escolha um ficheiro de cópia de segurança do RbzTV (.own ou um .json mais antigo) e prima Enviar. Este é transferido para a TV — pegue no comando e escolha aí o que pretende restaurar.</string>
+    <string name="companion_image_page_title">RbzTV — Imagem de fundo</string>
+    <string name="companion_download_page_title">RbzTV — Transferir cópia de segurança</string>
+    <string name="companion_download_description">A sua TV preparou um ficheiro de cópia de segurança do RbzTV. Toque no botão para o guardar neste dispositivo (owntv-backup.own). Guarde-o num local seguro — poderá utilizá-lo para restaurar os dados mais tarde.</string>
+    <string name="local_sync_browser_title">Sincronização local do RbzTV</string>
+    <string name="local_sync_browser_body">Este endereço é para a aplicação RbzTV no seu outro dispositivo. Abra lá a Sincronização local e escolha este dispositivo na lista.</string>
+    <string name="setup_welcome_title">Bem-vindo ao RbzTV</string>
+    <string name="settings_proxy_description">Encaminhar todo o tráfego e a reprodução do RbzTV através de um proxy HTTP.</string>
+    <string name="settings_metadata_clear_advanced_message">A sua chave da API do TMDB e o endereço do seu servidor serão eliminados deste dispositivo, e o RbzTV voltará ao serviço partilhado integrado com a sua parte diária.</string>
+    <string name="settings_auto_frame_rate_warning_description_mobile">Este dispositivo está a executar Android <xliff:g id="android_version">%1$s</xliff:g>. Abaixo do Android 12, o dispositivo não consegue indicar ao RbzTV as taxas de atualização para as quais pode alternar sem problemas, portanto alterar a taxa pode fazer com que o ecrã fique preto durante um ou dois segundos — por vezes mais do que uma vez durante um programa.\n\nRecomendamos que deixe a Taxa de fotogramas automática desativada aqui. Se o seu ecrã alternar sem problemas, ative-a e veja: pode voltar a alterá-la a qualquer altura.</string>
+    <string name="settings_ffmpeg_audio_restart_message">O descodificador de áudio muda depois de o RbzTV reiniciar.</string>
+    <string name="settings_app_startup_description">O que o RbzTV abre ao iniciar</string>
+    <string name="settings_restore_remote_description">Em qualquer dispositivo com navegador na mesma rede Wi-Fi — telemóvel, computador ou outra TV —, leia o QR (ou abra o URL), introduza este PIN, escolha o seu ficheiro de cópia do RbzTV e envie-o. Depois escolhe aqui o que restaurar.</string>
+    <string name="settings_catchup_player_internal">Leitor do RbzTV</string>
+    <string name="settings_sources_probe_warning">Muitos fornecedores nunca indicam quantos canais pode ver em simultâneo, por isso o RbzTV descobre abrindo alguns e vendo quais resistem. Tudo o que estiver a ser reproduzido vai parar, e isto pode demorar até dois minutos.</string>
+    <string name="settings_sources_probe_unknown">O RbzTV não conseguiu apurar quantos canais este fornecedor permite.</string>
+    <string name="settings_dns_toggle_description">Usar DNS personalizado no RbzTV e no ExoPlayer. O mpv usa o DNS do sistema.</string>
+    <string name="settings_live_tune_timeout_description">Se um canal em direto não mostrar imagem até esse tempo, o RbzTV deixa de tentar e avisa-o, em vez de deixar um ecrã preto enquanto percorre todos os seus reprodutores. «Nunca» continua a tentar, o que num canal que o seu fornecedor removeu pode demorar bastante mais de um minuto. As esperas pedidas pelo fornecedor não são contadas.</string>
+    <string name="settings_surround_forced_description">Surround — envia Dolby/DTS para um recetor 5.1/7.1 verdadeiro. Se ficar em silêncio ou gaguejar, a RbzTV volta ao estéreo e avisa-o.</string>
+    <string name="local_sync_error_unreachable">Não foi possível contactar este dispositivo. Nele, abra RbzTV → Mais → Sincronização local e ligue o Modo de sincronização. Ambos têm de estar na mesma rede Wi-Fi.</string>
+    <string name="local_auto_sync_accept_body"><xliff:g id="device">%1$s</xliff:g> quer sincronizar-se sozinho com este dispositivo sempre que o RbzTV estiver aberto nos dois. Só entra o que permitir neste dispositivo, e qualquer um dos dois a pode desativar.</string>
+    <string name="local_auto_sync_listen_description">Ativado: os dispositivos emparelhados podem sincronizar com este sempre que o RbzTV estiver aberto aqui. Desativado: só enquanto o modo de sincronização estiver ativado.</string>
+    <string name="app_icon_restart_title">Reiniciar o RbzTV?</string>
+    <string name="settings_help_startup">O que o RbzTV mostra ao iniciar: o Início, o último canal que viu, os seus favoritos ou um canal à sua escolha.</string>
+    <string name="settings_recording_timers_inexact">Este dispositivo não permite que o RbzTV defina alarmes exactos, por isso uma gravação pode começar alguns minutos atrasada. As gravações começam mais cedo para compensar.</string>
+    <string name="recording_failed_drm">Este canal está protegido por DRM, pelo que pode ser visto mas não gravado. A proteção vem do seu fornecedor, não do RbzTV.</string>
+    <string name="sports_alerts_when_closed">Alertas com o RbzTV fechado</string>
+    <string name="sports_alerts_footnote">Com o RbzTV fechado, os alertas chegam normalmente em menos de um minuto. Se o telemóvel estiver parado com o ecrã desligado durante muito tempo, o Android pode atrasá-los até cerca de 15 minutos. O cartão de resultado em direto não é atrasado.</string>
+    <string name="sports_no_playlist_body">Resultados, classificações e alertas funcionam sem ela. Com uma lista, o RbzTV encontra todos os canais que transmitem este jogo.</string>
+    <string name="sports_sport_buttons_description">Os meus desportos: só o que escolheu. Todos os desportos: todas as ligas que o RbzTV conhece, o que demora mais a carregar.</string>
+</resources>

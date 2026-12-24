@@ -33,7 +33,6 @@ import tv.own.owntv.mobile.ui.stage.StagePlaylistMark
 import tv.own.owntv.mobile.ui.stage.StageProgress
 import tv.own.owntv.mobile.ui.stage.StageRadii
 import tv.own.owntv.mobile.ui.stage.StageRow
-import tv.own.owntv.mobile.ui.stage.StageSearchField
 import tv.own.owntv.mobile.ui.stage.StageTag
 import tv.own.owntv.mobile.ui.stage.StageTool
 import tv.own.owntv.mobile.ui.stage.stageAccent
@@ -228,6 +227,9 @@ fun LiveScreen(
     // The guide grid of Guide view reads through the TV Guide's own view model (its rows, its order).
     val guideVm: tv.own.owntv.mobile.ui.screens.guide.GuideViewModel = koinViewModel()
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val alphaOrder = stringResource(R.string.settings_sort_alpha)
+    val providerOrder = stringResource(R.string.content_epg_sort_provider)
     val listPane = @Composable {
     Column(Modifier.fillMaxSize()) {
         val current = playing
@@ -246,45 +248,32 @@ fun LiveScreen(
                 onGuideView = vm::toggleLiveView,
                 modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = TOOLS_TOP, bottom = 12.dp),
             )
-        } else {
-            // `.tools`: the search field takes the room, then the order tool (Provider / A–Z), then Guide view.
-            Row(
-                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = TOOLS_TOP, bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                StageSearchField(
-                    value = query,
-                    onValueChange = vm::setQuery,
-                    placeholder = stringResource(R.string.content_search_in, categoryLabel),
-                    inline = true,
-                    modifier = Modifier.weight(1f),
-                )
-                // Favorites and History keep their own order: the sort reads "Newest first" there and
-                // cannot be changed; the stored choice still applies to every other list.
-                val fixedOrder = selected.hasFixedOrder
+        }
+        // Search is in the bar below. The order stays beside the categories, where it can be changed.
+        Row(
+            Modifier.padding(top = if (guideView) 0.dp else 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CategoryChips(
+                categories = categories,
+                selected = selected,
+                onSelect = vm::select,
+                onHold = { categoryMenuFor = it },
+                modifier = Modifier.weight(1f),
+            )
+            // Favorites and History keep their own order.
+            if (!guideView && !selected.hasFixedOrder) {
                 StageTool(
-                    onClick = vm::toggleSort,
+                    onClick = {
+                        vm.toggleSort()
+                        android.widget.Toast.makeText(context, if (sort == SettingsRepository.SortMode.ALPHA) providerOrder else alphaOrder, android.widget.Toast.LENGTH_SHORT).show()
+                    },
                     icon = MobileIcons.Sort,
-                    label = stringResource(
-                        when {
-                            fixedOrder -> R.string.content_newest_first
-                            sort == SettingsRepository.SortMode.ALPHA -> R.string.settings_sort_alpha
-                            else -> R.string.content_epg_sort_provider
-                        },
-                    ),
-                    enabled = !fixedOrder,
+                    contentDescription = if (sort == SettingsRepository.SortMode.ALPHA) alphaOrder else providerOrder,
+                    modifier = Modifier.padding(start = 8.dp, end = 14.dp),
                 )
-                // The guide has its own page, in the menu.
             }
         }
-        CategoryChips(
-            categories = categories,
-            selected = selected,
-            onSelect = vm::select,
-            onHold = { categoryMenuFor = it },
-            modifier = Modifier.padding(top = if (!twoPane && showPreview) 12.dp else 0.dp, bottom = 8.dp),
-        )
         if (categoryPicker) {
             val counts by vm.categoryCounts.collectAsStateWithLifecycle()
             val showCounts by vm.sheetCounts.collectAsStateWithLifecycle()

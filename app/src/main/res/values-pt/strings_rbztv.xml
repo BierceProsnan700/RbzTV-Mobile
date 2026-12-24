@@ -18,4 +18,5 @@
     <string name="rbz_advanced">Ajustes avançados</string>
     <string name="rbz_advanced_desc">Player, legendas, rede e outros</string>
     <string name="rbz_more_options">Outras opções</string>
+    <string name="rbz_based_on">O RbzTV é baseado no OwnTV Mobile, software livre sob a licença GPLv3.</string>
 </resources>

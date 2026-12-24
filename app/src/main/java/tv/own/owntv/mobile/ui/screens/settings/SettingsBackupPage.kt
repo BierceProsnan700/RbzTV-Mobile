@@ -298,21 +298,6 @@ fun SettingsBackupPage(
     }
 
     vm.outcome?.let { outcome -> OutcomeSheet(outcome, vm::dismissOutcome) }
-
-    // A restore can bring a different icon colour than the launcher shows. Offer the restart once the
-    // summary is closed, so the two sheets never stack.
-    val settings: tv.own.owntv.core.settings.SettingsRepository = org.koin.compose.koinInject()
-    val chosenIcon = settings.appIcon.pref(null)
-    val appliedIcon = tv.own.owntv.mobile.ui.components.rememberAppliedIcon()
-    var restoredPending by remember { mutableStateOf(false) }
-    LaunchedEffect(vm.outcome) { if (vm.outcome is BackupViewModel.Outcome.Restored) restoredPending = true }
-    if (restoredPending && vm.outcome == null) {
-        if (chosenIcon != null && chosenIcon != appliedIcon) {
-            AppIconRestartSheet(chosenIcon) { restoredPending = false }
-        } else {
-            LaunchedEffect(Unit) { restoredPending = false }
-        }
-    }
 }
 
 /**

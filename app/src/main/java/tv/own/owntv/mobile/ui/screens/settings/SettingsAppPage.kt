@@ -122,6 +122,8 @@ fun AboutPage(onOpenLanguage: () -> Unit, modifier: Modifier = Modifier) {
             color = palette.body,
             modifier = Modifier.padding(top = 16.dp),
         )
+        Text(stringResource(R.string.rbz_based_on), style = stageText(12f, 500), color = palette.muted,
+            modifier = Modifier.padding(top = 8.dp))
         Text(stringResource(R.string.audio_service_credits), style = stageText(12f, 500), color = palette.muted,
             modifier = Modifier.padding(top = 8.dp))
         @OptIn(ExperimentalLayoutApi::class)

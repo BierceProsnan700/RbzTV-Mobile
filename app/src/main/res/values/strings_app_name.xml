@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Core's sentences that name the app, with RbzTV's name. The ones about OwnTV's own service and translations stay core's. -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="content_storage_folder_fallback">Your download folder isn\'t available right now, so downloads are being saved to RbzTV\'s own folder until it\'s back.</string>
+    <string name="setup_disclaimer">RbzTV is a media player only. It includes no channels, playlists, or content. You are responsible for adding your own legally accessible Xtream, M3U, Stalker, or Jellyfin sources.</string>
+    <string name="setup_set_up_owntv">Set up RbzTV</string>
+    <string name="setup_sync_device_description">Copy everything from your other RbzTV device over Wi-Fi</string>
+    <string name="companion_pin_page_title">RbzTV \u2014 Enter PIN</string>
+    <string name="companion_add_page_title">RbzTV \u2014 Add source</string>
+    <string name="companion_saved_page_title">RbzTV \u2014 Sent</string>
+    <string name="companion_edit_page_title">RbzTV \u2014 Edit source</string>
+    <string name="companion_backup_page_title">RbzTV \u2014 Restore backup</string>
+    <string name="companion_backup_description">Choose an RbzTV backup file (.own, or an older .json) and press Send. It is transferred to the TV \u2014 pick up the remote and choose what to restore there.</string>
+    <string name="companion_image_page_title">RbzTV \u2014 Background image</string>
+    <string name="companion_download_page_title">RbzTV \u2014 Download backup</string>
+    <string name="companion_download_description">Your TV has prepared an RbzTV backup file. Tap the button to save it to this device (owntv-backup.own). Keep it somewhere safe \u2014 you can restore from it later.</string>
+    <string name="local_sync_browser_title">RbzTV local sync</string>
+    <string name="local_sync_browser_body">This address is for the RbzTV app on your other device. Open Local sync there and pick this device from the list.</string>
+    <string name="setup_welcome_title">Welcome to RbzTV</string>
+    <string name="settings_proxy_description">Send all RbzTV traffic and playback through an HTTP proxy.</string>
+    <string name="settings_metadata_clear_advanced_message">Your TMDB API key and self-hosted server address will be deleted from this device, and RbzTV will go back to the built-in shared service with its daily share.</string>
+    <string name="settings_auto_frame_rate_warning_description_mobile">This device runs Android <xliff:g id="android_version">%1$s</xliff:g>. Below Android 12 the device can\'t tell RbzTV which refresh rates it can switch to smoothly, so changing the rate may black the screen out for a second or two — sometimes more than once during a programme.\n\nWe recommend leaving Auto frame rate off here. If your screen switches cleanly, turn it on and see: you can change it back at any time.</string>
+    <string name="settings_ffmpeg_audio_restart_message">The audio decoder changes after RbzTV restarts.</string>
+    <string name="settings_app_startup_description">What RbzTV opens when it starts</string>
+    <string name="settings_restore_remote_description">On any device with a browser on the same Wi-Fi — a phone, a computer or another TV — scan the QR (or open the URL), enter this PIN, choose your RbzTV backup file and send it. You then pick what to restore here.</string>
+    <string name="settings_catchup_player_internal">RbzTV player</string>
+    <string name="settings_sources_probe_warning">Many providers never say how many channels you may watch at the same time, so RbzTV finds out by opening a few and seeing which ones survive. Anything playing now will stop, and this can take up to two minutes.</string>
+    <string name="settings_sources_probe_unknown">RbzTV could not work out how many channels this provider allows.</string>
+    <string name="settings_dns_toggle_description">Use custom DNS for RbzTV and ExoPlayer. mpv uses system DNS.</string>
+    <string name="settings_live_tune_timeout_description">If a live channel has shown no picture by this time, RbzTV stops trying and tells you, instead of leaving a black screen while it works through every player it has. Never keeps trying, which can take well over a minute on a channel your provider has removed. Waits your provider asks for are not counted.</string>
+    <string name="settings_surround_forced_description">Surround — send Dolby/DTS to a real 5.1/7.1 receiver. If it goes silent or stutters, RbzTV still falls back to stereo and tells you.</string>
+    <string name="local_sync_error_unreachable">This device could not be reached. On it, open RbzTV → More → Local sync and turn Sync mode on. Both devices must be on the same Wi-Fi.</string>
+    <string name="local_auto_sync_accept_body"><xliff:g id="device">%1$s</xliff:g> wants to sync with this device by itself whenever RbzTV is open on both. Only what you allow on this device comes in, and either device can turn it off.</string>
+    <string name="local_auto_sync_listen_description">On: paired devices can auto-sync with this one whenever RbzTV is open here. Off: only while Sync mode is on.</string>
+    <string name="app_icon_restart_title">Restart RbzTV?</string>
+    <string name="settings_help_startup">What RbzTV shows when it starts: Home, the channel you watched last, your favorites, or a channel you pick.</string>
+    <string name="settings_recording_timers_inexact">This device does not allow RbzTV to set exact alarms, so a recording may begin a few minutes late. Recordings start earlier to make up for it.</string>
+    <string name="recording_failed_drm">This channel is DRM-protected, so it can be watched but not recorded. The protection comes from your provider, not from RbzTV.</string>
+    <string name="sports_alerts_when_closed">Alerts when RbzTV is closed</string>
+    <string name="sports_alerts_footnote">With RbzTV closed, alerts usually arrive within a minute. If the phone has been lying still with the screen off for a long time, Android may hold them back for up to about 15 minutes. The live score card is not held back.</string>
+    <string name="sports_no_playlist_body">Scores, tables and alerts work without one. With a playlist, RbzTV finds every channel showing this match.</string>
+    <string name="sports_sport_buttons_description">My sports: only what you chose. All sports: every league RbzTV knows, which takes longer to load.</string>
+</resources>

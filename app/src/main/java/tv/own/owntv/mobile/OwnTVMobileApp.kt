@@ -177,15 +177,27 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
                 }.onSuccess { firstRun.edit().putBoolean("accent_set", true).apply() }
             }
         }
+        // RbzTV's Home is the last channel, the user's channels and Keep watching. Each profile starts with the
+        // other rows off, once; Settings › Home turns any of them on again.
+        appScope.launch {
+            val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
+            settings.activeProfileId.collect { pid ->
+                val key = "home_rows_$pid"
+                if (pid < 0 || firstRun.getBoolean(key, false)) return@collect
+                runCatching {
+                    settings.updateHomeConfig(pid) { config ->
+                        config.copy(hidden = tv.own.owntv.core.model.HomeRow.entries.toSet() - tv.own.owntv.core.model.HomeRow.HERO)
+                    }
+                }.onSuccess { firstRun.edit().putBoolean(key, true).apply() }
+            }
+        }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start", or
         // older than the chosen hours) — well after launch, so it never competes with the first screen.
         appScope.launch {
             kotlinx.coroutines.delay(SPORTS_START_DELAY_MS)
             runCatching { GlobalContext.get().get<tv.own.owntv.core.sports.SportsRepository>().appStarted() }
         }
-        // A chosen icon colour ("Later", the first-run pick, a restore) reaches the launcher when the app
-        // is next in the background, never while it is on screen.
-        tv.own.owntv.core.brand.AppIconSwitcher.start(this, org.koin.core.context.GlobalContext.get().get())
+        // RbzTV has one icon: a colour chosen in OwnTV, which a restored backup can carry, is never applied.
         // Diagnostics switch and the one-shot settings migrations.
         tv.own.owntv.player.PlaybackStartup.start(
             context = this,
