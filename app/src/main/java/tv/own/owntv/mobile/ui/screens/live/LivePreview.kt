@@ -1,7 +1,6 @@
 package tv.own.owntv.mobile.ui.screens.live
 
 import tv.own.owntv.player.describe
-import tv.own.owntv.mobile.ui.screens.home.formatYear
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,13 +38,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.DateFormat
 import java.util.Date
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.live.EpgNowNext
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.parser.EpgDetails
 import tv.own.owntv.core.parser.XtEpgEntry
 import tv.own.owntv.mobile.R
-import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.sheetOpen
 import tv.own.owntv.mobile.ui.player.VideoStage
@@ -128,31 +125,23 @@ internal fun LivePreview(
             StageLiveBadge(stringResource(R.string.player_live), Modifier.align(Alignment.TopStart).padding(10.dp))
             // Three facts; the aspect ratio and the declared bitrate are left out, as on the TV.
             val facts = chips.filterNot { it.contains(':') || it.endsWith("Mbps") }
-            if (facts.isNotEmpty()) StageSpecChips(facts, Modifier.align(Alignment.TopEnd).padding(10.dp))
-            Row(
-                Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(38.dp, 28.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
-                    ChannelLogoImage(
-                        url = channel.displayLogoUrl,
-                        modifier = Modifier.fillMaxSize(),
-                        plateOn = Color.Black,
-                        fallback = { StageIcon(MobileIcons.LiveTv, 16.dp, Color(0xFFA7B3AE)) },
-                    )
-                }
-                Column(Modifier.weight(1f)) {
-                    channel.number?.takeIf { it > 0 }?.let {
-                        Text(formatYear(it), style = stageText(10.5f, 500), color = Color(0xFFCFD8D4), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Text(name, style = stageText(13.5f, 700), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                StageIcon(MobileIcons.OpenInFull, 18.dp, Color.White, Modifier.semantics { contentDescription = fullscreen })
-            }
+            if (facts.isNotEmpty()) StageSpecChips(facts, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+            // Full screen as a button of its own, thumb-sized; the whole picture still opens it too.
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(10.dp)
+                    .size(44.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(stageAccent.accent)
+                    .semantics { contentDescription = fullscreen },
+                contentAlignment = Alignment.Center,
+            ) { StageIcon(MobileIcons.OpenInFull, 19.dp, stageAccent.onAccent) }
         }
         val now = nowNext?.now
-        if (now != null) {
+        if (!tablet) {
+            ChannelBand(name, now, nowMs)
+        } else if (now != null) {
             // Beside the list the block is title, line and progress — 18, or 26 with the plot on a
             // tablet; what comes next is the phone's, where the list is under it.
             ProgrammeBlock(
@@ -160,6 +149,39 @@ internal fun LivePreview(
                 titleSize = if (tablet) 26f else if (wide) 18f else 20f,
                 plot = now.description?.takeIf { tablet && it.isNotBlank() },
             )
+        }
+    }
+}
+
+/** RbzTV's band under the video: the channel, what is on, how long it still runs and how far in it is. */
+@Composable
+private fun ChannelBand(name: String, now: XtEpgEntry?, nowMs: Long) {
+    val palette = LocalStagePalette.current
+    Column(
+        Modifier
+            .padding(top = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(palette.cardSolid)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name, style = stageText(17f, 800), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    now?.title ?: stringResource(R.string.content_no_epg),
+                    style = stageText(14f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            now?.let {
+                Text(
+                    timeLeftText(((it.stopMs - nowMs).coerceAtLeast(0) + 59_999) / 60_000),
+                    style = stageText(13f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        now?.let {
+            StageProgress((nowMs - it.startMs).toFloat() / (it.stopMs - it.startMs).coerceAtLeast(1), Modifier.padding(top = 8.dp), thin = true)
         }
     }
 }

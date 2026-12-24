@@ -546,6 +546,15 @@ class LiveViewModel(
 
     private var startupApplied = false
 
+    /** The channel watched last in the playlists in use, while the list may still show it. */
+    suspend fun lastChannel(): ChannelEntity? {
+        val c = ctx.first { it.profileId >= 0L }
+        val cust = customOnceRead.filterNotNull().first()
+        return channelDao.recentlyWatchedWithTimestampFiltered(c.profileId, c.liveSourceIds, 1).first()
+            .firstOrNull()?.channel
+            ?.takeIf { tv.own.owntv.core.live.isChannelVisible(it, cust, hiddenCategoryIds.value, LiveKey.All) }
+    }
+
     /** What a visit to the Live TV tab opens on: [channel] brought into view, previewed here or not. */
     data class Opening(val channel: ChannelEntity, val preview: Boolean)
 
