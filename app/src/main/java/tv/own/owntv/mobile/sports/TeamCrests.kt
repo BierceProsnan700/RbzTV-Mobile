@@ -128,7 +128,7 @@ object TeamCrests {
         client.newCall(Request.Builder().url(url).header("User-Agent", AGENT).build()).execute().use { response ->
             if (response.code == 429 || response.code == 403) pausedUntil = System.currentTimeMillis() + PAUSE_MS
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            pages(response.body.string())
+            pages(response.body?.string().orEmpty().ifEmpty { "{}" })
         }
     }
 

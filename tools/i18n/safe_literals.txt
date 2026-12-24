@@ -265,6 +265,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	title
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	voleibol
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	wikimedia.org/
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	{}
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/LocalizedContent.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/categorylock/CategoryLockPrompts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/AirDateLabel.kt	yMMMd
