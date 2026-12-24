@@ -36,10 +36,18 @@ import tv.own.owntv.mobile.ui.stage.stageAccent
 import tv.own.owntv.mobile.ui.stage.stageClickable
 import tv.own.owntv.mobile.ui.stage.stageText
 
-/** The channel watched last: its logo, what is on it, and a round play button. The whole card plays. */
+/**
+ * The channel watched last: its logo, what is on it, and a round play button. The whole card plays. [quiet]
+ * puts it on the plain card, for when the cover above already has the one filled button of the screen.
+ */
 @Composable
-internal fun LastChannelCard(channel: ChannelEntity, now: XtEpgEntry?, nowMs: Long, onPlay: () -> Unit, onMenu: () -> Unit) {
+internal fun LastChannelCard(channel: ChannelEntity, now: XtEpgEntry?, nowMs: Long, quiet: Boolean, onPlay: () -> Unit, onMenu: () -> Unit) {
     val accent = stageAccent
+    val palette = LocalStagePalette.current
+    val ground = if (quiet) palette.cardSolid else accent.accent
+    val ink = if (quiet) palette.text else accent.onAccent
+    val soft = if (quiet) palette.muted else accent.onAccent
+    val tile = if (quiet) palette.page else accent.onAccent
     val interaction = remember { MutableInteractionSource() }
     val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
     Row(
@@ -47,35 +55,35 @@ internal fun LastChannelCard(channel: ChannelEntity, now: XtEpgEntry?, nowMs: Lo
             .padding(horizontal = 18.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(accent.accent)
+            .background(ground)
             .stageClickable(interaction, onPlay, onMenu)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(accent.onAccent).padding(8.dp),
+            Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(tile).padding(8.dp),
             contentAlignment = Alignment.Center,
         ) {
             ChannelLogoImage(
                 url = channel.displayLogoUrl,
-                modifier = Modifier.fillMaxSize(),
-                plateOn = accent.onAccent,
+                modifier = Modifier.fillMaxSize().clip(LogoShape),
+                plateOn = tile,
                 fallback = { Text(initialsOf(name), style = stageText(15f, 800), color = accent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(stringResource(R.string.rbz_last_channel), style = stageText(12.5f, 700), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(name, style = stageText(21f, 800, lineHeight = 1.15f), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.rbz_last_channel), style = stageText(12.5f, 700), color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = stageText(21f, 800, lineHeight = 1.15f), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (now != null && now.stopMs > nowMs) {
                 Text(
                     now.title + stringResource(R.string.content_epg_bits_separator) + durationText((now.stopMs - nowMs + 59_999) / 60_000),
-                    style = stageText(13f, 600), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = stageText(13f, 600), color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Box(Modifier.size(54.dp).clip(CircleShape).background(accent.onAccent), contentAlignment = Alignment.Center) {
-            StageIcon(MobileIcons.PlayArrow, 26.dp, accent.accent)
+        Box(Modifier.size(54.dp).clip(CircleShape).background(if (quiet) accent.accent else accent.onAccent), contentAlignment = Alignment.Center) {
+            StageIcon(MobileIcons.PlayArrow, 26.dp, if (quiet) accent.onAccent else accent.accent)
         }
     }
 }
@@ -116,7 +124,7 @@ internal fun ChannelGrid(channels: List<ChannelEntity>, onOpen: (ChannelEntity) 
                         Box(Modifier.size(64.dp, 40.dp), contentAlignment = Alignment.Center) {
                             ChannelLogoImage(
                                 url = channel.displayLogoUrl,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().clip(LogoShape),
                                 plateOn = palette.cardSolid,
                                 fallback = {
                                     Text(
@@ -159,6 +167,9 @@ private fun AddTile(onAdd: () -> Unit, modifier: Modifier) {
         Text(stringResource(R.string.rbz_add_channel), style = stageText(13f, 700), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/** Some logos come on their own white tile: its corners follow the app's. */
+private val LogoShape = RoundedCornerShape(8.dp)
 
 private const val COLUMNS = 3
 

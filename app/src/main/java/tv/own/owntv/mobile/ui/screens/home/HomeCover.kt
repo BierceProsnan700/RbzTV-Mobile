@@ -1,5 +1,9 @@
 package tv.own.owntv.mobile.ui.screens.home
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -58,11 +62,13 @@ private val HeroItem.watchedFraction: Float?
 /**
  * The top of Home while something is half-watched: its title, how far in, and one large button that goes on
  * with it. The picture is the page's, drawn by the shell behind the header (see HomeChrome); the page colour
- * rises under the words so they read on any picture.
+ * rises under the words so they read on any picture, and is gone again at the end, where the picture is too:
+ * neither leaves an edge. [onBottom] is where that is, from the top of the screen.
  */
 @Composable
-internal fun WatchingCover(item: HeroItem, onPlay: () -> Unit, onDetails: () -> Unit, onMenu: () -> Unit) {
+internal fun WatchingCover(item: HeroItem, onPlay: () -> Unit, onDetails: () -> Unit, onMenu: () -> Unit, onBottom: (Dp) -> Unit) {
     val palette = LocalStagePalette.current
+    val density = LocalDensity.current
     val interaction = remember { MutableInteractionSource() }
     val separator = stringResource(R.string.content_epg_bits_separator)
     val episode = (item as? HeroItem.SeriesHero)?.let {
@@ -74,9 +80,15 @@ internal fun WatchingCover(item: HeroItem, onPlay: () -> Unit, onDetails: () -> 
         Modifier
             .padding(top = (COVER_WORDS_TOP - above).coerceAtLeast(0.dp))
             .fillMaxWidth()
-            .background(Brush.verticalGradient(0f to palette.page.copy(alpha = 0f), 0.45f to palette.page.copy(alpha = 0.72f), 1f to palette.page.copy(alpha = 0.9f)))
+            .onGloballyPositioned { at -> onBottom(with(density) { (at.positionInWindow().y + at.size.height).toDp() }) }
+            .background(
+                Brush.verticalGradient(
+                    0f to palette.page.copy(alpha = 0f), 0.4f to palette.page.copy(alpha = 0.72f),
+                    0.75f to palette.page.copy(alpha = 0.6f), 1f to palette.page.copy(alpha = 0f),
+                ),
+            )
             .stageClickable(interaction, onDetails, onMenu)
-            .padding(start = 18.dp, end = 18.dp, top = 40.dp),
+            .padding(start = 18.dp, end = 18.dp, top = 40.dp, bottom = 10.dp),
     ) {
         Text(
             stringResource(R.string.home_row_keep_watching) + episode?.let { separator + it }.orEmpty(),
@@ -99,7 +111,8 @@ internal fun WatchingCover(item: HeroItem, onPlay: () -> Unit, onDetails: () -> 
             StageButton(
                 onClick = onDetails,
                 icon = MobileIcons.Info,
-                modifier = Modifier.size(52.dp),
+                // Solid: over a picture the usual glass is lost.
+                modifier = Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(palette.cardSolid),
             )
         }
     }

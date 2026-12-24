@@ -45,10 +45,10 @@ enum class MobileDestination(
 
     companion object {
         /**
-         * RbzTV's bottom bar: Home, TV and Movies (films and shows as one Library); the bar adds Search
-         * itself. The guide and Sports open from More, which the avatar at the top right opens.
+         * RbzTV's bottom bar: Home, TV, Sports and Movies (films and shows as one Library); the bar adds Search
+         * itself. The guide opens from the menu at the top right.
          */
-        val bottomBar: List<MobileDestination> = listOf(HOME, LIVE, LIBRARY)
+        val bottomBar: List<MobileDestination> = listOf(HOME, LIVE, SPORTS, LIBRARY)
 
         /**
          * The rail (`railH`), in order: the places, Downloads, then More as the last

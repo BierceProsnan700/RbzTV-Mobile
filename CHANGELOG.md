@@ -6,6 +6,8 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 
 - **Troca automática de fonte**: quando um canal para, o app tenta as outras cópias dele
 - **Favoritar com um toque** no coração, direto na lista de TV
+- **Início**: a capa termina sem emenda, o último canal deixa de disputar atenção com o botão Continuar e "Ver todos" volta para a margem
+- **Esportes no menu inferior**, entre TV ao vivo e Filmes
 - **Contador das categorias** igual ao número de canais da lista, sem as cópias
 
 ## v1.0.3

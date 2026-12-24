@@ -144,11 +144,14 @@ fun HomeScreen(
     val coverPicture = coverItem?.let { heroPicture(it, heroBackdrops) }
     val cover = coverItem?.takeIf { coverPicture != null }
     val moreWatching = if (cover != null) watching.drop(1) else watching
+    // The picture ends exactly where the cover does, whatever the title's lines and the text size. Scrolling only
+    // brings that edge up, so the lowest it has been is where it rests.
+    var coverBottom by remember(cover?.homeKey) { mutableStateOf(0.dp) }
     val homeChrome = LocalHomeChrome.current
     DisposableEffect(homeChrome) { onDispose { homeChrome?.backdropUrl = null } }
     SideEffect {
         homeChrome?.backdropUrl = coverPicture.takeIf { cover != null }
-        homeChrome?.backdropHeight = COVER_HEIGHT
+        homeChrome?.backdropHeight = coverBottom.takeIf { it > 0.dp } ?: COVER_HEIGHT
         homeChrome?.backdropAlignment = BiasAlignment(0f, -0.4f)
     }
     // The picture leaves with the page: it fades as the cover scrolls away.
@@ -229,6 +232,7 @@ fun HomeScreen(
                         }
                     },
                     onMenu = { menuFor = item.menuTarget() },
+                    onBottom = { if (it > coverBottom) coverBottom = it },
                 )
             }
         }
@@ -236,7 +240,7 @@ fun HomeScreen(
         lastChannel?.let { channel ->
             item("last-channel") {
                 LastChannelCard(
-                    channel = channel, now = onAir, nowMs = now,
+                    channel = channel, now = onAir, nowMs = now, quiet = cover != null,
                     onPlay = { onOpenChannel(channel.id) },
                     onMenu = { menuFor = channel.menuTarget() },
                 )
@@ -416,13 +420,12 @@ private fun RowHeading(
     val palette = LocalStagePalette.current
     val interaction = remember { MutableInteractionSource() }
     Row(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = stageText(17f, 800), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline().weight(1f, fill = false))
+        Text(title, style = stageText(17f, 800), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline().weight(1f, fill = link != null))
         count?.let { Text(formatCount(it), style = stageText(13f, 800), color = palette.dim, modifier = Modifier.alignByBaseline()) }
         mode?.let {
             Text(it, style = stageText(12f, 700), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline().stageClickable(interaction, onMode, null))
         }
         link?.let {
-            Spacer(Modifier.weight(1f))
             Text(
                 it, style = stageText(13f, 700), color = stageAccent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.alignByBaseline().stageClickable(interaction, onLink, null),
