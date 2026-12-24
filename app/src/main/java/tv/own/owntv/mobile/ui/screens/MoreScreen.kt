@@ -131,6 +131,13 @@ fun MoreScreen(
                     R.string.common_nav_downloads, MobileIcons.Download,
                     running.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.more_downloads_running_count, it, it) },
                 ) { onNavigate(MobileDestination.DOWNLOADS) }
+                // Not on RbzTV's four-place bar.
+                if (tv.own.owntv.core.nav.MainSection.EPG in visibleSections) {
+                    MoreItem(R.string.common_nav_guide, MobileIcons.Guide, null) { onNavigate(MobileDestination.GUIDE) }
+                }
+                if (tv.own.owntv.core.nav.MainSection.SPORTS in visibleSections) {
+                    MoreItem(R.string.sports_title, MobileIcons.Sports, null) { onNavigate(MobileDestination.SPORTS) }
+                }
                 if (tv.own.owntv.core.nav.MainSection.FILES in visibleSections) {
                     MoreItem(R.string.files_title, MobileIcons.Folder, null) { onNavigate(MobileDestination.FILES) }
                 }

@@ -32,7 +32,7 @@ enum class MobileDestination(
     MOVIES("movies", R.string.common_nav_movies, MobileIcons.Movie, setOf(MainSection.MOVIES)),
     SERIES("series", R.string.common_nav_series, MobileIcons.Series, setOf(MainSection.SERIES)),
     /** Movies and Series as one place, for the phone's five-wide bar; the rail keeps them apart. */
-    LIBRARY("library", R.string.common_nav_library, MobileIcons.Movie, setOf(MainSection.MOVIES, MainSection.SERIES)),
+    LIBRARY("library", R.string.common_nav_library, MobileIcons.Movie, setOf(MainSection.MOVIES, MainSection.SERIES), R.string.common_nav_movies),
     MORE("more", R.string.common_nav_more, MobileIcons.MoreHoriz, emptySet()),
     DOWNLOADS(
         "downloads",
@@ -45,11 +45,10 @@ enum class MobileDestination(
 
     companion object {
         /**
-         * The bottom bar, in order — the TV rail's order, with Movies and Series as one
-         * Library so Sports fits in five. More is not on it: the avatar at the top right opens it, as the
-         * TV rail ends in the profile.
+         * RbzTV's bottom bar: Home, TV and Movies (films and shows as one Library); the bar adds Search
+         * itself. The guide and Sports open from More, which the avatar at the top right opens.
          */
-        val bottomBar: List<MobileDestination> = listOf(HOME, LIVE, SPORTS, GUIDE, LIBRARY)
+        val bottomBar: List<MobileDestination> = listOf(HOME, LIVE, LIBRARY)
 
         /**
          * The rail (`railH`), in order: the places, Downloads, then More as the last

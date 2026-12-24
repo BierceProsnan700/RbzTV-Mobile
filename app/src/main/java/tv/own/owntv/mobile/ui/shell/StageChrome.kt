@@ -249,6 +249,8 @@ fun StageNavBar(
     destinations: List<MobileDestination>,
     current: MobileDestination?,
     labels: Boolean,
+    searchOpen: Boolean,
+    onSearch: () -> Unit,
     onClick: (MobileDestination) -> Unit,
     onLongClick: (MobileDestination) -> Unit,
     modifier: Modifier = Modifier,
@@ -265,9 +267,13 @@ fun StageNavBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        destinations.forEach { destination ->
-            val on = destination == current
-            val label = stringResource(destination.barLabelRes)
+        // Search is a page, not a place, so it is an item of its own after the destinations.
+        (destinations + null).forEach { destination ->
+            val on = if (destination == null) searchOpen else destination == current && !searchOpen
+            val label = stringResource(destination?.barLabelRes ?: R.string.common_nav_search)
+            val icon = destination?.icon ?: MobileIcons.Search
+            val tap = { if (destination == null) onSearch() else onClick(destination) }
+            val hold = { if (destination == null) onSearch() else onLongClick(destination) }
             val interaction = remember { MutableInteractionSource() }
             // Each place takes an equal share of the bar (64 dp in English) so a longer word —
             // "Startseite", "Programmführer" — has the room there is before it has to shrink.
@@ -278,7 +284,7 @@ fun StageNavBar(
                         .height(52.dp)
                         .clip(RoundedCornerShape(18.dp))
                         .then(if (on) Modifier.background(accent.copy(alpha = 0.14f)) else Modifier)
-                        .stageClickable(interaction, { onClick(destination) }, { onLongClick(destination) }, Role.Tab)
+                        .stageClickable(interaction, tap, hold, Role.Tab)
                         .semantics {
                             selected = on
                             if (!labels) contentDescription = label
@@ -287,16 +293,16 @@ fun StageNavBar(
                     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
                 ) {
                     val tint = if (on) accent else palette.navText
-                    StageIcon(destination.icon, 22.dp, tint)
+                    StageIcon(icon, 24.dp, tint)
                     if (labels) {
                         // Any language, any text size: a two-word label may take a second line, and a label
                         // still too wide shrinks (to 8 sp) before it would cut a word (German at 130%).
                         BasicText(
                             label,
-                            style = stageText(10.5f, 700, lineHeight = 1f).copy(color = tint, textAlign = TextAlign.Center),
+                            style = stageText(12f, 700, lineHeight = 1f).copy(color = tint, textAlign = TextAlign.Center),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 10.5.sp, stepSize = 0.25.sp),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp, stepSize = 0.25.sp),
                             modifier = Modifier.padding(horizontal = 1.dp),
                         )
                     }

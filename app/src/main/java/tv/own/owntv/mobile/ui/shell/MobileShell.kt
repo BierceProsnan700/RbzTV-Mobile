@@ -581,6 +581,8 @@ fun MobileShell(
                             destinations = destinations,
                             current = current,
                             labels = navLabels,
+                            searchOpen = currentRoute == SEARCH_ROUTE_PATTERN,
+                            onSearch = { navController.navigate(SEARCH_ROUTE) { launchSingleTop = true } },
                             onClick = { navController.onNavClick(it, current, shellViewModel, sportsPlayback) },
                             onLongClick = { shellViewModel.requestScrollToTop(it.route) },
                         )

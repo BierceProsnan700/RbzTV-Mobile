@@ -443,7 +443,11 @@ class LiveViewModel(
                             contextKey = { folderContextKeys.value[it] },
                             hasManualOrder = { it in orderedContexts.value },
                         )
-                    }.flow.map { paging -> paging.applyCustomizations(key, cust, hidden) }
+                    }.flow.map { paging ->
+                        val listed = paging.applyCustomizations(key, cust, hidden)
+                        if (!ChannelGrouping.appliesTo(key)) listed
+                        else ChannelGrouping().let { grouping -> listed.filter { grouping.shows(it) } }
+                    }
                 }
             }
             .cachedIn(viewModelScope)
