@@ -192,6 +192,9 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
             echo "Release signing configured."
+          elif [ "$IS_TAG" = "true" ]; then
+            echo "::error::KEYSTORE_BASE64 is not set: a release must be signed with RbzTV's own key."
+            exit 1
           else
             echo "No KEYSTORE_BASE64 secret set — building a debug-signed APK."
           fi
