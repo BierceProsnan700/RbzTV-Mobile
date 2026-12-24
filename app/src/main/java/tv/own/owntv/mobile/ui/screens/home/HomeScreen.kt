@@ -23,6 +23,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.platform.LocalDensity
+import tv.own.owntv.mobile.ui.nav.windowHeightDp
+import tv.own.owntv.mobile.ui.shell.LocalHomeChrome
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,8 +73,8 @@ import tv.own.owntv.mobile.ui.stage.stageClickable
 import tv.own.owntv.mobile.ui.stage.stageText
 
 /**
- * RbzTV's Home: the last channel with one large Watch button, the user's channels as tiles, then Keep
- * watching. The other rows of Settings › Home follow in the user's order, hidden by the same choices; the
+ * RbzTV's Home: the film or show left last as a cover across the top (when there is one), the last channel,
+ * the user's channels as tiles, then the rest of Keep watching. The other rows of Settings › Home follow in the user's order, hidden by the same choices; the
  * two channel rows are the tiles. A tap resumes rather than opens. A long press is the item's sheet.
  */
 @Composable
@@ -79,6 +86,8 @@ fun HomeScreen(
     onPlayerOpened: () -> Unit,
     onOpenSearch: (String) -> Unit,
     onOpenMatch: (tv.own.owntv.core.sports.model.Match) -> Unit,
+    /** The TV tab: "See all", and where a channel is made a favourite. */
+    onOpenLive: () -> Unit,
     modifier: Modifier = Modifier,
     vm: HomeViewModel = koinViewModel(),
     sportsVm: tv.own.owntv.mobile.ui.screens.sports.SportsViewModel = koinViewModel(),
@@ -130,11 +139,29 @@ fun HomeScreen(
     val myChannels = remember(state) { state.favoriteLive.ifEmpty { state.recentLive.drop(1) }.take(HOME_CHANNELS) }
     // Films and shows only: the channel left last is the card above.
     val watching = remember(state) { state.heroItems.filterNot { it is HeroItem.LiveHero } }
-    val rows = remember(state, sportsCards.isEmpty()) {
+    // The first of them is the cover, when it has a picture and the screen is tall enough to spare the room.
+    val coverItem = watching.firstOrNull()?.takeIf { HomeRow.HERO in state.config.visibleOrder && windowHeightDp() >= COVER_MIN_HEIGHT }
+    val coverPicture = coverItem?.let { heroPicture(it, heroBackdrops) }
+    val cover = coverItem?.takeIf { coverPicture != null }
+    val moreWatching = if (cover != null) watching.drop(1) else watching
+    val homeChrome = LocalHomeChrome.current
+    DisposableEffect(homeChrome) { onDispose { homeChrome?.backdropUrl = null } }
+    SideEffect {
+        homeChrome?.backdropUrl = coverPicture.takeIf { cover != null }
+        homeChrome?.backdropHeight = COVER_HEIGHT
+        homeChrome?.backdropAlignment = BiasAlignment(0f, -0.4f)
+    }
+    // The picture leaves with the page: it fades as the cover scrolls away.
+    val fadePx = with(LocalDensity.current) { 300.dp.toPx() }
+    LaunchedEffect(homeChrome, listState) {
+        snapshotFlow { if (listState.firstVisibleItemIndex > 0) 0f else 1f - listState.firstVisibleItemScrollOffset / fadePx }
+            .collect { homeChrome?.backdropAlpha = it.coerceIn(0f, 1f) }
+    }
+    val rows = remember(state, sportsCards.isEmpty(), moreWatching.isEmpty()) {
         val shown = state.config.visibleOrder.filter {
             when (it) {
                 HomeRow.LIVE_SPORTS -> sportsCards.isNotEmpty()
-                HomeRow.HERO -> watching.isNotEmpty()
+                HomeRow.HERO -> moreWatching.isNotEmpty()
                 HomeRow.RECENT_CHANNELS, HomeRow.FAVORITE_CHANNELS -> false
                 else -> state.hasContent(it)
             }
@@ -151,7 +178,7 @@ fun HomeScreen(
     } else {
         null
     }
-    if (rows.isEmpty() && lastChannel == null && myChannels.isEmpty()) {
+    if (rows.isEmpty() && cover == null && lastChannel == null && myChannels.isEmpty()) {
         Column(modifier.fillMaxSize()) {
             loadingNote?.invoke()
             HomeMessage(stringResource(R.string.home_start_watching), stringResource(R.string.home_continue_empty), Modifier.weight(1f))
@@ -174,6 +201,14 @@ fun HomeScreen(
         is TrendingHomeItem.Series -> MediaType.SERIES to series.id
     }
     val now by rememberClockTick()
+    val playWatching: (HeroItem) -> Unit = { item ->
+        when (item) {
+            is HeroItem.LiveHero -> onOpenChannel(item.channel.id)
+            is HeroItem.MovieHero -> resumeGate(item.seekToMs) { vm.playMovie(item.movie.id, it, onPlayerOpened) }
+            is HeroItem.SeriesHero -> resumeGate(item.seekToMs) { vm.playEpisode(item.episode.id, it, onPlayerOpened) }
+        }
+    }
+    val addChannelHint = stringResource(R.string.rbz_add_channel_hint)
 
     LazyColumn(
         state = listState,
@@ -181,6 +216,22 @@ fun HomeScreen(
         contentPadding = PaddingValues(top = 12.dp, bottom = 22.dp),
         verticalArrangement = Arrangement.spacedBy(26.dp),
     ) {
+        cover?.let { item ->
+            item("cover") {
+                WatchingCover(
+                    item = item,
+                    onPlay = { playWatching(item) },
+                    onDetails = {
+                        when (item) {
+                            is HeroItem.MovieHero -> onOpenMovie(item.movie.id)
+                            is HeroItem.SeriesHero -> onOpenSeries(item.series.id)
+                            is HeroItem.LiveHero -> onOpenChannel(item.channel.id)
+                        }
+                    },
+                    onMenu = { menuFor = item.menuTarget() },
+                )
+            }
+        }
         loadingNote?.let { note -> item("library-loading") { note() } }
         lastChannel?.let { channel ->
             item("last-channel") {
@@ -191,10 +242,16 @@ fun HomeScreen(
                 )
             }
         }
-        if (myChannels.isNotEmpty()) item("my-channels") {
+        item("my-channels") {
             Column {
-                RowHeading(stringResource(R.string.rbz_my_channels))
-                ChannelGrid(myChannels, onOpen = { onOpenChannel(it.id) }, onMenu = { menuFor = it.menuTarget() })
+                RowHeading(stringResource(R.string.rbz_my_channels), link = stringResource(R.string.rbz_see_all), onLink = onOpenLive)
+                ChannelGrid(
+                    myChannels, onOpen = { onOpenChannel(it.id) }, onMenu = { menuFor = it.menuTarget() },
+                    onAdd = {
+                        Toast.makeText(context, addChannelHint, Toast.LENGTH_LONG).show()
+                        onOpenLive()
+                    },
+                )
             }
         }
         rows.forEach { row ->
@@ -210,16 +267,10 @@ fun HomeScreen(
                     )
                     HomeRow.HERO -> KeepWatchingRow(
                         title = stringResource(R.string.home_row_keep_watching),
-                        items = watching,
+                        items = moreWatching,
                         backdrops = heroBackdrops,
                         nowMs = now,
-                        onPlay = { item ->
-                            when (item) {
-                                is HeroItem.LiveHero -> onOpenChannel(item.channel.id)
-                                is HeroItem.MovieHero -> resumeGate(item.seekToMs) { vm.playMovie(item.movie.id, it, onPlayerOpened) }
-                                is HeroItem.SeriesHero -> resumeGate(item.seekToMs) { vm.playEpisode(item.episode.id, it, onPlayerOpened) }
-                            }
-                        },
+                        onPlay = playWatching,
                         onMenu = { menuFor = it.menuTarget() },
                     )
                     // The tiles above.
@@ -353,7 +404,15 @@ private fun ChannelEntity.menuTarget() = ContentTarget(MediaType.LIVE, id, name,
  * rows' mode ("On now", 12 / 700), which switches the mode when tapped.
  */
 @Composable
-private fun RowHeading(title: String, count: Int? = null, mode: String? = null, onMode: (() -> Unit)? = null) {
+private fun RowHeading(
+    title: String,
+    count: Int? = null,
+    mode: String? = null,
+    onMode: (() -> Unit)? = null,
+    /** At the far end, in the accent: where the row's whole list is. */
+    link: String? = null,
+    onLink: () -> Unit = {},
+) {
     val palette = LocalStagePalette.current
     val interaction = remember { MutableInteractionSource() }
     Row(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -361,6 +420,13 @@ private fun RowHeading(title: String, count: Int? = null, mode: String? = null, 
         count?.let { Text(formatCount(it), style = stageText(13f, 800), color = palette.dim, modifier = Modifier.alignByBaseline()) }
         mode?.let {
             Text(it, style = stageText(12f, 700), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline().stageClickable(interaction, onMode, null))
+        }
+        link?.let {
+            Spacer(Modifier.weight(1f))
+            Text(
+                it, style = stageText(13f, 700), color = stageAccent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.alignByBaseline().stageClickable(interaction, onLink, null),
+            )
         }
     }
 }
@@ -380,7 +446,12 @@ private fun KeepWatchingRow(
 ) {
     val palette = LocalStagePalette.current
     Column {
-        RowHeading(title, count = items.size)
+        RowHeading(title, count = items.size.takeIf { it > 1 })
+        // One alone fills the width rather than leaving half a row empty.
+        items.singleOrNull()?.takeIf { it !is HeroItem.LiveHero }?.let { only ->
+            WatchingCard(only, heroPicture(only, backdrops), nowMs, onPlay = { onPlay(only) }, onMenu = { onMenu(only) })
+            return@Column
+        }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 18.dp)) {
             items(items, key = { it.homeKey }) { item ->
                 val interaction = remember { MutableInteractionSource() }
@@ -395,20 +466,16 @@ private fun KeepWatchingRow(
                             )
                         }
                         is HeroItem.MovieHero -> StageStill(
-                            imageUrl = backdrops[item.homeKey] ?: item.movie.backdropUrl?.takeIf { it.isNotBlank() } ?: item.movie.posterUrl,
+                            imageUrl = heroPicture(item, backdrops),
                             progress = progress,
                         )
                         is HeroItem.SeriesHero -> StageStill(
-                            imageUrl = backdrops[item.homeKey] ?: item.series.backdropUrl?.takeIf { it.isNotBlank() } ?: item.series.posterUrl,
+                            imageUrl = heroPicture(item, backdrops),
                             progress = progress,
                         )
                     }
                     Text(
-                        when (item) {
-                            is HeroItem.MovieHero -> item.item.title
-                            is HeroItem.SeriesHero -> item.series.name
-                            is HeroItem.LiveHero -> item.channel.name
-                        },
+                        item.shownTitle,
                         style = stageText(12.5f, 700),
                         color = palette.text,
                         maxLines = 1,

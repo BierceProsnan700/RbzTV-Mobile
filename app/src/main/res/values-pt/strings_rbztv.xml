@@ -5,7 +5,6 @@
     <string name="rbz_close_menu">Fechar menu</string>
     <string name="rbz_last_channel">Último canal</string>
     <string name="rbz_my_channels">Meus canais</string>
-    <string name="rbz_watch">Assistir</string>
     <string name="rbz_update_playlist">Atualizar</string>
     <string name="rbz_change_playlist">Trocar lista</string>
     <string name="rbz_playlist_updating">Atualizando…</string>
@@ -28,4 +27,9 @@
     <string name="rbz_icon_red">Vermelho</string>
     <string name="rbz_icon_amber">Âmbar</string>
     <string name="rbz_icon_violet">Violeta</string>
+    <string name="rbz_see_all">Ver todos</string>
+    <string name="rbz_add_channel">Adicionar</string>
+    <string name="rbz_add_channel_hint">Segure um canal para adicioná-lo aos favoritos</string>
+    <!-- Core's heading, in RbzTV's words. -->
+    <string name="home_row_now_trending">Em alta na sua lista</string>
 </resources>

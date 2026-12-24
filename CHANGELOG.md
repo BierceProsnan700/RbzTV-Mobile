@@ -2,6 +2,14 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.2
+
+- **Capa no Início**: o filme ou a série em andamento abre a tela, com o botão Continuar
+- **Último canal** em um cartão mais baixo, com o logo e o programa atual
+- **Meus canais sempre visível**, com um botão para adicionar e o atalho Ver todos
+- **Em alta na sua lista** de volta ao Início
+- **Topo mais simples**: só transmitir e menu; a troca de lista fica no menu
+
 ## v1.0.1
 
 - **Início mais limpo**: só o último canal, seus canais e o que você estava assistindo; as outras linhas podem ser ligadas em Ajustes avançados

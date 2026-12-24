@@ -1,6 +1,7 @@
 package tv.own.owntv.mobile.ui.screens.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,9 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,58 +36,72 @@ import tv.own.owntv.mobile.ui.stage.stageAccent
 import tv.own.owntv.mobile.ui.stage.stageClickable
 import tv.own.owntv.mobile.ui.stage.stageText
 
-/** The top of RbzTV's Home: the channel watched last, what is on it, and one large button that plays it. */
+/** The channel watched last: its logo, what is on it, and a round play button. The whole card plays. */
 @Composable
 internal fun LastChannelCard(channel: ChannelEntity, now: XtEpgEntry?, nowMs: Long, onPlay: () -> Unit, onMenu: () -> Unit) {
     val accent = stageAccent
     val interaction = remember { MutableInteractionSource() }
     val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
-    Column(
+    Row(
         Modifier
             .padding(horizontal = 18.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(accent.accent)
             .stageClickable(interaction, onPlay, onMenu)
-            .padding(20.dp),
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(R.string.rbz_last_channel), style = stageText(14f, 700), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(
-            name, style = stageText(25f, 800, lineHeight = 1.2f), color = accent.onAccent,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
-        )
-        if (now != null && now.stopMs > nowMs) {
-            Text(
-                now.title + stringResource(R.string.content_epg_bits_separator) + timeLeftText((now.stopMs - nowMs + 59_999) / 60_000),
-                style = stageText(14.5f, 500), color = accent.onAccent,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+        Box(
+            Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)).background(accent.onAccent).padding(8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            ChannelLogoImage(
+                url = channel.displayLogoUrl,
+                modifier = Modifier.fillMaxSize(),
+                plateOn = accent.onAccent,
+                fallback = { Text(initialsOf(name), style = stageText(15f, 800), color = accent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
         }
-        // Reversed out of the card, so it is the one thing to press. The whole card plays too.
-        Row(
-            Modifier
-                .padding(top = 16.dp)
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(accent.onAccent),
-            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StageIcon(MobileIcons.PlayArrow, 20.dp, accent.accent)
-            Text(stringResource(R.string.rbz_watch), style = stageText(17f, 800), color = accent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.rbz_last_channel), style = stageText(12.5f, 700), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = stageText(21f, 800, lineHeight = 1.15f), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (now != null && now.stopMs > nowMs) {
+                Text(
+                    now.title + stringResource(R.string.content_epg_bits_separator) + durationText((now.stopMs - nowMs + 59_999) / 60_000),
+                    style = stageText(13f, 600), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box(Modifier.size(54.dp).clip(CircleShape).background(accent.onAccent), contentAlignment = Alignment.Center) {
+            StageIcon(MobileIcons.PlayArrow, 26.dp, accent.accent)
         }
     }
 }
 
-/** "My channels": the first favourites (or, with none, the channels watched lately) as large tiles, three to a row. */
+/** What stands for a channel without a logo: a short name whole ("ESPN"), else the first letters of two words. */
+internal fun initialsOf(name: String): String {
+    val words = name.split(' ', '-', '_', '.').filter { it.isNotBlank() }
+    val first = words.firstOrNull() ?: return ""
+    if (first.length <= 4) return first.uppercase()
+    return words.take(2).joinToString("") { it.take(1) }.uppercase()
+}
+
+/** "My channels": the first favourites (or, with none, the channels watched lately) as large tiles, three to a row. While there is room, the last tile adds one. */
 @Composable
-internal fun ChannelGrid(channels: List<ChannelEntity>, onOpen: (ChannelEntity) -> Unit, onMenu: (ChannelEntity) -> Unit) {
+internal fun ChannelGrid(channels: List<ChannelEntity>, onOpen: (ChannelEntity) -> Unit, onMenu: (ChannelEntity) -> Unit, onAdd: () -> Unit) {
     val palette = LocalStagePalette.current
+    // Null is the adding tile.
+    val tiles: List<ChannelEntity?> = if (channels.size < HOME_CHANNELS) channels + null else channels
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        channels.chunked(COLUMNS).forEach { line ->
+        tiles.chunked(COLUMNS).forEach { line ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 line.forEach { channel ->
+                    if (channel == null) {
+                        AddTile(onAdd, Modifier.weight(1f))
+                        return@forEach
+                    }
                     val interaction = remember { MutableInteractionSource() }
                     Column(
                         Modifier
@@ -103,7 +118,12 @@ internal fun ChannelGrid(channels: List<ChannelEntity>, onOpen: (ChannelEntity) 
                                 url = channel.displayLogoUrl,
                                 modifier = Modifier.fillMaxSize(),
                                 plateOn = palette.cardSolid,
-                                fallback = { StageIcon(MobileIcons.LiveTv, 26.dp, stageAccent.accent) },
+                                fallback = {
+                                    Text(
+                                        initialsOf(ProviderTags.parse(channel.name).name), style = stageText(19f, 800),
+                                        color = stageAccent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
                             )
                         }
                         Text(
@@ -117,6 +137,26 @@ internal fun ChannelGrid(channels: List<ChannelEntity>, onOpen: (ChannelEntity) 
                 repeat(COLUMNS - line.size) { Box(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** The same size as a channel's tile, outlined: what is missing, not one more channel. */
+@Composable
+private fun AddTile(onAdd: () -> Unit, modifier: Modifier) {
+    val accent = stageAccent.accent
+    val interaction = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier
+            .clip(shape)
+            .border(1.5.dp, accent.copy(alpha = 0.45f), shape)
+            .stageClickable(interaction, onAdd, null)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(64.dp, 40.dp), contentAlignment = Alignment.Center) { StageIcon(MobileIcons.Add, 26.dp, accent) }
+        Text(stringResource(R.string.rbz_add_channel), style = stageText(13f, 700), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

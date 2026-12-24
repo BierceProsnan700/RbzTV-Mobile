@@ -1,5 +1,6 @@
 package tv.own.owntv.mobile.cast
 
+import androidx.compose.ui.graphics.toArgb
 import android.view.ContextThemeWrapper
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -34,13 +35,18 @@ import tv.own.owntv.mobile.R
  * whichever way round the app's own theme is, which is not necessarily the system's.
  */
 @Composable
-fun CastRouteButton(light: Boolean, modifier: Modifier = Modifier) {
+fun CastRouteButton(
+    light: Boolean,
+    modifier: Modifier = Modifier,
+    /** The round tile behind it, the menu button's; the view draws it, so it goes when the button hides itself. */
+    plate: androidx.compose.ui.graphics.Color? = null,
+) {
     val label = stringResource(R.string.common_cast)
     // The tint is fixed when the View is built, so a theme switch has to build a new one.
-    androidx.compose.runtime.key(light) {
+    androidx.compose.runtime.key(light, plate) {
     AndroidView(
         modifier = modifier
-            .size(48.dp)
+            .size(if (plate != null) 44.dp else 48.dp)
             // The View has no accessible label of its own, and "Cast" is already translated in core.
             .semantics { contentDescription = label },
         factory = { context ->
@@ -49,6 +55,12 @@ fun CastRouteButton(light: Boolean, modifier: Modifier = Modifier) {
                 if (light) R.style.Theme_OwnTVMobile_CastButton else R.style.Theme_OwnTVMobile_CastButton_Dark,
             )
             MediaRouteButton(themed).also { button ->
+                plate?.let { color ->
+                    button.background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(color.toArgb())
+                    }
+                }
                 // Throws where Google Play services is missing, which is a phone that cannot cast at
                 // all: the button then simply never shows itself.
                 runCatching { CastButtonFactory.setUpMediaRouteButton(context.applicationContext, button) }

@@ -428,6 +428,8 @@ fun MobileShell(
     val activePlaylist = playlists.firstOrNull { it.id == activePlaylistId }
     val activeIndex = playlists.indexOf(activePlaylist)
     val clusterPlaylist = if (playlists.isEmpty()) null else when {
+        // On a phone the menu's first card changes the playlist; Home keeps to cast and the menu.
+        headerRoute == MobileDestination.HOME.route && !useRail -> null
         // A title page has Home's layers pill.
         headerRoute == MobileDestination.HOME.route || onTitlePage -> ClusterPlaylist(
             label = stringResource(tv.own.owntv.mobile.R.string.content_playlist_picker_title),
@@ -557,7 +559,7 @@ fun MobileShell(
                             }
                             // It appears only when there is a receiver to send to; which way round it is
                             // drawn follows the app's own theme, not the phone's night mode.
-                            CastRouteButton(light = onSurfaceLight)
+                            CastRouteButton(light = onSurfaceLight, plate = LocalStagePalette.current.cardSolid.takeIf { !useRail })
                         },
                     )
                 }

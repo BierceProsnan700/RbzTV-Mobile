@@ -177,18 +177,25 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
                 }.onSuccess { firstRun.edit().putBoolean("accent_set", true).apply() }
             }
         }
-        // RbzTV's Home is the last channel, the user's channels and Keep watching. Each profile starts with the
-        // other rows off, once; Settings › Home turns any of them on again.
+        // RbzTV's Home is the last channel, the user's channels, Keep watching and Now Trending. Each profile
+        // starts with the other rows off, once; Settings › Home turns any of them on again.
         appScope.launch {
             val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
             settings.activeProfileId.collect { pid ->
                 val key = "home_rows_$pid"
-                if (pid < 0 || firstRun.getBoolean(key, false)) return@collect
+                val trendingKey = "home_trending_$pid"
+                if (pid < 0 || firstRun.getBoolean(trendingKey, false)) return@collect
+                // 1.0.1 had already turned the rows off, Now Trending with them: only that one comes back.
+                val settled = firstRun.getBoolean(key, false)
                 runCatching {
                     settings.updateHomeConfig(pid) { config ->
-                        config.copy(hidden = tv.own.owntv.core.model.HomeRow.entries.toSet() - tv.own.owntv.core.model.HomeRow.HERO)
+                        val shown = setOf(tv.own.owntv.core.model.HomeRow.HERO, tv.own.owntv.core.model.HomeRow.TRENDING)
+                        config.copy(
+                            hidden = if (settled) config.hidden - tv.own.owntv.core.model.HomeRow.TRENDING
+                            else tv.own.owntv.core.model.HomeRow.entries.toSet() - shown,
+                        )
                     }
-                }.onSuccess { firstRun.edit().putBoolean(key, true).apply() }
+                }.onSuccess { firstRun.edit().putBoolean(key, true).putBoolean(trendingKey, true).apply() }
             }
         }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start", or
