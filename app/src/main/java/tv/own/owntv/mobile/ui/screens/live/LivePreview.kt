@@ -123,6 +123,9 @@ internal fun LivePreview(
                     )
                 }
             }
+            if (switchingSource) Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator(color = Color.White, modifier = Modifier.size(32.dp))
+            }
             // `.shade`: black 72% at the bottom, clear by 45% up.
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
             if (dark) Box(Modifier.fillMaxSize().drawBehind { drawInnerRing(Color.White.copy(alpha = 0.08f), 1.dp.toPx(), StageRadii.Video.toPx()) })
