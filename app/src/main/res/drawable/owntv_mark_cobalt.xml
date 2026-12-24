@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RbzTV: an R whose counter is a play triangle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp" android:height="56dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <group android:translateX="-26" android:translateY="-26">
+    <path android:fillColor="#0A0F1C" android:pathData="M40,26H68A14,14 0 0 1 82,40V68A14,14 0 0 1 68,82H40A14,14 0 0 1 26,68V40A14,14 0 0 1 40,26Z" android:strokeColor="#2A3658" android:strokeWidth="1" />
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.9" android:scaleY="0.9">
+    <path android:fillColor="#6EA0FF" android:fillType="evenOdd" android:pathData="M38,33H57A13,13 0 0 1 61.5,58.2L71,75H60.5L52,59H47.5V75H38ZM47.5,40L58,46L47.5,52Z" />
+    </group>
+    </group>
+</vector>

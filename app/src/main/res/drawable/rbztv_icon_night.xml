@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RbzTV: an R whose counter is a play triangle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#6EA0FF" android:fillType="evenOdd" android:pathData="M38,33H57A13,13 0 0 1 61.5,58.2L71,75H60.5L52,59H47.5V75H38ZM47.5,40L58,46L47.5,52Z" />
+</vector>

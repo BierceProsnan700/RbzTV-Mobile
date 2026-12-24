@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same name as core's icon, so it replaces that one everywhere. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/rbztv_icon_duo" />
+    <foreground android:drawable="@drawable/rbztv_icon_duo" />
+    <monochrome android:drawable="@drawable/rbztv_icon_blue" />
+</adaptive-icon>

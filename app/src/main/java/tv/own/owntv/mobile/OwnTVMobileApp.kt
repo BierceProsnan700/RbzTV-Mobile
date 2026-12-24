@@ -197,7 +197,9 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
             kotlinx.coroutines.delay(SPORTS_START_DELAY_MS)
             runCatching { GlobalContext.get().get<tv.own.owntv.core.sports.SportsRepository>().appStarted() }
         }
-        // RbzTV has one icon: a colour chosen in OwnTV, which a restored backup can carry, is never applied.
+        // A chosen icon colour ("Later", the first-run pick, a restore) reaches the launcher when the app
+        // is next in the background, never while it is on screen.
+        tv.own.owntv.core.brand.AppIconSwitcher.start(this, org.koin.core.context.GlobalContext.get().get())
         // Diagnostics switch and the one-shot settings migrations.
         tv.own.owntv.player.PlaybackStartup.start(
             context = this,

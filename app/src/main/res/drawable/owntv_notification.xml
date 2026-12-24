@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RbzTV's R for the status bar; same name as core's drawing, so it replaces that one. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <group android:translateX="-26" android:translateY="-26">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M38,33H57A13,13 0 0 1 61.5,58.2L71,75H60.5L52,59H47.5V75H38ZM47.5,40L58,46L47.5,52Z" />
+    </group>
+</vector>

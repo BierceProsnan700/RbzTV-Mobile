@@ -2,6 +2,14 @@
 <resources>
     <!-- Launch-window background. RbzTV navy. -->
     <color name="owntv_window_bg">#0a0f1c</color>
-    <!-- The RbzTV icon tile. -->
-    <color name="rbztv_blue">#2f6bff</color>
+    <!-- The icons' tiles. -->
+    <color name="rbztv_icon_blue">#2f6bff</color>
+    <color name="rbztv_icon_night">#0a0f1c</color>
+    <color name="rbztv_icon_duo">#111930</color>
+    <color name="rbztv_icon_white">#ffffff</color>
+    <color name="rbztv_icon_black">#000000</color>
+    <color name="rbztv_icon_silver">#d5def0</color>
+    <color name="rbztv_icon_red">#d42a36</color>
+    <color name="rbztv_icon_amber">#ffb020</color>
+    <color name="rbztv_icon_violet">#6a46e5</color>
 </resources>

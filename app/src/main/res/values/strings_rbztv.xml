@@ -19,4 +19,13 @@
     <string name="rbz_advanced_desc">Player, subtitles, network and more</string>
     <string name="rbz_more_options">More options</string>
     <string name="rbz_based_on">RbzTV is based on OwnTV Mobile, free software under the GPLv3 license.</string>
+    <string name="rbz_icon_blue">Blue</string>
+    <string name="rbz_icon_night">Night</string>
+    <string name="rbz_icon_duo">Two colors</string>
+    <string name="rbz_icon_white">White</string>
+    <string name="rbz_icon_black">Black</string>
+    <string name="rbz_icon_silver">Silver</string>
+    <string name="rbz_icon_red">Red</string>
+    <string name="rbz_icon_amber">Amber</string>
+    <string name="rbz_icon_violet">Violet</string>
 </resources>

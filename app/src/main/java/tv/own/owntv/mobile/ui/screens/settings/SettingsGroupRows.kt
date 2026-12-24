@@ -1,5 +1,6 @@
 package tv.own.owntv.mobile.ui.screens.settings
 
+import tv.own.owntv.mobile.ui.components.nameRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.background
@@ -601,6 +602,7 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
     val s = vm.settings
     val localeStore: LocaleStore = koinInject()
     val tag = localeStore.currentTag.pref("")
+    val appIcon = s.appIcon.pref(tv.own.owntv.core.brand.AppIcon.DEFAULT)
     val mode = vm.startupMode.pref(StartupMode.HOME)
     val channel = vm.startupChannel.pref(null)
     val updateOnStart = s.updateCheckOnStart.pref(true)
@@ -635,6 +637,11 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
                 pageItem(
                     "tab_LANGUAGE", MobileIcons.Translate, stringResource(R.string.settings_language), stringResource(R.string.settings_language_description),
                     localeLabel(tag), SettingsLeaf.LANGUAGE.route,
+                ),
+                SettingItem(
+                    "app_icon", MobileIcons.Palette, stringResource(R.string.settings_app_icon), stringResource(R.string.settings_line_app_icon),
+                    SettingValue.Opens(stringResource(appIcon.nameRes)),
+                    sheet = { dismiss -> AppIconSheet(chosen = appIcon, onPick = { vm.edit { setAppIcon(it) } }, onDismiss = dismiss) },
                 ),
                 choiceItem(
                     "app_startup", MobileIcons.Home, g, stringResource(R.string.settings_app_startup),

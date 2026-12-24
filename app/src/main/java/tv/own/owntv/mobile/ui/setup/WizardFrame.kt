@@ -32,7 +32,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.koinInject
 import tv.own.owntv.core.brand.AppIcon
+import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.BrandMark
 import tv.own.owntv.mobile.ui.components.MobileIcons
@@ -72,6 +75,8 @@ internal fun WizardFrame(
     body: @Composable ColumnScope.() -> Unit = {},
 ) {
     val palette = LocalStagePalette.current
+    val settings: SettingsRepository = koinInject()
+    val icon by settings.appIcon.collectAsStateWithLifecycle(AppIcon.DEFAULT)
     Box(Modifier.fillMaxSize().stageBackground()) {
         Column(
             Modifier
@@ -86,7 +91,7 @@ internal fun WizardFrame(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BrandMark(AppIcon.DEFAULT, 28.dp)
+                BrandMark(icon, 28.dp)
                 Wordmark(80.dp)
                 Spacer(Modifier.weight(1f))
                 StepDots(step)
