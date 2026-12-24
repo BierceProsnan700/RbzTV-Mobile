@@ -42,6 +42,8 @@ fun ChannelLogoImage(
     fallback: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,
+    /** Tried when [url] does not load, before [fallback]. */
+    orUrl: String? = null,
     /**
      * The surface the logo sits on, for Stage's `.plate.ink`: a logo whose ink would vanish on it gets a
      * plate of the opposite luminance behind it (the TV's ChannelLogoTile rule). Null = never a plate.
@@ -51,6 +53,10 @@ fun ChannelLogoImage(
     // Keyed on the URL so zapping to a channel whose logo is fine tries again rather than inheriting
     // the previous channel's failure.
     var failed by remember(url) { mutableStateOf(url != null && (url in deadLogos || hostOf(url)?.let(::hostIsDead) == true)) }
+    if (failed && !orUrl.isNullOrBlank() && orUrl != url) {
+        ChannelLogoImage(orUrl, fallback, modifier, contentScale, plateOn = plateOn)
+        return
+    }
     if (url.isNullOrBlank() || failed) {
         fallback()
         return

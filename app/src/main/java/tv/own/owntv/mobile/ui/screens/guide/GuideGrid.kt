@@ -51,7 +51,7 @@ import androidx.paging.compose.itemKey
 import kotlinx.coroutines.delay
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
@@ -255,7 +255,8 @@ private fun GuideGridRow(
         ) {
             Box(Modifier.size(44.dp, 30.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
                 ChannelLogoImage(
-                    url = channel.displayLogoUrl,
+                    url = channel.shownLogoUrl,
+                    orUrl = channel.logoUrl,
                     modifier = Modifier.fillMaxSize(),
                     plateOn = palette.page,
                     fallback = { StageIcon(MobileIcons.LiveTv, 16.dp, palette.dim) },

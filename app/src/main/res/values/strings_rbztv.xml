@@ -34,4 +34,6 @@
     <!-- Core's heading, in RbzTV's words. -->
     <string name="home_row_now_trending">Trending in your playlist</string>
     <string name="rbz_next_source">This source stopped. Trying another…</string>
+    <string name="rbz_channel_logos">Channel logos from tv-logos</string>
+    <string name="rbz_channel_logos_line">For channels seen in Brazil. Off, your playlist\'s logos are used</string>
 </resources>

@@ -39,7 +39,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.RecordingEntity
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.recording.RecordingSchedule
 import tv.own.owntv.mobile.R
@@ -112,7 +112,8 @@ internal fun ScheduleRecordingSheet(
             leading = {
                 Box(Modifier.size(44.dp, 32.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
                     ChannelLogoImage(
-                        url = channel.displayLogoUrl,
+                        url = channel.shownLogoUrl,
+                        orUrl = channel.logoUrl,
                         modifier = Modifier.fillMaxSize(),
                         plateOn = palette.page,
                         fallback = { StageIcon(MobileIcons.LiveTv, 16.dp, palette.dim) },

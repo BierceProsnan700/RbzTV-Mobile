@@ -2,6 +2,10 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.5
+
+- **Logos dos canais** feitos para fundo escuro, da coleção tv-logos, com o logo da sua lista como reserva; pode ser desligado em Ajustes avançados
+
 ## v1.0.4
 
 - **Troca automática de fonte**: quando um canal para, o app tenta as outras cópias dele

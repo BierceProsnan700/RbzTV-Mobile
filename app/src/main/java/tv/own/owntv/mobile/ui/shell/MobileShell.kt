@@ -90,7 +90,7 @@ import tv.own.owntv.mobile.ui.profiles.ProfileGate
 import tv.own.owntv.mobile.ui.profiles.ProfileGateSession
 import tv.own.owntv.mobile.ui.profiles.ProfilesViewModel
 import tv.own.owntv.mobile.ui.setup.SetupFlow
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.mobile.ui.player.FloatingMiniPlayer
 import tv.own.owntv.mobile.ui.player.FloatingWindowMenu
 import tv.own.owntv.mobile.ui.player.MiniPlayer
@@ -580,7 +580,7 @@ fun MobileShell(
                             engine = playingEngine,
                             title = live?.name ?: filmTitle,
                             subtitle = if (live != null) nowNext?.now?.title else film?.subtitle,
-                            artworkUrl = live?.displayLogoUrl ?: filmArtwork,
+                            artworkUrl = live?.shownLogoUrl ?: filmArtwork,
                             onExpand = { navController.navigate(PLAYER_ROUTE) },
                             onStop = { if (live != null) tuner.stop() else vodTuner.stop() },
                             remote = castEngine,
@@ -645,7 +645,7 @@ fun MobileShell(
                             engine = playingEngine,
                             title = live?.name ?: filmTitle,
                             isLive = live != null,
-                            artworkUrl = live?.displayLogoUrl ?: filmArtwork,
+                            artworkUrl = live?.shownLogoUrl ?: filmArtwork,
                             onExpand = { navController.navigate(PLAYER_ROUTE) },
                             onStop = { if (live != null) tuner.stop() else vodTuner.stop() },
                             onMenu = { windowMenu = true },

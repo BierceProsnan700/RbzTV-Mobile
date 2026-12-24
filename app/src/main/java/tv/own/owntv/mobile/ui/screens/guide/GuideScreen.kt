@@ -68,7 +68,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.categorylock.SealedCategoryAction
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.live.ProviderTags
@@ -681,7 +681,8 @@ private fun GuideTopBlock(
             contentAlignment = Alignment.Center,
         ) {
             ChannelLogoImage(
-                url = channel.displayLogoUrl,
+                url = channel.shownLogoUrl,
+                orUrl = channel.logoUrl,
                 modifier = Modifier.size(64.dp, 44.dp),
                 plateOn = Color.Black,
                 fallback = { StageIcon(MobileIcons.LiveTv, 22.dp, Color(0xFFA7B3AE)) },
@@ -869,7 +870,8 @@ private fun OnNowList(
             ) {
                 Box(Modifier.size(52.dp, 38.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
                     ChannelLogoImage(
-                        url = channel.displayLogoUrl,
+                        url = channel.shownLogoUrl,
+                        orUrl = channel.logoUrl,
                         modifier = Modifier.fillMaxSize(),
                         plateOn = palette.page,
                         fallback = { StageIcon(MobileIcons.LiveTv, 19.dp, palette.dim) },

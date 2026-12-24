@@ -643,6 +643,10 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
                     SettingValue.Opens(stringResource(appIcon.nameRes)),
                     sheet = { dismiss -> AppIconSheet(chosen = appIcon, onPick = { vm.edit { setAppIcon(it) } }, onDismiss = dismiss) },
                 ),
+                switchItem(
+                    "channel_logos", MobileIcons.LiveTv, stringResource(R.string.rbz_channel_logos),
+                    stringResource(R.string.rbz_channel_logos_line), tv.own.owntv.mobile.ui.components.ChannelLogos.enabled,
+                ) { tv.own.owntv.mobile.ui.components.ChannelLogos.setEnabled(context, it) },
                 choiceItem(
                     "app_startup", MobileIcons.Home, g, stringResource(R.string.settings_app_startup),
                     stringResource(R.string.settings_app_startup_description), stringResource(R.string.settings_help_startup),

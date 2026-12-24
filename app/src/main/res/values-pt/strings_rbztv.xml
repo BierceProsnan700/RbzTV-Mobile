@@ -34,4 +34,6 @@
     <!-- Core's heading, in RbzTV's words. -->
     <string name="home_row_now_trending">Em alta na sua lista</string>
     <string name="rbz_next_source">Esta fonte falhou. Tentando outra…</string>
+    <string name="rbz_channel_logos">Logos da coleção tv-logos</string>
+    <string name="rbz_channel_logos_line">Para canais exibidos no Brasil. Desligado, vale o logo da sua lista</string>
 </resources>

@@ -49,7 +49,7 @@ import tv.own.owntv.core.content.SearchIntent
 import tv.own.owntv.core.content.SearchKind
 import tv.own.owntv.core.content.SearchResults
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.ui.stage.PlaylistMark
 import tv.own.owntv.mobile.R
@@ -255,7 +255,8 @@ private fun LogoPlate(channel: ChannelEntity) {
     val palette = LocalStagePalette.current
     Box(Modifier.size(46.dp, 34.dp).clip(RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
         ChannelLogoImage(
-            url = channel.displayLogoUrl,
+            url = channel.shownLogoUrl,
+            orUrl = channel.logoUrl,
             modifier = Modifier.fillMaxSize(),
             plateOn = palette.page,
             fallback = { StageIcon(MobileIcons.LiveTv, 17.dp, palette.dim) },

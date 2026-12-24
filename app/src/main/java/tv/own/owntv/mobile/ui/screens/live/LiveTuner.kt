@@ -30,7 +30,7 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.database.entity.FavoriteEntity
 import tv.own.owntv.core.database.entity.WatchHistoryEntity
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.CatchupContinue
 import tv.own.owntv.core.live.EpgNowNext
 import tv.own.owntv.core.live.LiveArchiveUrls
@@ -801,7 +801,7 @@ class LiveTuner(
                     ReconnectUrlProvider { streamUrlResolver.resolve(source!!, channel.streamUrl) }
                 } else null,
                 title = named.name,
-                logoUrl = named.displayLogoUrl,
+                logoUrl = named.shownLogoUrl,
                 isLive = true,
                 httpHeaders = SourceOverrides.headersWithReferer(channel.httpHeaders, source),
             ),
@@ -1051,7 +1051,7 @@ class LiveTuner(
                     freshLink = reconnect,
                     title = channel.name,
                     subtitle = programme.title,
-                    logoUrl = channel.displayLogoUrl,
+                    logoUrl = channel.shownLogoUrl,
                     isLive = false,
                     httpHeaders = SourceOverrides.headersWithReferer(channel.httpHeaders, source),
                 ),
@@ -1065,7 +1065,7 @@ class LiveTuner(
                     url = url,
                     title = channel.name,
                     subtitle = programme.title,
-                    logoUrl = channel.displayLogoUrl,
+                    logoUrl = channel.shownLogoUrl,
                     isLive = false,
                     isArchive = true,
                     userAgent = source?.userAgent,
@@ -1230,7 +1230,7 @@ class LiveTuner(
         player.play(
             url = archive.url,
             title = ch.name,
-            logoUrl = ch.displayLogoUrl,
+            logoUrl = ch.shownLogoUrl,
             isArchive = true,
             userAgent = source.userAgent,
             httpHeaders = SourceOverrides.headersWithReferer(ch.httpHeaders, source),

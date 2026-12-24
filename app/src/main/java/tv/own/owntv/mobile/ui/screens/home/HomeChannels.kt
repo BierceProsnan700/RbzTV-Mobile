@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.parser.XtEpgEntry
 import tv.own.owntv.mobile.R
@@ -66,7 +66,8 @@ internal fun LastChannelCard(channel: ChannelEntity, now: XtEpgEntry?, nowMs: Lo
             contentAlignment = Alignment.Center,
         ) {
             ChannelLogoImage(
-                url = channel.displayLogoUrl,
+                url = channel.shownLogoUrl,
+                orUrl = channel.logoUrl,
                 modifier = Modifier.fillMaxSize().clip(LogoShape),
                 plateOn = tile,
                 fallback = { Text(initialsOf(name), style = stageText(15f, 800), color = accent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -123,7 +124,8 @@ internal fun ChannelGrid(channels: List<ChannelEntity>, onOpen: (ChannelEntity) 
                     ) {
                         Box(Modifier.size(64.dp, 40.dp), contentAlignment = Alignment.Center) {
                             ChannelLogoImage(
-                                url = channel.displayLogoUrl,
+                                url = channel.shownLogoUrl,
+                                orUrl = channel.logoUrl,
                                 modifier = Modifier.fillMaxSize().clip(LogoShape),
                                 plateOn = palette.cardSolid,
                                 fallback = {

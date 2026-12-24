@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.core.database.dao.TrendingDao
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.home.HeroItem
 import tv.own.owntv.core.home.HomeFeed
 import tv.own.owntv.core.home.TrendingHomeItem
@@ -401,7 +401,7 @@ private fun HeroItem.menuTarget(): ContentTarget = when (this) {
     is HeroItem.LiveHero -> channel.menuTarget()
 }
 
-private fun ChannelEntity.menuTarget() = ContentTarget(MediaType.LIVE, id, name, displayLogoUrl)
+private fun ChannelEntity.menuTarget() = ContentTarget(MediaType.LIVE, id, name, shownLogoUrl)
 
 /**
  * A row's heading (`17 / 800`), with the dim word after it — the count ("Keep watching 5") or the live
@@ -463,7 +463,8 @@ private fun KeepWatchingRow(
                     when (item) {
                         is HeroItem.LiveHero -> StageStill(imageUrl = null) {
                             ChannelLogoImage(
-                                url = item.channel.displayLogoUrl,
+                                url = item.channel.shownLogoUrl,
+                                orUrl = item.channel.logoUrl,
                                 fallback = { StageIcon(MobileIcons.LiveTv, 28.dp, palette.dim) },
                                 modifier = Modifier.align(Alignment.Center).fillMaxHeight(0.52f).fillMaxWidth(0.6f),
                             )

@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
-import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.mobile.R
@@ -270,7 +270,8 @@ private fun HistoryRow(entry: HistoryEntry, line: String, selected: Boolean, onC
             if (entry.channel != null) {
                 StageStill(null, radius = 9.dp) {
                     tv.own.owntv.mobile.ui.components.ChannelLogoImage(
-                        url = entry.channel.displayLogoUrl,
+                        url = entry.channel.shownLogoUrl,
+                        orUrl = entry.channel.logoUrl,
                         modifier = Modifier.align(Alignment.Center).fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp),
                         plateOn = palette.cardSolid,
                         fallback = { tv.own.owntv.mobile.ui.stage.StageIcon(MobileIcons.LiveTv, 19.dp, palette.dim) },

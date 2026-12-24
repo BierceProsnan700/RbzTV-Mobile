@@ -112,6 +112,307 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/AirDateLabel.kt	yMMMd
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/components/CategoryPickerSheet.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogoImage.kt	connect
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	$BASE$it.png
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	A&E|A and E|AE
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Adult Swim
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	AgroMais|Agro+|Agro Mais
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Amc
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Animal Planet
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Arte 1
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Axn
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	BabyTV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	BandNews|BandNews TV|Band News TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	BandSports
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Band|TV Band|Band TV|Rede Bandeirantes|Bandeirantes
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Bis|Canal Bis
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Box Kids TV|Box Kids
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	CNN Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	CNN Money|CNN Brasil Money
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	CNT|Rede CNT
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Canal Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Canal Empreender
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Canal Gov|CanalGov
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Canal Off|Off
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Canal Rural
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Canção Nova|TV Canção Nova
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Cartoon Network
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Cartoonito
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Cinecanal
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Cinemax
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Comedy Central
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	DAZN
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Difusora
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Discovery Home & Health|Discovery H&H|Discovery Home and Health
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Discovery Kids
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Discovery Science
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Discovery Theater|Discovery HD Theater
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Discovery Turbo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Discovery World
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Discovery|Discovery Channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Disney Channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Disney Jr|Disney Junior
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	DreamWorks|DreamWorks Channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Dum Dum|DumDum
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	E!|E! Entertainment|E Entertainment
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	ESPN 2
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	ESPN 3
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	ESPN 6
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	ESPN|ESPN 1|ESPN Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Espn 4
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Espn 5
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Espn Extra
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Film & Arts|Film and Arts
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Fish TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Food Network
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Fox Sports 2
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Futura|Canal Futura
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Fx
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	GE TV|getv
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	GloboNews
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Globoplay Novelas|Viva|Canal Viva
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Globo|TV Globo|Rede Globo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Gloob
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Gloobinho
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Gnt
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Golf Channel|The Golf Channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	H2|History 2|History Channel 2
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	HBO Plus|HBO+
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hbo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hbo 2
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hbo Family
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hbo Mundi
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hbo Pop
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hbo Signature
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hbo Xtreme
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Hgtv
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	History|History Channel|The History Channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	ID|Investigation Discovery|Investigação Discovery
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Ideal TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Inter TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Jovem Pan News|TV Jovem Pan News|JP News
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Jovem Pan|Jovem Pan TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Lifetime
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Megapix
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Modo Viagem|Mais na Tela
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Mtv
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Multishow
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Nat Geo Kids
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Nat Geo Wild|National Geographic Wild
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	National Geographic|Nat Geo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Nick Jr|Nick Junior
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Nickelodeon|Nick
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Novo Tempo|TV Novo Tempo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Paramount Network|Paramount|Paramount Channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Play Tv
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Premiere|Premiere Clubes|Premiere FC
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Prime Box Brazil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	RBTV|Rede Brasil|Rede Brasil de Televisão
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	RIC Record|RIC TV|RIC
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	RIT|RIT TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Rbi
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Record News
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Record|Record TV|TV Record
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Rede 21|Canal 21
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Rede Gospel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Rede Record
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Rede Vida
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	RedeTV|RedeTV!
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	SBT|SBT Nacional|TV SBT
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Sabor e Arte|Sabor & Arte
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Sbt News
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Shoptime
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Sony Channel|Sony|Canal Sony
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Sony Movies
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Space
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Sportv
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Sportv2
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Sportv3
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Star Channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Studio Universal
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	TLC|Discovery TLC
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	TNT Séries
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	TV Cultura|Cultura
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	TV Câmara
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	TV Escola
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	TV Gazeta|Gazeta
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	TV Rá Tim Bum
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tcm
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Telecine Action
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Telecine Cult
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Telecine Fun
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Telecine Pipoca
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Telecine Premium
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Telecine Touch
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Terra Viva|TerraViva
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Times Brasil|Times Brasil CNBC
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tnt
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tooncast|Tooncast Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Trace Brazuca|Trace Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tv Aparecida
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tv Bahia
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tv Brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tv Meio
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tv Pai Eterno
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Tv Senado
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	USA|USA Network
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Universal TV|Universal Channel|Universal
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Warner Channel|Warner|Warner TV
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Woohoo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	XSports|X Sports
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	Zoomoo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	^(?:(Globo|TV Globo|SBT|Record|Record TV|RecordTV)\\s+(?!(?:news|esportes?|sports?|play|internacional|international|rural|clube|kids|games|novelas|fm|r[aá]dio|filmes|series|séries)\\b)\\p{L}.*
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	^(Premiere)\\s*\\d+\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/amc-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/baby-tv-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/comedy-central-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/discovery-channel-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/discovery-science-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/discovery-theater-hd-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/discovery-world-hd-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/food-network-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/golf-channel-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/hgtv-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/lifetime-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/mtv-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/nick-jr-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	argentina/tlc-ar
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/a-and-e-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/agro-mais-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/arte1-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/axn-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/band-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/band-news-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/band-sports-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/bis-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/box-kids-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/canal-brasil-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/canal-empreender-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/canal-gov-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/canal-off-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/canal-rural-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/cancao-nova-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/cartoon-network-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/cartoonito-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/cine-canal-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/cinemax-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/cnn-brasil-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/cnn-brasil-money-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/difusora-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/discovery-kids-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/discovery-turbo-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/dreamworks-channel-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/dumdum-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/espn-4-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/espn-5-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/espn-extra-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/fish-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/fox-sports-2-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/futura-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/ge-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/globo-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/globo-news-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/globoplay-novelas-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/gloob-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/gloobinho-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/gnt-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-2-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-family-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-mundi-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-plus-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-pop-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-signature-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/hbo-xtreme-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/ideal-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/jovem-pan-news-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/jovem-pan-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/megapix-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/modo-viagem-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/multishow-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/novo-tempo-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/paramount-network-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/play-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/premiere-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/prime-box-brazil-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rbi-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rbtv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/record-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/record-news-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rede-21-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rede-cnt-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rede-gospel-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rede-inter-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rede-record-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rede-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rede-vida-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/ric-record-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/rit-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sabor-and-arte-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sbt-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sbt-news-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/shoptime-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sony-channel-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sony-movies-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/space-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sportv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sportv2-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/sportv3-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/star-channel-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/studio-universal-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tcm-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tele-cine-action-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tele-cine-cult-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tele-cine-fun-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tele-cine-pipoca-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tele-cine-premium-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tele-cine-touch-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/terraviva-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/times-brasil-cnbc-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tnt-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tnt-series-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tooncast-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/trace-brasil-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-aparecida-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-bahia-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-brasil-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-camara-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-cultura-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-escola-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-gazeta-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-meio-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-pai-eterno-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-ra-tim-bum-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/tv-senado-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/universal-tv-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/usa-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/warner-channel-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/woohoo-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/x-sports-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	brazil/zoomoo-br
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	channel_logos
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	https://raw.githubusercontent.com/tv-logo/tv-logos/main/countries/
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	international/dazn-int
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	international/investigation-discovery-int
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	rbztv
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	united-states/adult-swim-us
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	united-states/e-entertainment-us
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/animal-planet-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/discovery-home-and-health-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/disney-channel-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/disney-jr-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/espn-2-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/espn-3-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/espn-6-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/espn-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/film-and-arts-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/fx-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/history-channel-2-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/history-channel-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/nat-geo-kids-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/national-geographic-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/national-geographic-wild-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	world-latin-america/nickelodeon-lam
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ChannelLogos.kt	|(Band|RedeTV!?)\\s+(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\\b.*)
 2	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ColorPickerSheet.kt	#
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ColorPickerSheet.kt	#%06X
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/ColorPickerSheet.kt	#52DBC8
@@ -544,6 +845,7 @@
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/SettingsGroupRows.kt	browsing_lists
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/SettingsGroupRows.kt	catchup
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/SettingsGroupRows.kt	catchup_sources
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/SettingsGroupRows.kt	channel_logos
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/SettingsGroupRows.kt	check_updates
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/SettingsGroupRows.kt	download_folder
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/SettingsGroupRows.kt	downloads_wifi_only
