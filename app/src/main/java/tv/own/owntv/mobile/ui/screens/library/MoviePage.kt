@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -45,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
+import tv.own.owntv.mobile.ui.stage.StageTool
+import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.metadata.HeadlineTitle
 import tv.own.owntv.core.metadata.MetadataCast
@@ -92,6 +95,8 @@ internal fun MoviePage(
     onOpenItem: (LibraryTab, Long) -> Unit,
     onOpenSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Another copy of this film, picked from its versions. */
+    onCopy: (Long) -> Unit = {},
 ) {
     val movie by vm.movie.collectAsStateWithLifecycle()
     val page by vm.titlePage.collectAsStateWithLifecycle()
@@ -139,7 +144,8 @@ internal fun MoviePage(
         .collectAsStateWithLifecycle(true)
     val resumeGate = rememberResumeGate()
 
-    val title = HeadlineTitle.of(film.name)
+    val title = HeadlineTitle.of(MovieName.clean(film.name))
+    val copies by produceState(emptyList<MovieEntity>(), film.id) { value = library.copiesOf(film) }
     val tmdbWins = page.tmdbWins
     val plot = listOf(meta?.overview, film.plot).let { if (tmdbWins) it else it.reversed() }.firstOrNull { !it.isNullOrBlank() }
     val rating = listOf(meta?.rating, film.rating).let { if (tmdbWins) it else it.reversed() }.firstOrNull { it != null && it > 0 }
@@ -196,6 +202,7 @@ internal fun MoviePage(
         plot?.let {
             Text(it, style = stageText(13f, 500, lineHeight = 1.5f), color = palette.body, modifier = Modifier.padding(top = 10.dp))
         }
+        if (copies.size > 1) MovieCopies(copies, film.id, onCopy)
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StageButton(
                 onClick = { resumeGate(progress?.takeIf { it.durationMs > 1L }?.positionMs ?: 0L) { vm.play(it, onPlay) } },
@@ -246,7 +253,7 @@ internal fun MoviePage(
                 page.more.forEach { other ->
                     StagePoster(
                         imageUrl = other.posterUrl,
-                        title = other.name,
+                        title = MovieName.clean(other.name),
                         rating = other.rating?.takeIf { it > 0 }?.let(::formatRating),
                         onClick = { onOpenItem(LibraryTab.MOVIES, other.id) },
                         modifier = Modifier.weight(1f),
@@ -278,6 +285,38 @@ internal fun MoviePage(
             vm = library,
             onDismiss = { menuOpen = false },
         )
+    }
+}
+
+/** The film's copies as chips over Play: "Dublado", "Legendado · 4K". Equal ones are numbered. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MovieCopies(copies: List<MovieEntity>, open: Long, onCopy: (Long) -> Unit) {
+    val sep = stringResource(R.string.content_epg_bits_separator)
+    val dubbed = stringResource(R.string.rbz_dubbed)
+    val subtitled = stringResource(R.string.rbz_subtitled)
+    val other = stringResource(R.string.rbz_version)
+    val labels = remember(copies, dubbed) {
+        val seen = HashMap<String, Int>()
+        copies.map { c ->
+            val signals = ProviderVariantParser.displaySignals(c.name)
+            val language = when {
+                MovieName.isSubtitled(c.name) -> subtitled
+                MovieName.isDubbed(c.name) -> dubbed
+                else -> null
+            }
+            val text = (listOfNotNull(language, signals.quality.label) + signals.capabilities).joinToString(sep).ifEmpty { other }
+            val n = (seen[text] ?: 0) + 1
+            seen[text] = n
+            if (n == 1) text else "$text $n"
+        }
+    }
+    FlowRow(
+        Modifier.padding(top = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        copies.forEachIndexed { i, c -> StageTool(onClick = { onCopy(c.id) }, label = labels[i], on = c.id == open) }
     }
 }
 

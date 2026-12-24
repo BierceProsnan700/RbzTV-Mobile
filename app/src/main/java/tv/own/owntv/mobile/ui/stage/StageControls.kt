@@ -392,7 +392,12 @@ fun StageRecommended(modifier: Modifier = Modifier) {
 /** `.pm`: which playlist a row comes from, outlined in its colour; darkened in light to read on white. */
 @Composable
 fun StagePlaylistMark(mark: PlaylistMark, modifier: Modifier = Modifier, tint: Color? = null) {
-    val base = Color(mark.argb)
+    // RbzTV has no greens: core's two take the blues between its others.
+    val base = when (mark.argb) {
+        0xFF7BE3A4L -> Color(0xFF9FB4FF)
+        0xFF52DBC8L -> Color(0xFF58C7F5)
+        else -> Color(mark.argb)
+    }
     val color = tint ?: if (LocalStagePalette.current.isLight) Color(base.red * 0.72f, base.green * 0.72f, base.blue * 0.72f) else base
     Box(
         modifier

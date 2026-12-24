@@ -2,11 +2,10 @@ package tv.own.owntv.mobile.ui.screens.live
 
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import tv.own.owntv.mobile.ui.components.CategoryChips
 import tv.own.owntv.mobile.ui.stage.stageClickable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.background
 import tv.own.owntv.mobile.ui.nav.windowHeightDp
 import androidx.compose.foundation.layout.widthIn
 import tv.own.owntv.mobile.ui.screens.home.formatYear
@@ -256,10 +255,14 @@ fun LiveScreen(
             Modifier.padding(top = if (guideView) 0.dp else 12.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // Favourites first.
+            val ordered = remember(categories) { categories.sortedBy { if (it.key == LiveKey.Favorites) 0 else 1 } }
             CategoryChips(
-                categories = categories,
-                selected = selected,
-                onSelect = vm::select,
+                items = ordered,
+                selected = ordered.indexOfFirst { it.key == selected },
+                keyOf = { it.key.toString() },
+                label = { it.label() },
+                onSelect = { vm.select(it.key) },
                 onHold = { categoryMenuFor = it },
                 modifier = Modifier.weight(1f),
             )
@@ -459,55 +462,6 @@ internal fun LiveCategory.label(): String = when (builtIn) {
     LiveCategory.BuiltIn.CATCHUP -> stringResource(R.string.content_catchup)
     // A provider folder by its name alone: "DE| PRIME ᴿᴬᵂ" is "PRIME" (its tags are drawn as tags).
     null -> ProviderTags.parse(title.orEmpty()).name
-}
-
-/**
- * The categories as one scrolling line of chips, favourites first: the quick way between a few of them. The
- * title's crumb still opens them all. Holding a chip opens that category's menu.
- */
-@Composable
-private fun CategoryChips(
-    categories: List<LiveCategory>,
-    selected: LiveKey,
-    onSelect: (LiveKey) -> Unit,
-    onHold: (LiveCategory) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = LocalStagePalette.current
-    val accent = stageAccent
-    val ordered = remember(categories) { categories.sortedBy { if (it.key == LiveKey.Favorites) 0 else 1 } }
-    val row = rememberLazyListState()
-    LaunchedEffect(ordered, selected) {
-        val at = ordered.indexOfFirst { it.key == selected }
-        if (at >= 0 && row.layoutInfo.visibleItemsInfo.none { it.index == at }) row.scrollToItem(at)
-    }
-    androidx.compose.foundation.lazy.LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        state = row,
-        contentPadding = PaddingValues(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(count = ordered.size, key = { ordered[it].key.toString() }) { index ->
-            val category = ordered[index]
-            val on = category.key == selected
-            val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            Box(
-                Modifier
-                    .heightIn(min = 44.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(if (on) accent.accent else palette.cardSolid)
-                    .stageClickable(interaction, { onSelect(category.key) }, { onHold(category) }, androidx.compose.ui.semantics.Role.Tab)
-                    .semantics { this.selected = on }
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    category.label(), style = stageText(14f, 700),
-                    color = if (on) accent.onAccent else palette.item, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
 }
 
 /** The preview pane before a channel is picked — the television's own sentence for the same panel. */

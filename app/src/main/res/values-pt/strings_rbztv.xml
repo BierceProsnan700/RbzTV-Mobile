@@ -40,4 +40,10 @@
     <string name="rbz_choose_leagues">Escolher esportes e campeonatos</string>
     <string name="rbz_next_matches">Próximos jogos</string>
     <string name="rbz_no_matches_today">Sem partidas hoje</string>
+    <string name="rbz_language">Idioma</string>
+    <string name="rbz_language_line">Filme com as duas opções aparece uma vez; a escolha fica na página dele</string>
+    <string name="rbz_language_all">Todos</string>
+    <string name="rbz_dubbed">Dublado</string>
+    <string name="rbz_subtitled">Legendado</string>
+    <string name="rbz_version">Versão</string>
 </resources>

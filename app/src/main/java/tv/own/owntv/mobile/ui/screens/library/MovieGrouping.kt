@@ -1,15 +1,79 @@
 package tv.own.owntv.mobile.ui.screens.library
 
+import android.content.Context
 import java.text.Normalizer
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import tv.own.owntv.core.live.LiveKey
 
+/** Which copies of a film the lists show. A film with no mark counts as dubbed: only subtitled ones say so. */
+enum class MovieLanguage {
+    ALL, DUBBED, SUBTITLED;
+
+    internal fun passes(name: String): Boolean = this == ALL || MovieName.isSubtitled(name) == (this == SUBTITLED)
+
+    /** The choice, kept on this phone. */
+    companion object {
+        private const val PREFS = "rbztv"
+        private const val KEY = "movie_language"
+        private val state = MutableStateFlow(ALL)
+        val chosen: StateFlow<MovieLanguage> = state
+
+        fun start(context: Context) {
+            val kept = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+            state.value = entries.firstOrNull { it.name == kept } ?: ALL
+        }
+
+        fun choose(context: Context, language: MovieLanguage) {
+            state.value = language
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, language.name).apply()
+        }
+    }
+}
+
+/** What a playlist's film name says besides the title: "[DUB]", "4K", "(2010)", a catalogue number. */
+internal object MovieName {
+
+    /** The name as a title: "A Viagem (2010) (2010) [LEG]" is "A Viagem". */
+    fun clean(raw: String): String {
+        val bare = raw.replace(MARKS, " ").replace(YEAR, " ").replace(SPACES, " ").trim().replace(TAIL, "").trimEnd('-', '–', '|').trim()
+        return bare.ifEmpty { raw.trim() }
+    }
+
+    fun year(raw: String): Int? = YEAR.findAll(raw).lastOrNull()?.groupValues?.get(1)?.toInt()
+
+    fun isSubtitled(raw: String): Boolean = SUBTITLED.containsMatchIn(raw)
+
+    fun isDubbed(raw: String): Boolean = DUBBED.containsMatchIn(raw)
+
+    /** What two copies of one film have in common: their words, without marks, accents or case. */
+    fun key(raw: String): String {
+        val plain = Normalizer.normalize(Normalizer.normalize(raw, Normalizer.Form.NFKC).lowercase(), Normalizer.Form.NFD).replace(ACCENTS, "")
+        val words = plain.replace(MARKS, " ").replace(YEAR, " ").split(NOT_WORD).filter { it.isNotEmpty() }.toMutableList()
+        while (words.size > 1 && words.last() in QUALITY) words.removeAt(words.lastIndex)
+        return words.joinToString(" ")
+    }
+
+    private val ACCENTS = Regex("""\p{Mn}+""")
+    private val SPACES = Regex("""\s+""")
+    private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
+    private val YEAR = Regex("""\(((?:19|20)\d{2})\)""")
+    private val SUBTITLED = Regex("""[\[(](?:l|leg|legendado|subbed)[\])]""", RegexOption.IGNORE_CASE)
+    private val DUBBED = Regex("""[\[(](?:dub|dublado|dual)[\])]""", RegexOption.IGNORE_CASE)
+    private val MARKS = Regex(
+        """[\[(](?:l|leg|legendado|subbed|dub|dublado|dual|lan[cç]amento|hybrid|cinema|hdr(?:10)?|dv|4k|uhd|fhd|hd|\d{3,4}p)[\])]|\[\d+]""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val TAIL = Regex("""(?<=\S)\s+(?:4k|uhd|fhd|2160p|1080p|720p)$""", RegexOption.IGNORE_CASE)
+    private val QUALITY = setOf("4k", "uhd", "fhd", "hd", "hdr", "1080p", "720p", "2160p")
+}
+
 /**
- * Shows a film once per list when a playlist carries it several times. The film page's versions button finds
- * the others. A subtitled copy keeps its own place beside the dubbed one: they are different choices.
+ * Shows a film once per list, however many copies the playlists carry: dubbed, subtitled, 4K. The film's page
+ * offers them all ([copiesOf]).
  *
- * Copies share the title without its marks ("[DUB]", "4K", "(2010)"), and their years must not disagree, so a
- * remake stays apart. As in the channel list, the first in order stands for the group, and an answer once
- * given is kept.
+ * Copies share the title without its marks, and their years must not disagree, so a remake stays apart. As in
+ * the channel list, the first in order stands for the group, and an answer once given is kept.
  */
 internal class MovieGrouping {
     private class Group(var year: Int?)
@@ -19,38 +83,34 @@ internal class MovieGrouping {
 
     @Synchronized
     fun shows(id: Long, name: String, year: Int?): Boolean = answers.getOrPut(id) {
-        val title = Title.of(name)
-        if (title.key.isEmpty()) return@getOrPut true
-        val own = title.year ?: year?.takeIf { it > 0 }
-        val list = groups.getOrPut(title.key + if (title.subtitled) "|s" else "|d") { mutableListOf() }
+        val key = MovieName.key(name)
+        if (key.isEmpty()) return@getOrPut true
+        val own = yearOf(name, year)
+        val list = groups.getOrPut(key) { mutableListOf() }
         val group = list.firstOrNull { it.year == own } ?: list.firstOrNull { it.year == null || own == null }
         if (group == null) list += Group(own) else if (group.year == null) group.year = own
         group == null
     }
 
-    internal class Title(val key: String, val year: Int?, val subtitled: Boolean) {
-        companion object {
-            fun of(raw: String): Title {
-                val plain = Normalizer.normalize(Normalizer.normalize(raw, Normalizer.Form.NFKC).lowercase(), Normalizer.Form.NFD)
-                    .replace(ACCENTS, "")
-                val year = YEAR.findAll(plain).lastOrNull()?.groupValues?.get(1)?.toInt()
-                val bare = plain.replace(YEAR, " ").replace(MARKS, " ")
-                val words = bare.split(NOT_WORD).filter { it.isNotEmpty() }.toMutableList()
-                while (words.size > 1 && words.last() in QUALITY) words.removeAt(words.lastIndex)
-                return Title(words.joinToString(" "), year, SUBTITLED.containsMatchIn(plain))
+    companion object {
+        /** Everywhere but the user's own lists, which hold the very copies they picked or played. */
+        fun appliesTo(key: LiveKey): Boolean = key is LiveKey.All || key is LiveKey.Folder
+
+        /** The copies of [name] among [found], itself included. */
+        fun <T> copiesOf(name: String, year: Int?, found: List<T>, nameOf: (T) -> String, listedYear: (T) -> Int?): List<T> {
+            val key = MovieName.key(name)
+            val own = yearOf(name, year)
+            return found.filter { c ->
+                MovieName.key(nameOf(c)) == key && yearOf(nameOf(c), listedYear(c)).let { it == null || own == null || it == own }
             }
         }
-    }
 
-    companion object {
-        fun appliesTo(key: LiveKey, query: String): Boolean =
-            query.isBlank() && (key is LiveKey.All || key is LiveKey.Folder)
-
-        private val ACCENTS = Regex("""\p{Mn}+""")
-        private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
-        private val YEAR = Regex("""\(((?:19|20)\d{2})\)""")
-        private val SUBTITLED = Regex("""[\[(](?:l|leg|legendado|subbed)[\])]""")
-        private val MARKS = Regex("""[\[(](?:l|leg|legendado|subbed|dub|dublado|dual|lancamento|hybrid|cinema|hdr10?|dv|4k|uhd|fhd|hd|\d{3,4}p)[\])]""")
-        private val QUALITY = setOf("4k", "uhd", "fhd", "hd", "hdr", "1080p", "720p", "2160p")
+        private fun yearOf(name: String, year: Int?): Int? = MovieName.year(name) ?: year?.takeIf { it > 0 }
     }
 }
+
+/** A provider's category by what tells it apart on this screen: "Filmes | Ação" is "Ação". */
+internal fun shortCategoryName(name: String): String =
+    name.replace(SECTION_PREFIX, "").trim().ifEmpty { name }
+
+private val SECTION_PREFIX = Regex("""^\s*(?:filmes?|movies?|vod|s[eé]ries?|tv shows?)\s*[|:»•/\-–—]+\s*""", RegexOption.IGNORE_CASE)

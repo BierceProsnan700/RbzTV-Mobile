@@ -217,6 +217,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         // the back, Wi-Fi back) and the hourly check while on Wi-Fi with the battery not low.
         runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = true) }
         tv.own.owntv.mobile.ui.components.ChannelLogos.start(this)
+        tv.own.owntv.mobile.ui.screens.library.MovieLanguage.start(this)
         // "Use this guide's logos": never started on the phone before, so the toggle did nothing here.
         // Reads no EPG data at all while no guide source has it on.
         tv.own.owntv.core.epg.EpgLogoStore.start(

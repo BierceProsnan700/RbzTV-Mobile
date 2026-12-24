@@ -1,5 +1,9 @@
 package tv.own.owntv.mobile.ui.screens.library
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyRow
+import tv.own.owntv.mobile.ui.stage.StageButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -38,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -61,9 +66,9 @@ import tv.own.owntv.core.live.hasFixedOrder
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.theme.AnimationLevel
-import tv.own.owntv.core.ui.stage.PlaylistMark
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.screens.home.groupedCountText
+import tv.own.owntv.mobile.ui.components.CategoryChips
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.TwoPane
@@ -82,7 +87,6 @@ import tv.own.owntv.mobile.ui.stage.StageChoiceRow
 import tv.own.owntv.mobile.ui.stage.StageGroupLabel
 import tv.own.owntv.mobile.ui.stage.StageIcon
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
-import tv.own.owntv.mobile.ui.stage.StagePlaylistMark
 import tv.own.owntv.mobile.ui.stage.StagePoster
 import tv.own.owntv.mobile.ui.stage.StageProgress
 import tv.own.owntv.mobile.ui.stage.StageRow
@@ -160,6 +164,9 @@ fun LibraryScreen(
 
     var menuFor by remember { mutableStateOf<VodItem?>(null) }
     var sortOpen by remember { mutableStateOf(false) }
+    var languageOpen by remember { mutableStateOf(false) }
+    val language by MovieLanguage.chosen.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var categoriesOpen by remember { mutableStateOf(false) }
     var categoryMenuFor by remember { mutableStateOf<VodCategory?>(null) }
     var restoreFor by remember { mutableStateOf<VodCategory?>(null) }
@@ -181,6 +188,25 @@ fun LibraryScreen(
         if (twoPane && item.id != openItem) tappedItem = item.id else onOpenItem(tab, item.id)
     }
 
+    // All opens on shelves, one per category; the whole list as a grid is the sheet's "All movies" or the last button.
+    val folders = remember(categories) { categories.filter { it.builtIn == null && !it.sealed } }
+    var wholeList by rememberSaveable(tab) { mutableStateOf(false) }
+    val onShelves = !twoPane && selected == LiveKey.All && !wholeList && query.isBlank() && (folders.isNotEmpty() || categories.isEmpty())
+    val shelfState = rememberLazyListState()
+    shelfState.ObeyScrollToTop(route, scrollToTop)
+    androidx.activity.compose.BackHandler(enabled = !twoPane && (selected != LiveKey.All || wholeList) && folders.isNotEmpty()) {
+        wholeList = false
+        vm.setQuery("")
+        vm.select(LiveKey.All)
+    }
+    // Two playlists may each have an "Ação": then the playlist is named too.
+    val folderNames = folders.associateWith { it.label(tab) }
+    val separator = stringResource(R.string.content_epg_bits_separator)
+    val folderLabels = remember(folderNames, marks) {
+        val twice = folderNames.values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        folderNames.entries.associate { (c, name) -> c.key to (marks[c.sourceId]?.takeIf { name in twice }?.let { name + separator + it.text } ?: name) }
+    }
+
     // A new selection's scroll position has nothing to do with the old one's, and neither does the
     // title that was open in the pane — it is not in this category any more.
     // Only on a real change: coming back from a title page re-enters this screen with the same selection,
@@ -200,9 +226,11 @@ fun LibraryScreen(
     // The header's crumb: "‹ Disney+ Kids Movies · 136 titles", a tap opens the categories.
     val categoryLabel = categories.firstOrNull { it.key == selected }?.label(tab).orEmpty()
     // A category the PIN has not opened names no count: how much it holds is the lock's business.
-    val countText = if (categories.firstOrNull { it.key == selected }?.sealed == true) null
+    // Nor does a list that shows each film once: the playlist's count is of copies.
+    val countText = if (categories.firstOrNull { it.key == selected }?.sealed == true || (movies && MovieGrouping.appliesTo(selected))) null
     else groupedCountText(if (movies) R.plurals.content_vod_title_count else R.plurals.content_vod_series_count, count)
-    ProvidePageCrumb { owner -> PageCrumb(categoryLabel, countText, owner = owner) { categoriesOpen = true } }
+    // On a phone the chips say it.
+    if (twoPane) ProvidePageCrumb { owner -> PageCrumb(categoryLabel, countText, owner = owner) { categoriesOpen = true } }
 
     // A show's list row says how many seasons it has — read for the rows on screen only.
     if (!movies && viewMode == SettingsRepository.VodViewMode.LIST) {
@@ -230,13 +258,30 @@ fun LibraryScreen(
                 selected = switchTabs.indexOf(tab).coerceAtLeast(0),
                 onSelect = { vm.select(switchTabs[it]) },
                 fill = true,
-                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = TOOLS_TOP),
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = CHIPS_TOP),
             )
         }
+        // The categories, always in sight: favourites and history, then the playlist's own; the first button lists them all.
+        val chips = remember(categories) {
+            val order = listOf(LiveKey.All, LiveKey.Favorites, LiveKey.History)
+            order.mapNotNull { key -> categories.firstOrNull { it.key == key } } + categories.filter { it.builtIn == null }
+        }
+        CategoryChips(
+            items = chips,
+            selected = chips.indexOfFirst { it.key == selected },
+            keyOf = { it.key.toString() },
+            label = { if (it.builtIn == VodCategory.BuiltIn.ALL) stringResource(R.string.content_epg_all) else folderLabels[it.key] ?: it.label(tab) },
+            onSelect = { wholeList = false; vm.setQuery(""); vm.select(it.key) },
+            onHold = { if (it.builtIn == null) categoryMenuFor = it },
+            modifier = Modifier.padding(top = CHIPS_TOP),
+            allLabel = stringResource(R.string.content_category_browser_title),
+            onAll = { categoriesOpen = true },
+        )
         // `.tools`: the search field takes the room, then the order and Grid | List at the right. No categories
         // tool: the crumb under the title opens the same sheet.
-        Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = TOOLS_TOP, bottom = 16.dp),
+        // The shelves need none of it, but say so when a language leaves titles out.
+        if (!onShelves) Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = CHIPS_TOP, bottom = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -254,11 +299,22 @@ fun LibraryScreen(
             StageTool(
                 onClick = { sortOpen = true },
                 icon = MobileIcons.Sort,
-                value = stringResource(if (fixedOrder) R.string.content_newest_first else sort.labelRes()),
+                // Movies share the row with the language, so their order is the icon alone.
+                value = if (movies) null else stringResource(if (fixedOrder) R.string.content_newest_first else sort.labelRes()),
+                contentDescription = stringResource(if (fixedOrder) R.string.content_newest_first else sort.labelRes()),
                 on = sortOpen,
                 modifier = Modifier.widthIn(max = 150.dp),
                 enabled = !fixedOrder,
             )
+            if (movies && MovieGrouping.appliesTo(selected)) {
+                StageTool(
+                    onClick = { languageOpen = true },
+                    value = stringResource(language.labelRes()),
+                    trailingIcon = MobileIcons.KeyboardArrowDown,
+                    on = language != MovieLanguage.ALL,
+                    modifier = Modifier.widthIn(max = 130.dp),
+                )
+            }
             val views = SettingsRepository.VodViewMode.entries
             StageSegmented(
                 options = views.map { stringResource(it.labelRes()) },
@@ -268,9 +324,34 @@ fun LibraryScreen(
                 iconOnly = true,
             )
         }
+        else if (movies && language != MovieLanguage.ALL) Row(Modifier.padding(start = 14.dp, end = 14.dp, top = CHIPS_TOP)) {
+            StageTool(
+                onClick = { languageOpen = true },
+                label = stringResource(R.string.rbz_language),
+                value = stringResource(language.labelRes()),
+                trailingIcon = MobileIcons.KeyboardArrowDown,
+                on = true,
+            )
+        }
         // Empty only once the first page has actually come back — otherwise every category change
         // flashes "No movies here" for as long as the query takes on a 170k-title catalogue.
-        if (categories.firstOrNull { it.key == selected }?.sealed == true) {
+        if (onShelves) {
+            Shelves(
+                tab = tab,
+                categories = folders,
+                labels = folderLabels,
+                language = language,
+                state = shelfState,
+                vm = vm,
+                progressOf = ::progressOf,
+                watched = watched,
+                lastOpened = lastOpened,
+                onOpen = open,
+                onHold = { menuFor = it },
+                onSeeAll = { vm.select(it.key) },
+                onWholeList = { wholeList = true },
+            )
+        } else if (categories.firstOrNull { it.key == selected }?.sealed == true) {
             tv.own.owntv.mobile.ui.categorylock.LockedCategoryState(onEnterPin = { lock.enterPin(selected) })
         } else if (items.itemCount == 0 && items.loadState.refresh !is LoadState.Loading) {
             EmptyLibrary(tab, query)
@@ -287,7 +368,6 @@ fun LibraryScreen(
                             seasons = seasonCounts[item.id]?.takeIf { !movies && it > 0 },
                             progress = progressOf(item.id),
                             watched = item.id in watched,
-                            mark = marks[item.sourceId],
                             selected = item.id == lastOpened,
                             onClick = { open(item) },
                             onLongClick = { menuFor = item },
@@ -311,8 +391,9 @@ fun LibraryScreen(
                         StagePoster(
                             imageUrl = item.posterUrl,
                             title = item.name,
+                            // Tells a remake from the film it remakes.
+                            subtitle = item.year?.takeIf { movies && it > 0 }?.let(::formatYear),
                             rating = item.rating?.takeIf { it > 0 }?.let(::formatRating),
-                            mark = marks[item.sourceId],
                             watched = item.id in watched,
                             progress = progressOf(item.id),
                             selected = item.id == (if (twoPane) openItem else lastOpened),
@@ -325,6 +406,20 @@ fun LibraryScreen(
         }
     }
 
+    if (languageOpen) {
+        val title = stringResource(R.string.rbz_language)
+        MobileBottomSheet(onDismissRequest = { languageOpen = false }, title = title) {
+            StageSheetHeader(title = title, subtitle = stringResource(R.string.rbz_language_line))
+            MovieLanguage.entries.forEach { l ->
+                StageMenuItem(
+                    label = stringResource(l.labelRes()),
+                    onClick = { MovieLanguage.choose(context, l); languageOpen = false },
+                    filled = l == language,
+                    checked = l == language,
+                )
+            }
+        }
+    }
     if (sortOpen) {
         VodSortSheet(
             tab = tab,
@@ -366,7 +461,7 @@ fun LibraryScreen(
             counts = counts,
             showCounts = showCounts,
             marks = marks,
-            onSelect = vm::select,
+            onSelect = { wholeList = it == LiveKey.All; vm.select(it) },
             onHold = { categoryMenuFor = it },
             onDismiss = { categoriesOpen = false },
         )
@@ -413,10 +508,90 @@ fun LibraryScreen(
     }
 }
 
+/** All as shelves: a category's name, "Ver todos", and its first posters; then a button to the whole list. */
+@Composable
+private fun Shelves(
+    tab: LibraryTab,
+    categories: List<VodCategory>,
+    labels: Map<LiveKey, String>,
+    language: MovieLanguage,
+    state: androidx.compose.foundation.lazy.LazyListState,
+    vm: LibraryViewModel,
+    progressOf: (Long) -> Float?,
+    watched: Set<Long>,
+    lastOpened: Long?,
+    onOpen: (VodItem) -> Unit,
+    onHold: (VodItem) -> Unit,
+    onSeeAll: (VodCategory) -> Unit,
+    onWholeList: () -> Unit,
+) {
+    val palette = LocalStagePalette.current
+    LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 100.dp)) {
+        items(count = categories.size, key = { "$tab|${categories[it].key}" }) { index ->
+            val category = categories[index]
+            val titles by produceState(vm.keptShelf(tab, category.key, language), tab, category.key, language, categories) {
+                value = vm.keptShelf(tab, category.key, language)
+                value = vm.shelf(tab, category.key, language)
+            }
+            val shown = titles
+            // Nothing in this language: no empty shelf.
+            if (shown == null || shown.isNotEmpty()) Column(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(labels[category.key].orEmpty(), style = stageText(17f, 800), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Row(
+                        Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button) { onSeeAll(category) }.heightIn(min = 44.dp).padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(stringResource(R.string.rbz_see_all), style = stageText(12.5f, 700), color = stageAccent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        StageIcon(MobileIcons.KeyboardArrowRight, 14.dp, stageAccent.accent)
+                    }
+                }
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = SHELF_HEIGHT),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(count = shown?.size ?: 0, key = { shown!![it].id }) { i ->
+                        val item = shown!![i]
+                        StagePoster(
+                            imageUrl = item.posterUrl,
+                            title = item.name,
+                            subtitle = item.year?.takeIf { it > 0 }?.let(::formatYear),
+                            rating = item.rating?.takeIf { it > 0 }?.let(::formatRating),
+                            watched = item.id in watched,
+                            progress = progressOf(item.id),
+                            selected = item.id == lastOpened,
+                            onClick = { onOpen(item) },
+                            onLongClick = { onHold(item) },
+                            modifier = Modifier.width(SHELF_POSTER),
+                        )
+                    }
+                }
+            }
+        }
+        if (categories.isNotEmpty()) item(key = "whole-list") {
+            StageButton(
+                onClick = onWholeList,
+                text = stringResource(if (tab == LibraryTab.MOVIES) R.string.content_category_all_movies else R.string.content_category_all_series),
+                icon = MobileIcons.GridView,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 18.dp),
+            )
+        }
+    }
+}
+
+/** A shelf's poster, and the height a row of them takes (picture, title, year), held while it is read. */
+private val SHELF_POSTER = 104.dp
+private val SHELF_HEIGHT = 194.dp
+
 /**
  * `.chrow` of the list view: 92 dp — the poster 52 × 78 (radius 9), the title (14.5 / 700, two lines
  * allowed), "2026 · ★ 8.4 · 1 h 30 min" (12 muted, the rating in gold) or a show's seasons, the progress
- * under it (140 wide); at the end ✓ when watched, else the playlist mark. [selected] = the title last opened.
+ * under it (140 wide); at the end ✓ when watched. [selected] = the title last opened.
  */
 @Composable
 private fun VodListRow(
@@ -424,7 +599,6 @@ private fun VodListRow(
     seasons: Int?,
     progress: Float?,
     watched: Boolean,
-    mark: PlaylistMark?,
     selected: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -458,10 +632,7 @@ private fun VodListRow(
             }
             progress?.let { StageProgress(it, Modifier.padding(top = 6.dp).width(140.dp), thin = true) }
         }
-        when {
-            watched -> StageIcon(MobileIcons.Check, 14.dp, stageAccent.accent)
-            mark != null -> StagePlaylistMark(mark)
-        }
+        if (watched) StageIcon(MobileIcons.Check, 14.dp, stageAccent.accent)
     }
 }
 
@@ -544,7 +715,13 @@ internal fun VodCategory.label(tab: LibraryTab): String = when (builtIn) {
     )
     VodCategory.BuiltIn.FAVORITES -> stringResource(R.string.content_category_favorites)
     VodCategory.BuiltIn.HISTORY -> stringResource(R.string.content_category_history)
-    null -> remember(title) { ProviderTags.parse(title.orEmpty()).name }
+    null -> remember(title) { shortCategoryName(ProviderTags.parse(title.orEmpty()).name) }
+}
+
+private fun MovieLanguage.labelRes() = when (this) {
+    MovieLanguage.ALL -> R.string.rbz_language_all
+    MovieLanguage.DUBBED -> R.string.rbz_dubbed
+    MovieLanguage.SUBTITLED -> R.string.rbz_subtitled
 }
 
 private fun SettingsRepository.SortMode.labelRes() = when (this) {
@@ -616,7 +793,7 @@ private fun Modifier.pinchToResize(columns: Int, onChange: (Int) -> Unit): Modif
 private fun LazyPagingItems<VodItem>.peekFirstId(): Long? = itemSnapshotList.firstOrNull()?.id
 
 /** The room between the crumb and the tools (`.tools` at 128 under a 102 dp header), as on Live TV. */
-private val TOOLS_TOP = 26.dp
+private val CHIPS_TOP = 14.dp
 
 /** The rating's gold, `#ffcc4d` (the same on the poster chip). */
 private val RatingGold = Color(0xFFFFCC4D)

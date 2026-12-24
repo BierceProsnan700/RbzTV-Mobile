@@ -371,7 +371,10 @@ class LibraryViewModel(
     /** The films of the current selection. Collected only while the Movies tab is on screen. */
     val movies: Flow<PagingData<VodItem>> =
         args(_selectedMovies, settings.sortMovies)
-            .flatMapLatest { (key, c, cust, hidden, query, sort) ->
+            // A new language makes a new pager: Paging forbids filtering a page set twice.
+            .combine(MovieLanguage.chosen) { args, language -> args to language }
+            .flatMapLatest { (args, language) ->
+                val (key, c, cust, hidden, query, sort) = args
                 if (c.profileId < 0) {
                     flowOf(PagingData.empty())
                 } else {
@@ -389,10 +392,10 @@ class LibraryViewModel(
                         )
                     }.flow.map { paging ->
                         val listed = paging.customized(key, cust, hidden, { CustomizeKeys.movie(it) }, { it.categoryId })
-                        // A search still finds every copy: that is what the film page's versions button opens.
-                        val once = if (!MovieGrouping.appliesTo(key, query)) listed
-                        else MovieGrouping().let { grouping -> listed.filter { grouping.shows(it.id, it.name, it.year) } }
-                        once.map { m -> m.asItem(cust) }
+                        if (!MovieGrouping.appliesTo(key)) return@map listed.map { m -> m.asItem(cust) }
+                        // Once each, by its title alone: the film's page offers its copies.
+                        val grouping = MovieGrouping()
+                        listed.filter { language.passes(it.name) && grouping.shows(it.id, it.name, it.year) }.map { m -> m.asTitle(cust) }
                     }
                 }
             }
@@ -459,6 +462,64 @@ class LibraryViewModel(
         categoryId = categoryId,
         durationSecs = durationSecs,
     )
+
+    /** [asItem] for a list that shows a film once: no language or quality mark, since it stands for every copy. */
+    private fun MovieEntity.asTitle(cust: SectionCustomizations) = asItem(cust).let { item ->
+        if (CustomizeKeys.movie(this) in cust.itemNames) item
+        else item.copy(name = MovieName.clean(name), year = year?.takeIf { it > 0 } ?: MovieName.year(name))
+    }
+
+    /** Every copy of [film] this profile may see, dubbed first; itself alone when there is no other. */
+    suspend fun copiesOf(film: MovieEntity): List<MovieEntity> {
+        val c = ctx.first { it.profileId >= 0 }
+        val words = tv.own.owntv.core.content.SearchReader.ftsQuery(MovieName.clean(film.name)) ?: return listOf(film)
+        val cust = customize.observeVisible(c.profileId, MediaType.MOVIE).first()
+        val hidden = hiddenCategoryIds.value
+        val found = movieDao.searchListFts(words, c.sourceIdsFor(MediaType.MOVIE).ifEmpty { listOf(-1L) }, COPIES_LOOKED_AT)
+            .filter { it.id == film.id || (CustomizeKeys.movie(it) !in cust.hiddenItems && !cust.sealsItemIn(it.categoryId) && it.categoryId !in hidden) }
+        return MovieGrouping.copiesOf(film.name, film.year, found, { it.name }, { it.year })
+            .let { list -> if (list.any { it.id == film.id }) list else list + film }
+            .sortedWith(compareBy({ MovieName.isSubtitled(it.name) }, { -it.qualityRank }))
+    }
+
+    private val shelves = HashMap<String, List<VodItem>>()
+
+    private fun shelfKey(tab: LibraryTab, key: LiveKey, language: MovieLanguage) = "$tab|$key|$language"
+
+    /** A shelf as last read, so coming back to the page finds it in place; null before the first time. */
+    fun keptShelf(tab: LibraryTab, key: LiveKey, language: MovieLanguage): List<VodItem>? = shelves[shelfKey(tab, key, language)]
+
+    /** The first titles of a category, for its shelf in All: a film once, in the chosen [language]. */
+    suspend fun shelf(tab: LibraryTab, key: LiveKey, language: MovieLanguage): List<VodItem> {
+        val c = ctx.first { it.profileId >= 0 }
+        val movies = tab == LibraryTab.MOVIES
+        val type = if (movies) MediaType.MOVIE else MediaType.SERIES
+        val cust = customize.observeVisible(c.profileId, type).first()
+        if (cust.seals(key)) return emptyList()
+        val ids = c.sourceIdsFor(type).ifEmpty { listOf(-1L) }
+        val context = categoryContextKey(key).orEmpty()
+        // Copies and the other language fall away, so more is read than shown.
+        val limit = if (movies && language == MovieLanguage.SUBTITLED) SHELF_SIZE * 25 else SHELF_SIZE * 4
+        fun stays(itemKey: String, categoryId: Long?) = itemKey !in cust.hiddenItems && !cust.sealsItemIn(categoryId) &&
+            (key !is LiveKey.Folder || cust.movedFromOrigin[itemKey] != context)
+        val items = if (movies) {
+            val grouping = MovieGrouping()
+            when (key) {
+                is LiveKey.Folder -> movieDao.snapshotByCategoryManual(key.id, c.profileId, context, false, limit)
+                is LiveKey.Custom -> customCategoryDao.snapshotMovies(c.profileId, key.id, ids, false, limit)
+                else -> emptyList<MovieEntity>()
+            }.filter { stays(CustomizeKeys.movie(it), it.categoryId) && language.passes(it.name) && grouping.shows(it.id, it.name, it.year) }
+                .take(SHELF_SIZE).map { it.asTitle(cust) }
+        } else {
+            when (key) {
+                is LiveKey.Folder -> seriesDao.snapshotByCategoryManual(key.id, c.profileId, context, false, limit)
+                is LiveKey.Custom -> customCategoryDao.snapshotSeries(c.profileId, key.id, ids, false, limit)
+                else -> emptyList<SeriesEntity>()
+            }.filter { stays(CustomizeKeys.series(it), it.categoryId) }.take(SHELF_SIZE).map { it.asItem(cust) }
+        }
+        shelves[shelfKey(tab, key, language)] = items
+        return items
+    }
 
     private fun SeriesEntity.asItem(cust: SectionCustomizations) = VodItem(
         id = id,
@@ -959,6 +1020,12 @@ class LibraryViewModel(
 
         /** Typing re-queries a catalogue of up to 170k titles; one query per pause, not per letter. */
         const val SEARCH_DEBOUNCE_MS = 250L
+
+        /** Titles on a category's shelf. */
+        const val SHELF_SIZE = 15
+
+        /** Names starting with the film's words that are read to find its copies. */
+        const val COPIES_LOOKED_AT = 400
 
         /** The Move sheet holds its list in memory, so a huge folder is cut off — the live list's limit. */
         const val MOVE_LIST_LIMIT = 5_000

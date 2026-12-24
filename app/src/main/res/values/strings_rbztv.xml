@@ -40,4 +40,10 @@
     <string name="rbz_choose_leagues">Choose sports and leagues</string>
     <string name="rbz_next_matches">Next matches</string>
     <string name="rbz_no_matches_today">No matches today</string>
+    <string name="rbz_language">Language</string>
+    <string name="rbz_language_line">Films with both show once; pick the copy on the film\'s page</string>
+    <string name="rbz_language_all">All</string>
+    <string name="rbz_dubbed">Dubbed</string>
+    <string name="rbz_subtitled">Subtitled</string>
+    <string name="rbz_version">Version</string>
 </resources>

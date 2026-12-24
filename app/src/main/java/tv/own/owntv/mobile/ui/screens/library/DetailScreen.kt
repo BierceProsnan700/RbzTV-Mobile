@@ -2,6 +2,10 @@ package tv.own.owntv.mobile.ui.screens.library
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.koin.androidx.compose.koinViewModel
 
@@ -21,9 +25,11 @@ fun DetailScreen(
     onOpenSearch: (String) -> Unit = {},
     vm: DetailViewModel = koinViewModel(),
 ) {
-    LaunchedEffect(tab, itemId) { vm.open(tab, itemId) }
+    // Another copy of the film (dubbed, subtitled, 4K) takes this page's place rather than stacking on it.
+    var shown by rememberSaveable(itemId) { mutableStateOf(itemId) }
+    LaunchedEffect(tab, shown) { vm.open(tab, shown) }
     when (tab) {
-        LibraryTab.MOVIES -> MoviePage(vm = vm, onPlay = onPlay, onOpenItem = onOpenItem, onOpenSearch = onOpenSearch, modifier = modifier)
+        LibraryTab.MOVIES -> MoviePage(vm = vm, onPlay = onPlay, onOpenItem = onOpenItem, onOpenSearch = onOpenSearch, onCopy = { shown = it }, modifier = modifier)
         LibraryTab.SERIES -> SeriesPage(vm = vm, onPlay = onPlay, modifier = modifier)
     }
 }

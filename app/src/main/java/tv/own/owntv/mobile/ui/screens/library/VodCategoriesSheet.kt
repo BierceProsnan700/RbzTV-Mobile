@@ -49,7 +49,7 @@ internal fun VodCategoriesSheet(
     val fixed = listOf(LiveKey.Favorites, LiveKey.History, LiveKey.All)
         .mapNotNull { key -> categories.firstOrNull { it.key == key } }
     val groups = categories.filter { it.builtIn == null }
-    val parsed = remember(groups) { groups.associateWith { ProviderTags.parse(it.title.orEmpty()) } }
+    val parsed = remember(groups) { groups.associateWith { ProviderTags.parse(it.title.orEmpty()).let { n -> n.copy(name = shortCategoryName(n.name)) } } }
     val labels = fixed.associateWith { it.label(tab) }
     val q = query.trim()
     val shownFixed = fixed.filter { q.isEmpty() || labels.getValue(it).contains(q, ignoreCase = true) }

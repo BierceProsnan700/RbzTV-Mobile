@@ -2,6 +2,14 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.10
+
+- **Biblioteca em prateleiras**: uma fileira de pôsteres por categoria, com "Ver todos"; o menu inferior passa a dizer Biblioteca
+- **Categorias sempre à vista** em Filmes e Séries, com nomes curtos ("Ação" no lugar de "Filmes | Ação") e um botão que abre todas
+- **Cada filme uma só vez** na lista, com o título limpo; dublado, legendado e 4K são escolhidos na página do filme
+- **Filtro de idioma**: Todos, Dublado ou Legendado
+- **Pôsteres sem a etiqueta da lista** por cima da imagem
+
 ## v1.0.9
 
 - **Escudos e placar** de times americanos que o guia chama pelo lugar, como Jacksonville State
