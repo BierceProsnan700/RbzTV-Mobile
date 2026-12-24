@@ -73,12 +73,21 @@ object GuideMatches {
         val right = TeamNames.tokens(ask.pair.right).toSet()
         val sports = sportsOf(ask.sport)
         return matches.filter { m ->
-            m.sport in sports && !m.off() && ask.startMs - m.startMs in -EARLY_MS..LATE_MS && run {
+            m.sport in sports && !m.off() && inTime(ask, m) && run {
                 val home = m.home?.team ?: return@run false
                 val away = m.away?.team ?: return@run false
                 (named(home, left) && named(away, right)) || (named(home, right) && named(away, left))
             }
         }.minWithOrNull(compareBy({ !it.isLive }, { kotlin.math.abs(ask.startMs - it.startMs) }))
+    }
+
+    /**
+     * Around kick-off; a match being played also takes a programme that began well into it, since guides cut
+     * a long game in two ("Wyoming x Tulane - ao vivo", an hour after the start).
+     */
+    private fun inTime(ask: GuideAsk, match: Match): Boolean {
+        val after = ask.startMs - match.startMs
+        return after >= -EARLY_MS && (match.isLive || after <= LATE_MS)
     }
 
     private fun Match.off(): Boolean = state == MatchState.POSTPONED || state == MatchState.CANCELLED

@@ -2,6 +2,11 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.13
+
+- **Esportes usa o mesmo guia da tela Guia**: vale a ordem das suas fontes de EPG, e um canal brasileiro não recebe mais a programação do homônimo americano. Vale também para os canais sugeridos na página da partida
+- **Placar** também quando o guia divide uma partida longa em dois programas
+
 ## v1.0.12
 
 - **Pesquisa em "Todos"** na Biblioteca, para filmes e séries

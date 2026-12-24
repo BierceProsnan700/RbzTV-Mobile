@@ -221,6 +221,11 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\s+
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\s+(?:x|vs?\\.?|versus)\\s+
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	^\\d{1,3}\\s+(?=\\p{L})|(?<=\\p{L})\\s+\\d{1,3}$
+1	empty	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	[^\\p{L}\\p{N}]+
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	\\.(?:us|uk|ca|au|nz|mx|ar|cl|co|pe|uy|pt|es|fr|it|de|nl|tr|in|za)(?:\\d|_\\w+)?$|[\\s(\\[](?:us|usa|uk|latam)[)\\]]?$
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	\\.br\\b|[\\s(\\[_-]br[)\\]]?$|brasil|brazil
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	|
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	#
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	$name ${wordEn(sport)}
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	$name ${wordPt(sport)}
