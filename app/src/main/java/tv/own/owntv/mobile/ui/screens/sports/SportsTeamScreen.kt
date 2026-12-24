@@ -103,7 +103,7 @@ fun SportsTeamScreen(
         // --- The team ------------------------------------------------------------------------------
         item(key = "hero") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 14.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Crest(team, 58)
+                Crest(team, 58, ref.league.sport)
                 Column(Modifier.weight(1f)) {
                     Text(team.name, style = stageText(24f, 800), color = palette.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(sportLabel(ref.league.sport) + sep + leagueLabel(ref.league), style = stageText(13f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
@@ -222,7 +222,7 @@ private fun NextMatch(m: Match) {
                 }
             }
             Column(Modifier.size(width = 110.dp, height = 90.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Crest(c.team, 52)
+                Crest(c.team, 52, m.sport)
                 Text(teamLabel(c.team), style = stageText(14f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }

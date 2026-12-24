@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.sports.FollowedTeam
 import tv.own.owntv.core.sports.MatchNotifications
 import tv.own.owntv.core.sports.SportsConfig
@@ -35,12 +37,17 @@ import tv.own.owntv.core.sports.WatchOption
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.MatchState
 import tv.own.owntv.core.sports.model.Sport
+import tv.own.owntv.core.sports.model.Team
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.sports.GuideFact
+import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
+import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageIcon
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
+import tv.own.owntv.mobile.ui.stage.StageProgress
 import tv.own.owntv.mobile.ui.stage.StageSheetHeader
 import tv.own.owntv.mobile.ui.stage.StageTag
 import tv.own.owntv.mobile.ui.stage.StageTool
@@ -103,6 +110,73 @@ internal fun MatchCard(
     }
 }
 
+/** The size of a card in "Sport on your channels", whether it holds a match or a programme. */
+private val GuideCardWidth = 250.dp
+private val GuideCardHeight = 164.dp
+
+/**
+ * A programme of "Sport on your channels" as a card, opening its channel. A match shows both sides with
+ * their crests, and the score and clock when ESPN has it being played ([fact]); a repeat shows no score.
+ * Any other programme shows its title.
+ */
+@Composable
+internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Boolean, onClick: () -> Unit) {
+    val palette = LocalStagePalette.current
+    val item = row.item
+    val channel = row.channel
+    val sep = stringResource(R.string.content_epg_bits_separator)
+    val match = fact?.match
+    Column(
+        Modifier
+            .width(GuideCardWidth)
+            .height(GuideCardHeight)
+            .clip(RoundedCornerShape(18.dp))
+            .background(palette.ink.copy(alpha = 0.06f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                row.pair?.competition ?: guideSportLabel(row.sport),
+                style = stageText(11.5f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            )
+            when {
+                match?.isLive == true -> LiveMark(stringResource(R.string.player_live) + sep + clockText(match))
+                match?.state == MatchState.POST -> Text(match.statusText, style = stageText(12f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                item.startMs > now -> Text(timeText(item.startMs), style = stageText(12f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else -> Text(stringResource(R.string.sports_until, timeText(item.stopMs)), style = stageText(12f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        val pair = row.pair
+        if (pair == null) {
+            Spacer(Modifier.height(9.dp))
+            Text(item.title, style = stageText(15f, 700, lineHeight = 1.3f), color = palette.text, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        } else {
+            listOf(pair.left to fact?.left, pair.right to fact?.right).forEach { (name, team) ->
+                Spacer(Modifier.height(7.dp))
+                val side = match?.competitors?.firstOrNull { it.team === team }
+                val lost = side?.winner == false
+                Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Crest(team ?: Team(id = "", name = name), 28, fact?.sport)
+                    Text(name, style = stageText(14.5f, 700), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (match != null && side != null && match.state != MatchState.PRE) {
+                        Text(if (spoiler) "–" else scoreText(match.sport, side.score), style = stageText(18f, 800), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(34.dp, 22.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
+                ChannelLogoImage(url = channel.shownLogoUrl, orUrl = channel.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 14.dp, palette.dim) })
+            }
+            Text(ProviderTags.parse(channel.name).name, style = stageText(12f, 600), color = palette.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+        val span = (item.stopMs - item.startMs).coerceAtLeast(1)
+        StageProgress(((now - item.startMs).toFloat() / span).coerceIn(0f, 1f), Modifier.padding(top = 7.dp).fillMaxWidth(), thin = true)
+    }
+}
+
 /** Two sides, each a crest, the name and the score; the losing side muted. Racing and cards: the title. */
 @Composable
 private fun Sides(m: Match, spoiler: Boolean) {
@@ -117,7 +191,7 @@ private fun Sides(m: Match, spoiler: Boolean) {
         Spacer(Modifier.height(7.dp))
         val lost = c.winner == false
         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Crest(c.team, 26)
+            Crest(c.team, 26, m.sport)
             Text(teamLabel(c.team), style = stageText(14f, 700), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (m.state != MatchState.PRE && !m.off) {
                 val s = if (spoiler) "–" else scoreText(m.sport, c.score)
@@ -136,7 +210,7 @@ private fun FeaturedScore(m: Match, spoiler: Boolean) {
     if (home == null || away == null) { Sides(m, spoiler); return }
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Crest(home.team, 38)
+            Crest(home.team, 38, m.sport)
             Text(teamLabel(home.team), style = stageText(12.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val score = when {
@@ -146,7 +220,7 @@ private fun FeaturedScore(m: Match, spoiler: Boolean) {
         }
         Text(score, style = stageText(28f, 800), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 8.dp))
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Crest(away.team, 38)
+            Crest(away.team, 38, m.sport)
             Text(teamLabel(away.team), style = stageText(12.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -185,7 +259,7 @@ internal fun FollowRemindSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Crest(c.team, 26)
+                    Crest(c.team, 26, match.sport)
                     Text(c.team.name, style = stageText(14.5f, 600), color = palette.item, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (ref != null) StageIcon(MobileIcons.KeyboardArrowRight, 16.dp, stageAccent.accent)
                 }

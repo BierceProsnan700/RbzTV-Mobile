@@ -1,0 +1,69 @@
+package tv.own.owntv.mobile.sports
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import tv.own.owntv.core.sports.GuideSport
+import tv.own.owntv.core.sports.model.Competitor
+import tv.own.owntv.core.sports.model.Match
+import tv.own.owntv.core.sports.model.MatchState
+import tv.own.owntv.core.sports.model.Sport
+import tv.own.owntv.core.sports.model.Team
+
+class GuideMatchesTest {
+    private val hour = 60 * 60_000L
+
+    private fun sides(title: String) = GuideMatches.pairOf(title)?.let { "${it.left}/${it.right}/${it.competition}" }
+
+    @Test
+    fun `sides and competition come off the title`() {
+        assertEquals("Palmeiras/Estudiantes/null", sides("Palmeiras x Estudiantes"))
+        assertEquals("UTSA/Air Force/Futebol Americano Universitário", sides("Futebol Americano Universitário: UTSA x Air Force"))
+        assertEquals("Galatasaray/Alanyaspor/Campeonato Turco", sides("Galatasaray x Alanyaspor - Campeonato Turco"))
+        assertEquals("Palmeiras/Santos/Campeonato Paulista", sides("Campeonato Paulista - Palmeiras x Santos (Ao Vivo)"))
+        assertEquals("Texas-San Antonio/Air Force/Armed Forces Bowl", sides("Armed Forces Bowl: Texas-San Antonio vs. Air Force"))
+        assertEquals("Flamengo/Vasco/null", sides("AO VIVO: Flamengo 2 x 1 Vasco"))
+    }
+
+    @Test
+    fun `what is no match has no sides`() {
+        assertNull(sides("SportsCenter"))
+        assertNull(sides("LaLiga - Os gols da rodada"))
+        assertNull(sides("Tudo o que você precisa saber hoje sobre a rodada x o que mais aconteceu"))
+    }
+
+    private fun match(home: String, away: String, start: Long, state: MatchState = MatchState.IN, sport: Sport = Sport.SOCCER) = Match(
+        id = "$home$start", sport = sport, feed = "f", leagueSlug = "all", leagueName = "x", startMs = start, state = state, statusText = "", title = "$home x $away",
+        competitors = listOf(Competitor(Team("1$home", home), true, null, null), Competitor(Team("2$away", away), false, null, null)),
+    )
+
+    private fun ask(title: String, start: Long, sport: GuideSport = GuideSport.FOOTBALL) = GuideAsk(title, start, sport, GuideMatches.pairOf(title)!!)
+
+    @Test
+    fun `a score only for the match being played, never for a repeat`() {
+        val live = match("Palmeiras", "Estudiantes", 10 * hour)
+        assertEquals(live, GuideMatches.matchFor(ask("Palmeiras x Estudiantes", 10 * hour), listOf(live)))
+        assertEquals(live, GuideMatches.matchFor(ask("Estudiantes x Palmeiras", 9 * hour), listOf(live)))
+        assertNull(GuideMatches.matchFor(ask("Palmeiras x Estudiantes", 14 * hour), listOf(live)))
+        assertNull(GuideMatches.matchFor(ask("Palmeiras x Estudiantes - VT", 10 * hour), listOf(live)))
+        assertNull(GuideMatches.matchFor(ask("Palmeiras x Santos", 10 * hour), listOf(live)))
+        assertNull(GuideMatches.matchFor(ask("Palmeiras x Estudiantes", 10 * hour, GuideSport.BASKETBALL), listOf(live)))
+    }
+
+    @Test
+    fun `teams keep the title's order`() {
+        val m = match("Palmeiras", "Estudiantes", 0)
+        assertEquals("Estudiantes", GuideMatches.sidesOf(ask("Estudiantes x Palmeiras", 0), m)?.first?.name)
+        assertEquals("Palmeiras", GuideMatches.sidesOf(ask("Palmeiras x Estudiantes", 0), m)?.first?.name)
+    }
+
+    @Test
+    fun `a list with both sides wins, and a name two clubs share is left alone`() {
+        val ecuador = Team("9", "Barcelona SC", "Barcelona")
+        val spain = Team("8", "Barcelona")
+        val libertadores = listOf(ecuador, Team("1", "Flamengo"))
+        val laLiga = listOf(spain, Team("2", "Sevilla"))
+        assertEquals("9" to "1", GuideMatches.teamsFor(GuidePair("Barcelona", "Flamengo", null, false), listOf(laLiga, libertadores)).let { it.first?.id to it.second?.id })
+        assertNull(GuideMatches.teamsFor(GuidePair("Barcelona", "Porto", null, false), listOf(laLiga, libertadores)).first)
+    }
+}

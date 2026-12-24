@@ -379,7 +379,7 @@ private fun Side(team: tv.own.owntv.core.sports.model.Team?, m: Match, onOpenTea
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         if (team != null) {
-            Crest(team, 48)
+            Crest(team, 48, m.sport)
             Text(teamLabel(team), style = stageText(12.5f, 700), color = LocalStagePalette.current.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -617,7 +617,7 @@ internal fun StandingsLine(row: StandingsRow, sport: Sport?, highlight: Boolean,
     ) {
         Text(row.rank.toString(), style = stageText(12.5f, 700), color = palette.muted, modifier = Modifier.width(24.dp))
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Crest(row.team, 18)
+            Crest(row.team, 18, sport)
             Text(row.team.shortName, style = stageText(12.5f, if (highlight) 800 else 600), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (star) Text("★", style = stageText(12f, 700), color = StarYellow, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

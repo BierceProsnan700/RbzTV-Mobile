@@ -2,6 +2,12 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.8
+
+- **Esporte nos seus canais em cards**: escudos dos dois lados, canal e quanto falta, com placar e tempo de jogo quando a partida está em andamento, mesmo de campeonatos que você não segue
+- **Reprises** mostram os escudos, sem placar
+- **Escudos que faltavam**: clubes sem imagem, como os da Copa do Brasil, passam a usar o escudo da página do clube na Wikipédia; vale também para basquete, vôlei e outros esportes
+
 ## v1.0.7
 
 - **Esporte nos seus canais** mostra cada canal uma só vez, separa futebol americano de futebol, deixa filmes de fora e segue o filtro escolhido

@@ -7,10 +7,15 @@ import tv.own.owntv.core.sports.GuideSportItem
 import tv.own.owntv.core.sports.SportOnChannels
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
+import tv.own.owntv.mobile.sports.GuideMatches
+import tv.own.owntv.mobile.sports.GuidePair
 import tv.own.owntv.mobile.ui.screens.live.ChannelGrouping
 
-/** One line of "Sport on your channels": the programme and the one channel to open. */
-data class OnNowRow(val item: GuideSportItem, val sport: GuideSport, val channel: ChannelEntity)
+/** One card of "Sport on your channels": the programme and the one channel to open. */
+data class OnNowRow(val item: GuideSportItem, val sport: GuideSport, val channel: ChannelEntity) {
+    /** The two sides, when the programme is a match. */
+    val pair: GuidePair? = GuideMatches.pairOf(item.title)
+}
 
 /**
  * Core reads "sport on your channels" off the words of a guide's titles, in the languages it knows. This

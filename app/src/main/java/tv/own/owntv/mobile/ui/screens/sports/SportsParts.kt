@@ -10,7 +10,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +28,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
+import coil3.request.ImageRequest
+import okhttp3.OkHttpClient
+import org.koin.compose.koinInject
 import tv.own.owntv.core.sports.GuideSport
 import tv.own.owntv.core.sports.MinQuality
 import tv.own.owntv.core.sports.SportsCatalog
@@ -34,6 +44,7 @@ import tv.own.owntv.core.sports.model.Score
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.sports.TeamCrests
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.stageText
 import java.time.Instant
@@ -52,21 +63,40 @@ internal val TierPick = Color(0xFFE7C56A)
 
 /** A team's crest (ESPN's 96 px logo) in a circle, or its abbreviation / initials when there is none. */
 @Composable
-internal fun Crest(team: Team?, size: Int) {
+internal fun Crest(team: Team?, size: Int, sport: Sport? = null) {
     val palette = LocalStagePalette.current
+    // ESPN has no picture of many clubs (or sends its grey placeholder): the club's own page may.
+    val own = team?.logoUrl?.takeUnless { it.isBlank() || "default-team-logo" in it }
+    val missing = own == null && team != null && sport != null && !team.isAthlete
+    if (missing) {
+        val context = LocalContext.current
+        val client = koinInject<OkHttpClient>()
+        LaunchedEffect(sport, team.name) { TeamCrests.find(context.applicationContext, client, sport, team.name) }
+    }
     Box(
         Modifier.size(size.dp).clip(CircleShape).background(palette.ink.copy(alpha = 0.08f)),
         contentAlignment = Alignment.Center,
     ) {
-        val url = team?.logoUrl
-        if (url.isNullOrBlank()) {
+        val url = own ?: if (missing) TeamCrests.url(sport, team.name) else null
+        var broken by remember(url) { mutableStateOf(false) }
+        if (url == null || broken) {
             Text(
                 team?.abbreviation?.ifBlank { null } ?: initials(team?.shortName.orEmpty()),
                 style = stageText(size * 0.3f, 800), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         } else {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((size * 0.1f).dp))
+            AsyncImage(model = crestRequest(url), contentDescription = null, onError = { broken = true }, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((size * 0.1f).dp))
         }
+    }
+}
+
+/** Wikimedia serves its pictures to apps that say who they are. */
+@Composable
+private fun crestRequest(url: String): Any {
+    val context = LocalContext.current
+    if (!TeamCrests.isWikimedia(url)) return url
+    return remember(url) {
+        ImageRequest.Builder(context).data(url).httpHeaders(NetworkHeaders.Builder().set("User-Agent", TeamCrests.USER_AGENT).build()).build()
     }
 }
 

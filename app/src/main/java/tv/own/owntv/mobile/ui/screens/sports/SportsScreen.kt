@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,18 +55,12 @@ import tv.own.owntv.core.sports.MatchNotifications
 import tv.own.owntv.core.sports.WatchOption
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.mobile.R
-import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
-import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.mobile.ui.screens.ObeyScrollToTop
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
 import tv.own.owntv.mobile.ui.stage.StageButtonStyle
 import tv.own.owntv.mobile.ui.stage.StageIcon
-import tv.own.owntv.mobile.ui.stage.StageProgress
-import tv.own.owntv.mobile.ui.stage.StageRow
-import tv.own.owntv.mobile.ui.stage.StageTag
-import tv.own.owntv.mobile.ui.stage.StageTagTone
 import tv.own.owntv.mobile.ui.stage.StageTool
 import tv.own.owntv.mobile.ui.stage.drawInnerRing
 import tv.own.owntv.mobile.ui.stage.stageAccent
@@ -271,7 +264,10 @@ private fun ScoresTab(
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { !filter.isMine(it) }, { it.startMs }))
     val soon = state.board.startingSoon(now, filter::passes)
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
-    val onNow = remember(state.onNow, filter) { GuideSports.rows(state.onNow.values.flatten(), now, 6, filter::passesGuide) }
+    val onNow = remember(state.onNow, filter) { GuideSports.rows(state.onNow.values.flatten(), now, ON_NOW_CARDS, filter::passesGuide) }
+    LaunchedEffect(onNow) { vm.showGuide(onNow) }
+    DisposableEffect(Unit) { onDispose { vm.showGuide(emptyList()) } }
+    val facts by vm.guideFacts.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // A quiet day: the next matches of the followed leagues instead of an empty page.
     val quiet = live.isEmpty() && soon.isEmpty() && !state.rebuilding
@@ -316,8 +312,12 @@ private fun ScoresTab(
         }
         if (onNow.isNotEmpty()) {
             item(key = "onNowHead") { RowHeader(stringResource(R.string.sports_on_channels_now_mobile)) }
-            items(onNow, key = { "on-" + it.channel.id }) { row ->
-                OnChannelsRow(row, now) { onPlayChannel(row.channel.id) }
+            item(key = "onNow") {
+                LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(onNow, key = { "on-" + it.channel.id }) { row ->
+                        GuideCard(row, facts[row.item.title], now, config.spoilerFree) { onPlayChannel(row.channel.id) }
+                    }
+                }
             }
         }
         val coming: List<Match> = if (soon.isEmpty() && quiet) next else soon
@@ -344,6 +344,9 @@ private fun ScoresTab(
         )
     }
 }
+
+/** Cards in "Sport on your channels": enough to discover what is on, few enough to look up. */
+private const val ON_NOW_CARDS = 12
 
 /** Leagues whose calendars are read on a quiet day: each is a request or two. */
 private const val NEXT_LEAGUES = 20
@@ -379,29 +382,6 @@ private fun RowHeader(title: String, live: Boolean = false) {
     }
 }
 
-/** "Sport on your channels": the logo, "Kiel – Magdeburg", "Handball · DYN SPORT 1 · until 20:45" and how far it is. */
-@Composable
-private fun OnChannelsRow(row: OnNowRow, now: Long, onClick: () -> Unit) {
-    val palette = LocalStagePalette.current
-    val item = row.item
-    val ch = row.channel
-    val sep = stringResource(R.string.content_epg_bits_separator)
-    StageRow(onClick = onClick, height = 64.dp, modifier = Modifier.padding(horizontal = 2.dp)) {
-        Box(Modifier.size(46.dp, 32.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-            ChannelLogoImage(url = ch.shownLogoUrl, orUrl = ch.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 16.dp, palette.dim) })
-        }
-        Column(Modifier.weight(1f)) {
-            Text(item.title, style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                guideSportLabel(row.sport) + sep + tv.own.owntv.core.live.ProviderTags.parse(ch.name).name + sep + stringResource(R.string.sports_until, timeText(item.stopMs)),
-                style = stageText(12f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            val span = (item.stopMs - item.startMs).coerceAtLeast(1)
-            StageProgress(((now - item.startMs).toFloat() / span).coerceIn(0f, 1f), Modifier.padding(top = 4.dp).fillMaxWidth(0.6f), thin = true)
-        }
-    }
-}
-
 /** "Starting soon": kick-off, both crests, the pair, and the bell lit once a reminder is set. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -423,8 +403,8 @@ private fun SoonRow(m: Match, reminded: Boolean, onClick: () -> Unit, onLongClic
             Text(timeText(m.startMs), style = stageText(13f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             dayOf(m.startMs, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])?.let { Text(it, style = stageText(11f, 600), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        m.home?.let { Crest(it.team, 24) }
-        m.away?.let { Crest(it.team, 24) }
+        m.home?.let { Crest(it.team, 24, m.sport) }
+        m.away?.let { Crest(it.team, 24, m.sport) }
         Column(Modifier.weight(1f)) {
             Text(clubsText(context, m), style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(leagueName(m), style = stageText(11.5f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

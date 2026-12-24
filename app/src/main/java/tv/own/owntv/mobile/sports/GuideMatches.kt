@@ -1,0 +1,111 @@
+package tv.own.owntv.mobile.sports
+
+import tv.own.owntv.core.sports.GuideSport
+import tv.own.owntv.core.sports.TeamNames
+import tv.own.owntv.core.sports.model.Match
+import tv.own.owntv.core.sports.model.MatchState
+import tv.own.owntv.core.sports.model.Sport
+import tv.own.owntv.core.sports.model.Team
+
+/** A guide title read as a match: its two sides, the competition it names, and whether it says it is a repeat. */
+data class GuidePair(val left: String, val right: String, val competition: String?, val repeat: Boolean)
+
+/** A programme to look up: [title] and when it starts, with the sport its row is filed under. */
+data class GuideAsk(val title: String, val startMs: Long, val sport: GuideSport, val pair: GuidePair)
+
+/** What is known of a guide's match: its sides in the title's order, and [match] when ESPN has it at that hour. */
+data class GuideFact(val left: Team, val right: Team, val sport: Sport?, val match: Match?)
+
+/** Reads matches off guide titles and compares them with ESPN's; no network. */
+object GuideMatches {
+
+    /** "Futebol Americano: UTSA x Air Force", "Galatasaray x Alanyaspor - Campeonato Turco" → the two sides; null when it is no match. */
+    fun pairOf(title: String): GuidePair? {
+        val repeat = REPEAT.containsMatchIn(title)
+        val clean = title.replace(NOTES, " ").replace(SPACES, " ").trim()
+        val at = VERSUS.findAll(clean).toList().singleOrNull() ?: return null
+        val before = clean.substring(0, at.range.first)
+        val after = clean.substring(at.range.last + 1)
+        val cut = BREAK.findAll(before).lastOrNull()
+        val end = BREAK.find(after)
+        val left = side(before.substring(cut?.let { it.range.last + 1 } ?: 0))
+        val right = side(after.substring(0, end?.range?.first ?: after.length))
+        if (!isName(left) || !isName(right) || left.equals(right, ignoreCase = true)) return null
+        val competition = listOfNotNull(cut?.let { before.substring(0, it.range.first) }, end?.let { after.substring(it.range.last + 1) })
+            .map { it.trim(' ', '-', '–', '—', ':', '|', ',', '(', ')', '.') }.firstOrNull { it.length > 2 }
+        return GuidePair(left, right, competition, repeat)
+    }
+
+    private fun side(text: String): String = text.trim().replace(EDGE_SCORE, "").trim(' ', '-', '–', '—', ':', '|', ',', '.', '"')
+
+    private fun isName(text: String): Boolean = text.length in 2..34 && text.count { it == ' ' } <= 4 && text.any(Char::isLetter)
+
+    /** The sports a guide's row may be, in the order they are tried. */
+    fun sportsOf(sport: GuideSport): List<Sport> = when (sport) {
+        GuideSport.FOOTBALL -> listOf(Sport.SOCCER)
+        GuideSport.BASKETBALL -> listOf(Sport.BASKETBALL)
+        GuideSport.AMERICAN_FOOTBALL -> listOf(Sport.FOOTBALL)
+        GuideSport.ICE_HOCKEY -> listOf(Sport.HOCKEY)
+        GuideSport.BASEBALL -> listOf(Sport.BASEBALL)
+        GuideSport.VOLLEYBALL -> listOf(Sport.VOLLEYBALL)
+        GuideSport.RUGBY -> listOf(Sport.RUGBY)
+        // A bare "A x B" on a sports channel: football far more often than not.
+        GuideSport.OTHER -> listOf(Sport.SOCCER, Sport.BASKETBALL, Sport.FOOTBALL)
+        else -> emptyList()
+    }
+
+    /**
+     * ESPN's match for this programme: both sides, each on its own name, and a kick-off around the
+     * programme's start. A title that says it is a repeat has none.
+     */
+    fun matchFor(ask: GuideAsk, matches: List<Match>): Match? {
+        if (ask.pair.repeat) return null
+        val left = TeamNames.tokens(ask.pair.left).toSet()
+        val right = TeamNames.tokens(ask.pair.right).toSet()
+        val sports = sportsOf(ask.sport)
+        return matches.filter { m ->
+            m.sport in sports && !m.off() && ask.startMs - m.startMs in -EARLY_MS..LATE_MS && run {
+                val home = m.home?.team?.let(TeamNames::keyOf) ?: return@run false
+                val away = m.away?.team?.let(TeamNames::keyOf) ?: return@run false
+                (home.foundIn(left) && away.foundIn(right)) || (home.foundIn(right) && away.foundIn(left))
+            }
+        }.minWithOrNull(compareBy({ !it.isLive }, { kotlin.math.abs(ask.startMs - it.startMs) }))
+    }
+
+    private fun Match.off(): Boolean = state == MatchState.POSTPONED || state == MatchState.CANCELLED
+
+    /** [match]'s teams in the order the title names them. */
+    fun sidesOf(ask: GuideAsk, match: Match): Pair<Team, Team>? {
+        val home = match.home?.team ?: return null
+        val away = match.away?.team ?: return null
+        return if (TeamNames.keyOf(home).foundIn(TeamNames.tokens(ask.pair.left).toSet())) home to away else away to home
+    }
+
+    /** The one team of [teams] called [name], by any of its names; null when none or several are. */
+    fun teamCalled(name: String, teams: List<Team>): Team? {
+        val wanted = TeamNames.tokens(name).toSet()
+        if (wanted.isEmpty()) return null
+        return teams.filter { t -> TeamNames.variantsOf(t).any { it == wanted } }.distinctBy { it.id }.singleOrNull()
+    }
+
+    /** Both sides from the first list that has both; else each where every list agrees on the club. */
+    fun teamsFor(pair: GuidePair, lists: List<List<Team>>): Pair<Team?, Team?> {
+        lists.forEach { list ->
+            val left = teamCalled(pair.left, list)
+            val right = teamCalled(pair.right, list)
+            if (left != null && right != null && left.id != right.id) return left to right
+        }
+        fun alone(name: String) = lists.mapNotNull { teamCalled(name, it) }.distinctBy { it.id }.singleOrNull()
+        return alone(pair.left) to alone(pair.right)
+    }
+
+    private const val EARLY_MS = 2 * 60 * 60_000L
+    private const val LATE_MS = 100 * 60_000L
+
+    private val VERSUS = Regex("""\s+(?:x|vs?\.?|versus)\s+""", RegexOption.IGNORE_CASE)
+    private val BREAK = Regex(""":\s|\s[-–—]\s?|\s?\||,\s|\s?[(\[]|\.\s(?=\p{Lu}\p{L}{3})""")
+    private val EDGE_SCORE = Regex("""^\d{1,3}\s+(?=\p{L})|(?<=\p{L})\s+\d{1,3}$""")
+    private val REPEAT = Regex("""\b(?:vt|reprise|replay|reapresenta[cç][aã]o|melhores momentos|compacto|gravado|cl[aá]ssicos?|highlights)\b""", RegexOption.IGNORE_CASE)
+    private val NOTES = Regex("""[(\[]?\b(?:ao vivo|live|vt|reprise|replay|melhores momentos|compacto|in[eé]dito|gravado)\b[)\]]?:?""", RegexOption.IGNORE_CASE)
+    private val SPACES = Regex("""\s+""")
+}

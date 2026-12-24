@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
+import tv.own.owntv.mobile.sports.GuideAsk
+import tv.own.owntv.mobile.sports.GuideFact
+import tv.own.owntv.mobile.sports.GuideMatchData
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
@@ -212,6 +215,7 @@ class SportsViewModel(
     sourceDao: SourceDao,
     private val calendar: SportsCalendar,
     private val teams: SportsTeams,
+    private val guideData: GuideMatchData,
 ) : ViewModel() {
 
     private val config = settings.activeSportsConfig.distinctUntilChanged()
@@ -325,6 +329,20 @@ class SportsViewModel(
             coming.takeIf { it.isNotEmpty() || !loading }
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // --- Sport on your channels: what ESPN knows of the guide's matches -----------------------------
+
+    private val guideAsk = MutableStateFlow<List<GuideAsk>>(emptyList())
+
+    /** Scores shows these programmes: look their matches up, followed leagues or not (empty: stop). */
+    fun showGuide(rows: List<OnNowRow>) {
+        guideAsk.value = rows.mapNotNull { r -> r.pair?.let { GuideAsk(r.item.title, r.item.startMs, r.sport, it) } }
+    }
+
+    /** Sides, crests and live scores by programme title; asked for only while collected. */
+    val guideFacts: StateFlow<Map<String, GuideFact>> = guideAsk
+        .flatMapLatest { asks -> guideData.observe(asks) { repository.board.value.matches } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** The first page's button: every Brazilian competition at once. */
     fun followBrazil() = viewModelScope.launch {

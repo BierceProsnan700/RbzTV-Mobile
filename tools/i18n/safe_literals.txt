@@ -49,6 +49,7 @@
 2	mime	app/src/main/java/tv/own/owntv/mobile/cast/CastRequest.kt	video/mp4
 1	mime	app/src/main/java/tv/own/owntv/mobile/cast/CastRequest.kt	video/webm
 1	mime	app/src/main/java/tv/own/owntv/mobile/cast/CastRequest.kt	video/x-matroska
+1	technical	app/src/main/java/tv/own/owntv/mobile/di/SportsModule.kt	rbz_teams
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	owntv_playback
 1	technical	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.AUDIO_ONLY
 1	technical	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.SKIP_BACK
@@ -177,6 +178,93 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.copa_do_brazil
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.copa_do_nordeste
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilTeams.kt	bra.supercopa_do_brazil
+1	empty	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	.json
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	Football
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	a
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	all
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	arg.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	bra.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	bra.2
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	college-football
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	conmebol.libertadores
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	conmebol.sudamericana
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	eng.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	esp.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	fifa.world
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	fra.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	ger.1
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	id
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	ita.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	ksa.1
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	l
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	mens-college-basketball
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	mex.1
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	mlb
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	n
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	nba
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	nfl
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	nhl
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	por.1
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	s
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	tur.1
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	u
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	uefa.champions
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	uefa.europa
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	usa.1
+2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	wnba
+3	empty	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	:\\s|\\s[-–—]\\s?|\\s?\\||,\\s|\\s?[(\\[]|\\.\\s(?=\\p{Lu}\\p{L}{3})
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	[(\\[]?\\b(?:ao vivo|live|vt|reprise|replay|melhores momentos|compacto|in[eé]dito|gravado)\\b[)\\]]?:?
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\b(?:vt|reprise|replay|reapresenta[cç][aã]o|melhores momentos|compacto|gravado|cl[aá]ssicos?|highlights)\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\s+
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\s+(?:x|vs?\\.?|versus)\\s+
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	^\\d{1,3}\\s+(?=\\p{L})|(?<=\\p{L})\\s+\\d{1,3}$
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	#
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	$name ${wordEn(sport)}
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	$name ${wordPt(sport)}
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	${sport?.path.orEmpty()}#${name.trim().lowercase()}
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	&gsrsearch=${URLEncoder.encode(text, "UTF-8")}&prop=pageimages%7Cdescription&piprop=thumbnail%7Cname&pithumbsize=120&pilicense=any
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	(?<!\\p{L})(?:kit|map|mapa|flag|bandeira|stadium|est[aá]dio|wordmark|uniforme|locator)(?!\\p{L})
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	HTTP ${response.code}
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	RbzTV/1.0 (https://github.com/BierceProsnan700/RbzTV-Mobile)
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	UTF-8
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	User-Agent
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	\\.(?:svg|png|gif|webp)$
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	\\b(?:clube|club|fc|ec|sc|ac|cf|futebol|football|f[uú]tbol|esporte|esportiv[oa]|desportiv[oa]|deportivo|associa[cç][aã]o|time|equipe|equipa|team|basquete(?:bol)?|basketball|v[oô]lei|voleibol|volleyball|futsal|handebol|handball|rugby|franchise|franquia)\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	\\b(?:tbd|tba|winner|loser|vencedor|perdedor|a definir)\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	\\d{4}|^(?:campeonato|copa|ta[cç]a|supercopa|lista|list of|temporada|est[aá]dio|stadium|gin[aá]sio|arena|sele[cç][aã]o|torneio|liga|s[eé]rie|final|hist[oó]ria|history|torcida|rivalidade|categoria)\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	american football team
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	basquete
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	beisebol
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	clube
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	clube club futebol football futbol foot ball esporte esportes esportivo esportiva sport sports sporting desportivo desportiva deportivo
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	deportes sociedade associação asociación association atlético atlética atletico athletic regatas recreativo recreativa cultural
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	description
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	en
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	feminin[oa]|women|\\bsub[- ]?\\d|\\bu-?\\d\\d\\b|\\bfem\\b|\\(f\\)
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	football club
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	futebol americano
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	futebol clube
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	futebolista|jogador|treinador|t[eé]cnic[oa]|dirigente|footballer|player|coach|manager|atleta\\b|[aá]rbitr
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	http
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	https://$language.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search&gsrlimit=6
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	hóquei
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	index
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	pageimage
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	pages
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	pt
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	query
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	rbztv_crests
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	rugby
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	social basquete basquetebol basketball basket vôlei voleibol volleyball futsal handebol rugby team time equipe spor kulübü saf ec se aa ad ae cr gr
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	source
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	sports club
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	team
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	thumbnail
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	title
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	voleibol
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	wikimedia.org/
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/LocalizedContent.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/categorylock/CategoryLockPrompts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/components/AirDateLabel.kt	yMMMd
@@ -1326,8 +1414,9 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	tabs
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	• – •
 2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	★
+1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	${scoreText(m.sport, home.score)} – ${scoreText(m.sport, away.score)}
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	–
+2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	–
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	– : –
 3	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsLeaguesTab.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsLeaguesTab.kt	#
@@ -1390,8 +1479,10 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	FHD
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	HD
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	MMMMyyyy
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	User-Agent
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	cricket/all
 3	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	dMMM
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	default-team-logo
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	⚽
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	⚾
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	⛳
@@ -1414,6 +1505,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsScreen.kt	live
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsScreen.kt	none
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsScreen.kt	on-
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsScreen.kt	onNow
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsScreen.kt	onNowHead
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsScreen.kt	soon-
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsScreen.kt	soonHead

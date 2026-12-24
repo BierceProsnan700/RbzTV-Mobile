@@ -537,7 +537,7 @@ internal fun MatchListRow(
         val home = m.home
         val away = m.away
         if (home != null && away != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Crest(home.team, 28); Crest(away.team, 28) }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { Crest(home.team, 28, m.sport); Crest(away.team, 28, m.sport) }
         }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
