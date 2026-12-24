@@ -40,6 +40,9 @@ internal object MovieName {
         return bare.ifEmpty { raw.trim() }
     }
 
+    /** [raw] less its marks and year, blank when that is all it was. */
+    fun withoutMarks(raw: String): String = raw.replace(MARKS, " ").replace(YEAR, " ").replace(SPACES, " ").trim()
+
     fun year(raw: String): Int? = YEAR.findAll(raw).lastOrNull()?.groupValues?.get(1)?.toInt()
 
     fun isSubtitled(raw: String): Boolean = SUBTITLED.containsMatchIn(raw)

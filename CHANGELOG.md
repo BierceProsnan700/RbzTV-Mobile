@@ -2,6 +2,14 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.11
+
+- **Episódios sem repetição**: cada episódio aparece uma vez, com título, imagem e sinopse; as etiquetas DUB, LEG e 4K abrem a lista de versões
+- **Idioma da série**: Dublado ou Legendado no topo da página, com a outra versão quando só ela existe
+- **Progresso por episódio**, seja qual for a versão assistida, e o próximo episódio nunca é uma cópia do mesmo
+- **Baixar temporada** salva uma versão de cada episódio
+- **Séries repetidas** aparecem uma só vez na Biblioteca, com os episódios reunidos
+
 ## v1.0.10
 
 - **Biblioteca em prateleiras**: uma fileira de pôsteres por categoria, com "Ver todos"; o menu inferior passa a dizer Biblioteca

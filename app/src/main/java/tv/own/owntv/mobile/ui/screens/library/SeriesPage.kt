@@ -1,5 +1,7 @@
 package tv.own.owntv.mobile.ui.screens.library
 
+import tv.own.owntv.mobile.ui.stage.StageMenuItem
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalResources
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -65,7 +67,6 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.core.content.EpisodeOrder
-import tv.own.owntv.core.content.EpisodeTitles
 import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.database.entity.MetadataCacheEntity
 import tv.own.owntv.core.database.entity.SeriesEntity
@@ -137,6 +138,10 @@ internal fun SeriesPage(
     val show by vm.show.collectAsStateWithLifecycle()
     val page by vm.titlePage.collectAsStateWithLifecycle()
     val episodes by vm.episodes.collectAsStateWithLifecycle()
+    val groups by vm.episodeGroups.collectAsStateWithLifecycle()
+    val groupOf = remember(groups) { groups.associateBy { it.episode.id } }
+    val bothLanguages by vm.bothLanguages.collectAsStateWithLifecycle()
+    val subtitled by EpisodeLanguage.subtitled.collectAsStateWithLifecycle()
     val seasons by vm.seasons.collectAsStateWithLifecycle()
     val season by vm.season.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
@@ -191,6 +196,8 @@ internal fun SeriesPage(
         .collectAsStateWithLifecycle(true)
     var orderOpen by remember { mutableStateOf(false) }
     var optionsFor by remember { mutableStateOf<EpisodeEntity?>(null) }
+    var versionsFor by remember { mutableStateOf<EpisodeEntity?>(null) }
+    val context = LocalContext.current
     val resumeGate = rememberResumeGate()
 
     val activeSeason = season ?: seasons.firstOrNull()
@@ -216,7 +223,7 @@ internal fun SeriesPage(
     val plainShow = remember(series.name) { TitleNormalizer.normalize(series.name).query }
     val titleOf: (EpisodeEntity, MetadataCacheEntity?) -> String = { ep, epMeta ->
         val tmdb = epMeta?.title?.takeIf { it.isNotBlank() }
-        val own = EpisodeTitles.clean(ep.name, series.name)?.let { EpisodeTitles.clean(it, plainShow) }
+        val own = EpisodeGrouping.title(groupOf[ep.id]?.copies ?: listOf(ep), series.name, plainShow)
         (if (page.tmdbWins) tmdb ?: own else own ?: tmdb) ?: resources.getString(R.string.player_episode_number, ep.episodeNumber)
     }
     val secondsLeft: (EpisodeEntity) -> Long? = { ep ->
@@ -239,6 +246,12 @@ internal fun SeriesPage(
         resumeGate(episodeProgress[ep.id]?.positionMs ?: 0L) { vm.playEpisode(ep.id, it, onPlay) }
     }
     val grid = viewMode == SettingsRepository.VodViewMode.GRID
+    val tagWords = rememberTagWords()
+    // The marks under an episode: which languages and qualities it has, the one a tap plays first.
+    val versionsOf: (EpisodeEntity) -> List<String> = { ep ->
+        val copies = groupOf[ep.id]?.copies.orEmpty()
+        if (copies.size < 2 && !bothLanguages) emptyList() else copies.flatMap { c -> versionTags(vm.markedName(c), tagWords) }.distinct()
+    }
 
     LazyColumn(
         state = listState,
@@ -253,6 +266,18 @@ internal fun SeriesPage(
         item(key = "header", contentType = "header") {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, top = topGap)) {
                 SeriesHeader(series, page, seasons)
+                if (bothLanguages) Row(
+                    Modifier.padding(top = 12.dp).fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(stringResource(R.string.rbz_language), style = stageText(13f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    StageSegmented(
+                        options = listOf(stringResource(R.string.rbz_dubbed), stringResource(R.string.rbz_subtitled)),
+                        selected = if (subtitled) 1 else 0,
+                        onSelect = { EpisodeLanguage.choose(context, it == 1) },
+                    )
+                }
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (target != null) {
                         val code = stringResource(R.string.content_season_episode, target.seasonNumber, target.episodeNumber)
@@ -277,7 +302,7 @@ internal fun SeriesPage(
                     )
                     // ⬇ the listed season, as the TV's "Download season"; once its episodes are queued it says
                     // what is left to do with them (retry a failure, delete what is saved).
-                    val seasonIds = remember(seasonEpisodes) { seasonEpisodes.map { it.id }.toSet() }
+                    val seasonIds = remember(seasonEpisodes, groupOf) { seasonEpisodes.flatMap { groupOf[it.id]?.ids ?: setOf(it.id) }.toSet() }
                     val seasonRows = remember(seriesDownloads, seasonIds) { seriesDownloads.filter { it.itemId in seasonIds } }
                     val download = downloadActionFor(seasonRows)
                     val downloadLabel = download.label(stringResource(R.string.content_download_season))
@@ -342,6 +367,8 @@ internal fun SeriesPage(
                             onClick = { play(ep) },
                             onLongClick = { optionsFor = ep },
                             modifier = Modifier.weight(1f),
+                            versions = versionsOf(ep),
+                            onVersions = { versionsFor = ep },
                         )
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -363,6 +390,8 @@ internal fun SeriesPage(
                     current = ep.id == target?.id,
                     onClick = { play(ep) },
                     onLongClick = { optionsFor = ep },
+                    versions = versionsOf(ep),
+                    onVersions = { versionsFor = ep },
                 )
             }
         }
@@ -399,16 +428,36 @@ internal fun SeriesPage(
             onDismiss = { orderOpen = false },
         )
     }
+    versionsFor?.let { ep ->
+        val copies = groupOf[ep.id]?.copies.orEmpty()
+        val labels = versionLabels(copies.map(vm::markedName))
+        val title = stringResource(R.string.content_episode_numbered, episodeNumber(ep.episodeNumber), titleOf(ep, seasonMeta[ep.id]))
+        MobileBottomSheet(onDismissRequest = { versionsFor = null }, title = title) {
+            StageSheetHeader(title = title, subtitle = stringResource(R.string.rbz_choose_version))
+            copies.forEachIndexed { i, copy ->
+                StageMenuItem(
+                    label = labels[i],
+                    onClick = {
+                        versionsFor = null
+                        // The place is the episode's: another copy goes on from it.
+                        resumeGate(episodeProgress[ep.id]?.positionMs ?: 0L) { vm.playEpisode(copy.id, it, onPlay) }
+                    },
+                    icon = MobileIcons.PlayArrow,
+                    filled = i == 0,
+                )
+            }
+        }
+    }
     optionsFor?.let { ep ->
         val epMeta = seasonMeta[ep.id]
         EpisodeOptions(
             episode = ep,
             title = stringResource(R.string.content_episode_numbered, episodeNumber(ep.episodeNumber), titleOf(ep, epMeta)),
-            subtitle = HeadlineTitle.of(series.name) + stringResource(R.string.content_epg_bits_separator) +
+            subtitle = HeadlineTitle.of(MovieName.clean(series.name)) + stringResource(R.string.content_epg_bits_separator) +
                 if (ep.seasonNumber == 0) stringResource(R.string.content_season_specials) else stringResource(R.string.content_season, ep.seasonNumber),
             still = episodeStillUrl(ep, epMeta, series),
             watched = ep.id in completedIds,
-            downloadRows = listOfNotNull(episodeDownloads[ep.id]),
+            downloadRows = (groupOf[ep.id]?.ids ?: setOf(ep.id)).mapNotNull { episodeDownloads[it] },
             vm = vm,
             onPlay = onPlay,
             onDismiss = { optionsFor = null },
@@ -448,7 +497,7 @@ private fun SeriesHeader(series: SeriesEntity, page: DetailViewModel.TitlePage, 
         )
     } else {
         Text(
-            HeadlineTitle.of(series.name),
+            HeadlineTitle.of(MovieName.clean(series.name)),
             style = stageText(36f, 800, (-1f / 36f).em, lineHeight = 1.02f),
             color = palette.text,
             maxLines = 3,
@@ -577,6 +626,8 @@ private fun EpisodeRow(
     current: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    versions: List<String> = emptyList(),
+    onVersions: () -> Unit = {},
 ) {
     val palette = LocalStagePalette.current
     StageRow(
@@ -584,7 +635,7 @@ private fun EpisodeRow(
         onClick = onClick,
         onLongClick = onLongClick,
         current = current,
-        height = 98.dp,
+        height = if (versions.isEmpty()) 98.dp else 122.dp,
     ) {
         Column(Modifier.fillMaxSize().padding(top = 10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -599,8 +650,9 @@ private fun EpisodeRow(
                     )
                     Text(line, style = stageText(12f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
                     plot?.let {
-                        Text(it, style = stageText(11f, 500), color = palette.dim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+                        Text(it, style = stageText(11f, 500), color = palette.dim, maxLines = if (versions.isEmpty()) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
                     }
+                    VersionTags(versions, onVersions)
                 }
             }
         }
@@ -620,6 +672,8 @@ private fun EpisodeTile(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    versions: List<String> = emptyList(),
+    onVersions: () -> Unit = {},
 ) {
     val palette = LocalStagePalette.current
     val focus = stageAccent.focus
@@ -645,7 +699,54 @@ private fun EpisodeTile(
         }
         Text(title, style = stageText(12.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
         Text(line, style = stageText(10.5f, 500), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        VersionTags(versions, onVersions)
     }
+}
+
+/** An episode's versions, "DUB LEG 4K": the first, which a tap on the episode plays, in the accent. A tap here lists them. */
+@Composable
+private fun VersionTags(tags: List<String>, onClick: () -> Unit) {
+    if (tags.isEmpty()) return
+    val palette = LocalStagePalette.current
+    val accent = stageAccent.accent
+    val choose = stringResource(R.string.rbz_choose_version)
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = choose, role = Role.Button, onClick = onClick)
+            .padding(top = 7.dp, bottom = 7.dp, end = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        tags.take(4).forEachIndexed { i, tag ->
+            Text(
+                tag,
+                style = stageText(10f, 800, 0.03.em),
+                color = if (i == 0) accent else palette.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (i == 0) accent.copy(alpha = 0.2f) else palette.ink.copy(alpha = 0.08f))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
+        }
+        StageIcon(MobileIcons.KeyboardArrowDown, 13.dp, palette.muted)
+    }
+}
+
+/** A copy's marks in short: "DUB", "LEG", "4K". */
+@Composable
+private fun rememberTagWords(): Pair<String, String> = stringResource(R.string.rbz_dubbed_tag) to stringResource(R.string.rbz_subtitled_tag)
+
+private fun versionTags(name: String, words: Pair<String, String>): List<String> {
+    val signals = ProviderVariantParser.displaySignals(name)
+    val language = when {
+        MovieName.isSubtitled(name) -> words.second
+        MovieName.isDubbed(name) -> words.first
+        else -> null
+    }
+    return listOfNotNull(language, signals.quality.label)
 }
 
 /** "Jan 21, 2024 · 24 min · 12 min left", or "… · Watched" in the list: only the parts that are known. */

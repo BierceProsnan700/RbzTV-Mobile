@@ -46,4 +46,7 @@
     <string name="rbz_dubbed">Dubbed</string>
     <string name="rbz_subtitled">Subtitled</string>
     <string name="rbz_version">Version</string>
+    <string name="rbz_dubbed_tag">DUB</string>
+    <string name="rbz_subtitled_tag">SUB</string>
+    <string name="rbz_choose_version">Choose a version</string>
 </resources>

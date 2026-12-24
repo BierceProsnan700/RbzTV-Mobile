@@ -421,8 +421,11 @@ class LibraryViewModel(
                             hasManualOrder = { it in orderedContexts.value },
                         )
                     }.flow.map { paging ->
-                        paging.customized(key, cust, hidden, { CustomizeKeys.series(it) }, { it.categoryId })
-                            .map { s -> s.asItem(cust) }
+                        val listed = paging.customized(key, cust, hidden, { CustomizeKeys.series(it) }, { it.categoryId })
+                        if (!MovieGrouping.appliesTo(key)) return@map listed.map { s -> s.asItem(cust) }
+                        // Once each: the show's page joins the episodes of its copies.
+                        val grouping = MovieGrouping()
+                        listed.filter { grouping.shows(it.id, it.name, it.year) }.map { s -> s.asTitle(cust) }
                     }
                 }
             }
@@ -502,8 +505,8 @@ class LibraryViewModel(
         val limit = if (movies && language == MovieLanguage.SUBTITLED) SHELF_SIZE * 25 else SHELF_SIZE * 4
         fun stays(itemKey: String, categoryId: Long?) = itemKey !in cust.hiddenItems && !cust.sealsItemIn(categoryId) &&
             (key !is LiveKey.Folder || cust.movedFromOrigin[itemKey] != context)
+        val grouping = MovieGrouping()
         val items = if (movies) {
-            val grouping = MovieGrouping()
             when (key) {
                 is LiveKey.Folder -> movieDao.snapshotByCategoryManual(key.id, c.profileId, context, false, limit)
                 is LiveKey.Custom -> customCategoryDao.snapshotMovies(c.profileId, key.id, ids, false, limit)
@@ -515,10 +518,15 @@ class LibraryViewModel(
                 is LiveKey.Folder -> seriesDao.snapshotByCategoryManual(key.id, c.profileId, context, false, limit)
                 is LiveKey.Custom -> customCategoryDao.snapshotSeries(c.profileId, key.id, ids, false, limit)
                 else -> emptyList<SeriesEntity>()
-            }.filter { stays(CustomizeKeys.series(it), it.categoryId) }.take(SHELF_SIZE).map { it.asItem(cust) }
+            }.filter { stays(CustomizeKeys.series(it), it.categoryId) && grouping.shows(it.id, it.name, it.year) }.take(SHELF_SIZE).map { it.asTitle(cust) }
         }
         shelves[shelfKey(tab, key, language)] = items
         return items
+    }
+
+    private fun SeriesEntity.asTitle(cust: SectionCustomizations) = asItem(cust).let { item ->
+        if (CustomizeKeys.series(this) in cust.itemNames) item
+        else item.copy(name = MovieName.clean(name), year = year?.takeIf { it > 0 } ?: MovieName.year(name))
     }
 
     private fun SeriesEntity.asItem(cust: SectionCustomizations) = VodItem(

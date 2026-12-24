@@ -288,21 +288,20 @@ internal fun MoviePage(
     }
 }
 
-/** The film's copies as chips over Play: "Dublado", "Legendado · 4K". Equal ones are numbered. */
-@OptIn(ExperimentalLayoutApi::class)
+/** What tells copies apart, by their names: "Dublado", "Legendado · 4K". Equal ones are numbered. */
 @Composable
-private fun MovieCopies(copies: List<MovieEntity>, open: Long, onCopy: (Long) -> Unit) {
+internal fun versionLabels(names: List<String>): List<String> {
     val sep = stringResource(R.string.content_epg_bits_separator)
     val dubbed = stringResource(R.string.rbz_dubbed)
     val subtitled = stringResource(R.string.rbz_subtitled)
     val other = stringResource(R.string.rbz_version)
-    val labels = remember(copies, dubbed) {
+    return remember(names, dubbed) {
         val seen = HashMap<String, Int>()
-        copies.map { c ->
-            val signals = ProviderVariantParser.displaySignals(c.name)
+        names.map { name ->
+            val signals = ProviderVariantParser.displaySignals(name)
             val language = when {
-                MovieName.isSubtitled(c.name) -> subtitled
-                MovieName.isDubbed(c.name) -> dubbed
+                MovieName.isSubtitled(name) -> subtitled
+                MovieName.isDubbed(name) -> dubbed
                 else -> null
             }
             val text = (listOfNotNull(language, signals.quality.label) + signals.capabilities).joinToString(sep).ifEmpty { other }
@@ -311,6 +310,13 @@ private fun MovieCopies(copies: List<MovieEntity>, open: Long, onCopy: (Long) ->
             if (n == 1) text else "$text $n"
         }
     }
+}
+
+/** The film's copies as chips over Play. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MovieCopies(copies: List<MovieEntity>, open: Long, onCopy: (Long) -> Unit) {
+    val labels = versionLabels(copies.map { it.name })
     FlowRow(
         Modifier.padding(top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),

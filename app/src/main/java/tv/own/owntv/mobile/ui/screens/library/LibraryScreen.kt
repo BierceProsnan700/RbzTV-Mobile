@@ -227,7 +227,7 @@ fun LibraryScreen(
     val categoryLabel = categories.firstOrNull { it.key == selected }?.label(tab).orEmpty()
     // A category the PIN has not opened names no count: how much it holds is the lock's business.
     // Nor does a list that shows each film once: the playlist's count is of copies.
-    val countText = if (categories.firstOrNull { it.key == selected }?.sealed == true || (movies && MovieGrouping.appliesTo(selected))) null
+    val countText = if (categories.firstOrNull { it.key == selected }?.sealed == true || MovieGrouping.appliesTo(selected)) null
     else groupedCountText(if (movies) R.plurals.content_vod_title_count else R.plurals.content_vod_series_count, count)
     // On a phone the chips say it.
     if (twoPane) ProvidePageCrumb { owner -> PageCrumb(categoryLabel, countText, owner = owner) { categoriesOpen = true } }
@@ -392,7 +392,7 @@ fun LibraryScreen(
                             imageUrl = item.posterUrl,
                             title = item.name,
                             // Tells a remake from the film it remakes.
-                            subtitle = item.year?.takeIf { movies && it > 0 }?.let(::formatYear),
+                            subtitle = item.year?.takeIf { it > 0 }?.let(::formatYear),
                             rating = item.rating?.takeIf { it > 0 }?.let(::formatRating),
                             watched = item.id in watched,
                             progress = progressOf(item.id),

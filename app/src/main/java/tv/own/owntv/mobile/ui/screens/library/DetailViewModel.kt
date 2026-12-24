@@ -81,6 +81,7 @@ class DetailViewModel(
     private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress,
     /** The panel's own details for an Xtream film its list left without a plot. */
     private val providerDetails: tv.own.owntv.core.metadata.ProviderMovieDetails,
+    private val sourceDao: tv.own.owntv.core.database.dao.SourceDao,
 ) : ViewModel() {
 
     private data class Target(val tab: LibraryTab, val id: Long)
@@ -174,10 +175,40 @@ class DetailViewModel(
         }
     }
 
-    val episodes: StateFlow<List<EpisodeEntity>> = target
-        .flatMapLatest { t ->
-            if (t?.tab == LibraryTab.SERIES) seriesDao.episodesBySeries(t.id) else flowOf(emptyList())
-        }
+    /** The open show and every other entry of the same show ("Show" and "Show [L]"), the open one first. */
+    private val showCopies = MutableStateFlow<List<SeriesEntity>>(emptyList())
+
+    private fun showName(id: Long): String = showCopies.value.firstOrNull { it.id == id }?.name.orEmpty()
+
+    private suspend fun copiesOf(series: SeriesEntity): List<SeriesEntity> {
+        val c = tv.own.owntv.core.repository.activeProfileSources(settings, sourceDao).first { it.profileId >= 0 }
+        val words = tv.own.owntv.core.content.SearchReader.ftsQuery(MovieName.clean(series.name)) ?: return emptyList()
+        val ids = c.sourceIdsFor(MediaType.SERIES).ifEmpty { return emptyList() }
+        val found = seriesDao.searchListFts(words, ids, COPIES_LOOKED_AT)
+            .filter { it.id != series.id && allows(c.profileId, it.categoryId) }
+        return MovieGrouping.copiesOf(series.name, series.year, found, { it.name }, { it.year })
+    }
+
+    /** Every copy of every episode, of every copy of the show. */
+    private val storedEpisodes: Flow<List<EpisodeEntity>> = showCopies.flatMapLatest { shows ->
+        if (shows.isEmpty()) flowOf(emptyList())
+        else combine(shows.map { seriesDao.episodesBySeries(it.id) }) { lists -> lists.toList().flatten() }
+    }
+
+    /** The show's episodes, each once with its copies, the chosen language first. */
+    val episodeGroups: StateFlow<List<EpisodeGroup>> = combine(storedEpisodes, EpisodeLanguage.subtitled) { all, subtitled ->
+        EpisodeGrouping.group(all, subtitled, ::showName)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Whether the show has both dubbed and subtitled episodes, so a language can be chosen. */
+    val bothLanguages: StateFlow<Boolean> = storedEpisodes
+        .map { all -> all.map { EpisodeGrouping.isSubtitled(it, ::showName) }.distinct().size > 1 }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** What a copy's marks are read off: its own name and its show's. */
+    fun markedName(copy: EpisodeEntity): String = copy.name + " " + showName(copy.seriesId)
+
+    val episodes: StateFlow<List<EpisodeEntity>> = episodeGroups.map { groups -> groups.map { it.episode } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
@@ -228,9 +259,10 @@ class DetailViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Every episode download of the open show — the show-level button's aggregate. */
-    val seriesDownloads: StateFlow<List<DownloadEntity>> = target
-        .flatMapLatest { t ->
-            if (t?.tab != LibraryTab.SERIES) flowOf(emptyList()) else downloadManager.observeForSeries(t.id)
+    val seriesDownloads: StateFlow<List<DownloadEntity>> = showCopies
+        .flatMapLatest { shows ->
+            if (shows.isEmpty()) flowOf(emptyList())
+            else combine(shows.map { downloadManager.observeForSeries(it.id) }) { lists -> lists.toList().flatten() }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -260,12 +292,12 @@ class DetailViewModel(
 
     /** Where each episode was left — the bar under the episode rows. */
     val episodeProgress: StateFlow<Map<Long, PlaybackProgressEntity>> =
-        combine(target, profileId) { t, pid -> t to pid }
-            .flatMapLatest { (t, pid) ->
-                if (t?.tab != LibraryTab.SERIES || pid < 0) flowOf(emptyList())
-                else progressDao.observeSeriesEpisodeProgress(pid, t.id)
+        combine(showCopies, profileId) { shows, pid -> shows to pid }
+            .flatMapLatest { (shows, pid) ->
+                if (shows.isEmpty() || pid < 0) flowOf(emptyList())
+                else combine(shows.map { progressDao.observeSeriesEpisodeProgress(pid, it.id) }) { lists -> lists.toList().flatten() }
             }
-            .map { list -> list.associateBy { it.itemId } }
+            .combine(episodeGroups) { rows, groups -> EpisodeGrouping.progress(groups, rows) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Episodes counted as finished: ≥95 % watched, which is also what "mark watched" writes. */
@@ -305,6 +337,7 @@ class DetailViewModel(
         _season.value = null
         _movie.value = null
         _show.value = null
+        showCopies.value = emptyList()
         _episodesFailure.value = null
         _titlePage.value = TitlePage()
         viewModelScope.launch {
@@ -323,12 +356,17 @@ class DetailViewModel(
             val entity = seriesDao.getSeriesById(id)?.takeUnless { customize.sealsCategory(profileId.value, it.categoryId) }
             _show.value = entity
             if (entity != null) {
+                showCopies.value = listOf(entity)
                 launch { loadSeriesPage(entity) }
+                val others = runCatching { copiesOf(entity) }.getOrDefault(emptyList())
+                if (target.value != Target(tab, id)) return@launch
+                if (others.isNotEmpty()) showCopies.value = listOf(entity) + others
                 _episodesFailure.value = (seriesRepository.loadEpisodes(entity) as? EpisodeLoad.Failed)?.reason
+                others.forEach { other -> launch { runCatching { seriesRepository.loadEpisodes(other) } } }
             }
             _loading.value = false
             val pid = profileId.value
-            val lastWatched = if (pid >= 0) progressDao.lastWatchedEpisodeId(pid, id) else null
+            val lastWatched = if (pid >= 0) showCopies.value.firstNotNullOfOrNull { progressDao.lastWatchedEpisodeId(pid, it.id) } else null
             _season.value = lastWatched?.let { seriesDao.getEpisodeById(it)?.seasonNumber }
         }
     }
@@ -356,7 +394,7 @@ class DetailViewModel(
 
     fun playExternal(episode: EpisodeEntity, onDone: () -> Unit) {
         viewModelScope.launch {
-            show.value?.let { tuner.playExternal(it, episode) }
+            seriesDao.getSeriesById(episode.seriesId)?.let { tuner.playExternal(it, episode) }
             onDone()
         }
     }
@@ -384,7 +422,8 @@ class DetailViewModel(
                     ),
                 )
             } else {
-                userDataWriter.clearProgress(pid, MediaType.EPISODE, episode.id)
+                // Every copy: the one watched last would answer for the episode again.
+                copiesOfEpisode(episode).forEach { userDataWriter.clearProgress(pid, MediaType.EPISODE, it) }
             }
         }
     }
@@ -420,15 +459,25 @@ class DetailViewModel(
             }
             val current = show.value ?: return@launch
             if (!allows(pid, current.categoryId)) return@launch
-            seriesDao.episodesBySeriesOnce(current.id).forEach { downloadEpisode(current, it, pid) }
+            toDownload().forEach { downloadEpisode(current, it, pid) }
         }
+    }
+
+    private fun copiesOfEpisode(episode: EpisodeEntity): Set<Long> =
+        episodeGroups.value.firstOrNull { episode.id in it.ids }?.ids ?: setOf(episode.id)
+
+    /** One copy of each episode, in the chosen language, read from the database; none of an episode already queued or saved. */
+    private suspend fun toDownload(): List<EpisodeEntity> {
+        val have = seriesDownloads.first().mapTo(HashSet()) { it.itemId }
+        val stored = showCopies.value.flatMap { seriesDao.episodesBySeriesOnce(it.id) }
+        return EpisodeGrouping.group(stored, EpisodeLanguage.subtitled.value, ::showName)
+            .filter { g -> g.ids.none { it in have } }.map { it.copies.first() }
     }
 
     /** How many episodes [season] holds, handed to [then] when there are any. */
     fun countSeasonEpisodes(season: Int, then: (Int) -> Unit) {
         viewModelScope.launch {
-            val current = show.value ?: return@launch
-            seriesDao.episodesBySeriesOnce(current.id).count { it.seasonNumber == season }.takeIf { it > 0 }?.let(then)
+            toDownload().count { it.seasonNumber == season }.takeIf { it > 0 }?.let(then)
         }
     }
 
@@ -438,7 +487,7 @@ class DetailViewModel(
             val pid = profileId.value.takeIf { it >= 0 } ?: return@launch
             val current = show.value ?: return@launch
             if (!allows(pid, current.categoryId)) return@launch
-            seriesDao.episodesBySeriesOnce(current.id).filter { it.seasonNumber == season }.forEach { downloadEpisode(current, it, pid) }
+            toDownload().filter { it.seasonNumber == season }.forEach { downloadEpisode(current, it, pid) }
         }
     }
 
@@ -547,6 +596,9 @@ class DetailViewModel(
         return if (preferred >= 0) profileDao.resolveExistingProfileId(preferred) else null
     }
 }
+
+/** Names starting with the show's words that are read to find its copies. */
+private const val COPIES_LOOKED_AT = 200
 
 /** "More in Disney+ Kids Movies": one row of four. */
 private const val MORE_IN_CATEGORY = 4
