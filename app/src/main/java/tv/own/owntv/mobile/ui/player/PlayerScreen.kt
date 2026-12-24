@@ -133,6 +133,7 @@ fun PlayerScreen(
     pip: PipController = koinInject(),
     settings: SettingsRepository = koinInject(),
     channelVersions: tv.own.owntv.core.live.ChannelVersions = koinInject(),
+    channelSources: tv.own.owntv.mobile.ui.screens.live.ChannelSources = koinInject(),
     actions: ContentActions = koinInject(),
     subtitles: SubtitleController = koinInject(),
     cast: CastController = koinInject(),
@@ -975,7 +976,7 @@ fun PlayerScreen(
         )
         channel?.takeIf { showSources }?.let { playing ->
             SourcesSheet(
-                load = { channelVersions.of(playing) },
+                load = { channelSources.withCopies(playing, channelVersions.of(playing)) },
                 playingId = playing.id,
                 onPick = { tuner.switchTo(it) },
                 onDismiss = { showSources = false },

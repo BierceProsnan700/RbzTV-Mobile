@@ -1,34 +1,58 @@
 package tv.own.owntv.mobile.ui.screens.live
 
+import java.text.Normalizer
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.live.LiveKey
-import tv.own.owntv.core.sports.ChannelFacets
+import tv.own.owntv.core.live.ProviderTags
 
 /**
  * Shows a channel once per list when a playlist carries it several times (another server, another quality).
- * The others are not lost: the player's Sources button lists every version (core's ChannelVersions).
+ * The others are not lost: the player's Sources button lists them.
  *
- * The first one in the list's order stands for the group. Two rows are the same channel when their names
- * agree without the quality marks and the country prefix, and the prefix is the same. One instance serves
- * one paged list; asking twice about the same channel gives the same answer, so a page read again keeps its rows.
+ * The first one in the list's order stands for the group. One instance serves one paged list; asking twice
+ * about the same channel gives the same answer, so a page read again keeps its rows.
  */
 internal class ChannelGrouping {
     private val shown = HashMap<String, Long>()
 
     @Synchronized
     fun shows(channel: ChannelEntity): Boolean {
-        val facets = ChannelFacets.of(channel.matchName)
-        val name = facets.portableKey
-        // A very short name ("TV") says too little to join two channels.
-        if (name.length < MIN_NAME) return true
-        return shown.getOrPut("${facets.country.orEmpty()}|$name") { channel.id } == channel.id
+        val key = keyOf(channel.matchName) ?: return true
+        return shown.getOrPut(key) { channel.id } == channel.id
     }
 
     companion object {
-        private const val MIN_NAME = 3
-
         /** Favourites, History and the user's own categories hold what the user chose: nothing is left out there. */
         fun appliesTo(key: LiveKey): Boolean = key is LiveKey.All || key is LiveKey.Folder
+
+        /**
+         * What two copies of one channel share, or null for a name that says nothing. Case, accents, spacing,
+         * quality ("HD", "(720p)"), a mark of the home country in brackets or after a bar, and "ALT 2" are left
+         * out. Anything else counts — a state ("PE", "ES"), a number, a "+" — because it names another
+         * channel. Core's own key is made for guides and drops such words.
+         */
+        fun keyOf(raw: String): String? {
+            val parsed = ProviderTags.parse(raw)
+            val plain = Normalizer.normalize(Normalizer.normalize(parsed.name, Normalizer.Form.NFKC).lowercase(), Normalizer.Form.NFD)
+                .replace(ACCENTS, "")
+                .replace(STATUS, " ")
+                .replace(HOME_COUNTRY, " ")
+                .replace(ALTERNATIVE, " ")
+                .replace("+", " plus ")
+            val words = plain.split(NOT_WORD).filter { it.isNotEmpty() && it !in QUALITY && !RESOLUTION.matches(it) }.toMutableList()
+            if (words.size > 1 && words.last() == "alt") words.removeAt(words.lastIndex)
+            val name = words.joinToString("") { w -> if (w.all { it in '0'..'9' }) w.trimStart('0').ifEmpty { "0" } else w }
+            if (name.isEmpty()) return null
+            return parsed.country.orEmpty().uppercase().takeUnless { it == "BR" }.orEmpty() + "|" + name
+        }
+
+        private val ACCENTS = Regex("""\p{Mn}+""")
+        private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
+        private val STATUS = Regex("""\[(?:not 24/7|geo-?blocked)\]""")
+        private val HOME_COUNTRY = Regex("""[\[(|]\s*(?:br|brazil|brasil)\s*(?:[\])]|$)""")
+        private val ALTERNATIVE = Regex("""[\[(|]\s*(?:alt|link|opcao|fonte|backup|servidor|server)\s*\d*\s*(?:[\])]|$)""")
+        private val RESOLUTION = Regex("""\d{3,4}[pi]|\d{2}fps""")
+        private val QUALITY = setOf("hd", "fhd", "uhd", "qhd", "sd", "4k", "8k", "hq", "fullhd", "hevc", "h264", "h265", "x264", "x265")
     }
 }

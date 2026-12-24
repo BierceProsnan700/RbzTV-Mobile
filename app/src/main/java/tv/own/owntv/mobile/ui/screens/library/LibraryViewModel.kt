@@ -388,8 +388,11 @@ class LibraryViewModel(
                             hasManualOrder = { it in orderedContexts.value },
                         )
                     }.flow.map { paging ->
-                        paging.customized(key, cust, hidden, { CustomizeKeys.movie(it) }, { it.categoryId })
-                            .map { m -> m.asItem(cust) }
+                        val listed = paging.customized(key, cust, hidden, { CustomizeKeys.movie(it) }, { it.categoryId })
+                        // A search still finds every copy: that is what the film page's versions button opens.
+                        val once = if (!MovieGrouping.appliesTo(key, query)) listed
+                        else MovieGrouping().let { grouping -> listed.filter { grouping.shows(it.id, it.name, it.year) } }
+                        once.map { m -> m.asItem(cust) }
                     }
                 }
             }
