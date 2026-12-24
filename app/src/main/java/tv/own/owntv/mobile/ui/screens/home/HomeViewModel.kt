@@ -79,7 +79,25 @@ class HomeViewModel(
     private val categoryDao: CategoryDao,
     private val customize: CustomizationStore,
     libraryLoading: LibraryLoading,
+    private val epgReader: tv.own.owntv.core.live.LiveEpgReader,
 ) : ViewModel() {
+
+    private val _onAir = MutableStateFlow<tv.own.owntv.core.parser.XtEpgEntry?>(null)
+
+    /** What is on now on the last channel, for its card; null while unknown. */
+    val onAir: StateFlow<tv.own.owntv.core.parser.XtEpgEntry?> = _onAir
+
+    fun loadOnAir(channel: tv.own.owntv.core.database.entity.ChannelEntity) {
+        viewModelScope.launch {
+            _onAir.value = null
+            val pid = profileId.first { it >= 0 }
+            val cust = customize.observe(pid, MediaType.LIVE).first()
+            _onAir.value = runCatching {
+                epgReader.nowProgrammesFor(listOf(channel), cust, settings.epgOffsetMinutes.first())[channel.id]
+            }.getOrNull()
+        }
+    }
+
 
     /** Titles stored so far while one of this profile's playlists still loads after setup; 0 once none does. */
     val libraryLoadingTitles: StateFlow<Int> = libraryLoading.titles

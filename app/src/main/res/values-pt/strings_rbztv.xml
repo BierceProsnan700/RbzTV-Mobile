@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- RbzTV's own words; everything else comes from core. -->
+    <string name="rbz_menu">Menu</string>
+    <string name="rbz_close_menu">Fechar menu</string>
+    <string name="rbz_last_channel">Último canal</string>
+    <string name="rbz_my_channels">Meus canais</string>
+    <string name="rbz_watch">Assistir</string>
+    <string name="rbz_update_playlist">Atualizar</string>
+    <string name="rbz_change_playlist">Trocar lista</string>
+    <string name="rbz_playlist_updating">Atualizando…</string>
+    <string name="rbz_guide_desc">O que passa em cada canal</string>
+    <string name="rbz_history_desc">O que você assistiu</string>
+    <string name="rbz_favorites_desc">O que você salvou</string>
+    <string name="rbz_downloads_desc">Filmes e séries salvos</string>
+    <string name="rbz_backup_desc">Salvar ou restaurar seus dados</string>
+    <string name="rbz_appearance_desc">Tema, cores e tamanho do texto</string>
+    <string name="rbz_advanced">Ajustes avançados</string>
+    <string name="rbz_advanced_desc">Player, legendas, rede e outros</string>
+    <string name="rbz_more_options">Outras opções</string>
+</resources>

@@ -517,21 +517,32 @@ fun MobileShell(
                     // Sideways the title is 24 with its crumb beside it; a tablet's is 34.
                     titleSize = if (!useRail) 28f else if (compactRail) 24f else 34f,
                     inlineCrumb = useRail && compactRail,
+                    brand = onHome,
                 ) {
                     // More draws no cluster, nor does About; the other More pages keep only
                     // the avatar.
                     val moreLeaf = MoreLeaf.entries.firstOrNull { it.route == headerRoute }
-                    if (headerRoute == MobileDestination.MORE.route || moreLeaf == MoreLeaf.ABOUT) return@StagePageHeader
+                    if (headerRoute == MobileDestination.MORE.route) {
+                        StagePill(
+                            onClick = { if (!navController.popBackStack()) navController.navigateToTab(MobileDestination.HOME) },
+                            icon = MobileIcons.Close,
+                            contentDescription = stringResource(tv.own.owntv.mobile.R.string.rbz_close_menu),
+                        )
+                        return@StagePageHeader
+                    }
+                    if (moreLeaf == MoreLeaf.ABOUT) return@StagePageHeader
                     ShellCluster(
                         playlist = clusterPlaylist,
                         profile = activeProfile,
                         // The TV Guide has Search among its own tools, so the cluster leaves it out; a
                         // title page has none either.
-                        showSearch = headerRoute != SEARCH_ROUTE_PATTERN && headerRoute != MobileDestination.GUIDE.route &&
+                        // On a phone the bottom bar has it.
+                        showSearch = useRail && headerRoute != SEARCH_ROUTE_PATTERN && headerRoute != MobileDestination.GUIDE.route &&
                             !onTitlePage && moreLeaf == null,
                         onPlaylist = { if (playlists.size > 1) playlistSheet = true },
                         onSearch = { navController.navigate(SEARCH_ROUTE) { launchSingleTop = true } },
                         onAvatar = { navController.navigate(MobileDestination.MORE.route) { launchSingleTop = true } },
+                        menuButton = !useRail,
                         extra = {
                             // Home's Resume pill, while its hero is in view (the scrolled heading has
                             // no room beside it). It gives up width first, so at UI zoom 120 % the avatar

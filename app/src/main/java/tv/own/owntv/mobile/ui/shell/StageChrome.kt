@@ -403,6 +403,8 @@ fun StagePageHeader(
     backPill: Boolean = false,
     titleSize: Float = 28f,
     inlineCrumb: Boolean = false,
+    /** Home: the app's name where another page has its title. */
+    brand: Boolean = false,
     cluster: @Composable () -> Unit,
 ) {
     val palette = LocalStagePalette.current
@@ -419,7 +421,7 @@ fun StagePageHeader(
     }
     Column(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
         Row(
-            verticalAlignment = if (heading != null || backLabel != null) Alignment.CenterVertically else Alignment.Top,
+            verticalAlignment = if (heading != null || backLabel != null || brand) Alignment.CenterVertically else Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             // The cluster keeps its room (its playlist pill is only the mark) so the avatar is always there; a
@@ -444,6 +446,8 @@ fun StagePageHeader(
                 }
                 if (heading != null) {
                     HomeHeadingText(heading)
+                } else if (brand) {
+                    tv.own.owntv.mobile.ui.components.Wordmark(120.dp)
                 } else if (title != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         BasicText(
@@ -507,6 +511,8 @@ fun ShellCluster(
     onPlaylist: () -> Unit,
     onSearch: () -> Unit,
     onAvatar: () -> Unit,
+    /** A phone: three lines, which say "menu" plainly, in place of the profile's picture. */
+    menuButton: Boolean = false,
     extra: @Composable RowScope.() -> Unit = {},
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -530,8 +536,34 @@ fun ShellCluster(
         if (showSearch) {
             StagePill(onClick = onSearch, icon = MobileIcons.Search, contentDescription = stringResource(R.string.common_nav_search))
         }
-        ShellAvatar(profile, onAvatar)
+        if (menuButton) MenuButton(onAvatar) else ShellAvatar(profile, onAvatar)
     }
+}
+
+/** The way to the menu on a phone: 44 dp, three lines. */
+@Composable
+private fun MenuButton(onClick: () -> Unit) {
+    val palette = LocalStagePalette.current
+    val interaction = remember { MutableInteractionSource() }
+    val label = stringResource(R.string.rbz_menu)
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(palette.cardSolid)
+            .stageClickable(interaction, onClick, null)
+            .semantics { contentDescription = label }
+            .drawBehind {
+                val half = 9.dp.toPx()
+                for (line in -1..1) {
+                    val y = center.y + line * 6.dp.toPx()
+                    drawLine(
+                        palette.text, Offset(center.x - half, y), Offset(center.x + half, y),
+                        strokeWidth = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    )
+                }
+            },
+    )
 }
 
 /** What the playlist pill says: the label, the chosen playlist's mark (none for All playlists), and whether it opens the sheet. */

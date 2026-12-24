@@ -1,5 +1,10 @@
 package tv.own.owntv.mobile.ui.screens.live
 
+import tv.own.owntv.mobile.ui.stage.stageClickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.background
 import tv.own.owntv.mobile.ui.nav.windowHeightDp
 import androidx.compose.foundation.layout.widthIn
 import tv.own.owntv.mobile.ui.screens.home.formatYear
@@ -270,13 +275,16 @@ fun LiveScreen(
                     ),
                     enabled = !fixedOrder,
                 )
-                StageTool(
-                    onClick = vm::toggleLiveView,
-                    icon = MobileIcons.Guide,
-                    contentDescription = stringResource(R.string.content_live_guide_view),
-                )
+                // The guide has its own page, in the menu.
             }
         }
+        CategoryChips(
+            categories = categories,
+            selected = selected,
+            onSelect = vm::select,
+            onHold = { categoryMenuFor = it },
+            modifier = Modifier.padding(top = if (!twoPane && showPreview) 12.dp else 0.dp, bottom = 8.dp),
+        )
         if (categoryPicker) {
             val counts by vm.categoryCounts.collectAsStateWithLifecycle()
             val showCounts by vm.sheetCounts.collectAsStateWithLifecycle()
@@ -461,6 +469,55 @@ internal fun LiveCategory.label(): String = when (builtIn) {
     null -> ProviderTags.parse(title.orEmpty()).name
 }
 
+/**
+ * The categories as one scrolling line of chips, favourites first: the quick way between a few of them. The
+ * title's crumb still opens them all. Holding a chip opens that category's menu.
+ */
+@Composable
+private fun CategoryChips(
+    categories: List<LiveCategory>,
+    selected: LiveKey,
+    onSelect: (LiveKey) -> Unit,
+    onHold: (LiveCategory) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = LocalStagePalette.current
+    val accent = stageAccent
+    val ordered = remember(categories) { categories.sortedBy { if (it.key == LiveKey.Favorites) 0 else 1 } }
+    val row = rememberLazyListState()
+    LaunchedEffect(ordered, selected) {
+        val at = ordered.indexOfFirst { it.key == selected }
+        if (at >= 0 && row.layoutInfo.visibleItemsInfo.none { it.index == at }) row.scrollToItem(at)
+    }
+    androidx.compose.foundation.lazy.LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        state = row,
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(count = ordered.size, key = { ordered[it].key.toString() }) { index ->
+            val category = ordered[index]
+            val on = category.key == selected
+            val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            Box(
+                Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(if (on) accent.accent else palette.cardSolid)
+                    .stageClickable(interaction, { onSelect(category.key) }, { onHold(category) }, androidx.compose.ui.semantics.Role.Tab)
+                    .semantics { this.selected = on }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    category.label(), style = stageText(14f, 700),
+                    color = if (on) accent.onAccent else palette.item, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 /** The preview pane before a channel is picked — the television's own sentence for the same panel. */
 @Composable
 private fun SelectAChannel() {
@@ -488,8 +545,8 @@ private fun EmptyChannels(query: String) {
 }
 
 /**
- * `.chrow`: 66 dp — the number (28 wide, 13 / 600 dim), the logo (52 × 38, no plate unless its ink
- * would vanish), the provider's name without its marks (14.5 / 700), "programme · time left" (12 muted)
+ * `.chrow`: 72 dp in RbzTV — the number (28 wide, 13 / 600 dim), the logo (52 × 40, no plate unless its ink
+ * would vanish), the provider's name without its marks (16.5 / 700), "programme · time left" (13.5 muted)
  * and a 3 dp progress line at 70%; then the provider tags, ↺ for catch-up, ♥ when a favourite and the
  * playlist mark. [current] is the playing channel (`.fx` + `.selbar`).
  */
@@ -513,7 +570,7 @@ internal fun LiveChannelRow(
         onLongClick = onLongClick,
         current = current,
         selected = current,
-        height = 66.dp,
+        height = 72.dp,
     ) {
         if (showNumber) {
             Text(
@@ -526,7 +583,7 @@ internal fun LiveChannelRow(
                 modifier = Modifier.widthIn(min = 28.dp),
             )
         }
-        Box(Modifier.size(52.dp, 38.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp, 40.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
             ChannelLogoImage(
                 url = channel.displayLogoUrl,
                 modifier = Modifier.fillMaxSize(),
@@ -535,12 +592,12 @@ internal fun LiveChannelRow(
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(name.name, style = stageText(14.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name.name, style = stageText(16.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (now != null) {
                 val left = timeLeftText(((now.stopMs - nowMs).coerceAtLeast(0) + 59_999) / 60_000)
                 Text(
                     now.title + stringResource(R.string.content_epg_bits_separator) + left,
-                    style = stageText(12f, 400),
+                    style = stageText(13.5f, 400),
                     color = if (current) palette.body else palette.muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

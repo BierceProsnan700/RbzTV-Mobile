@@ -132,6 +132,7 @@ fun MobileNavHost(
                         },
                         onOpenLeaf = { navController.navigate(it.route) { launchSingleTop = true } },
                         onOpenProfiles = { navController.navigate(SettingsGroup.PROFILE.route) { launchSingleTop = true } },
+                        onOpenSettings = { group -> navController.navigate(group.route) { launchSingleTop = true } },
                         onSwitchProfile = onSwitchProfile,
                     )
                     MobileDestination.HOME -> HomeScreen(

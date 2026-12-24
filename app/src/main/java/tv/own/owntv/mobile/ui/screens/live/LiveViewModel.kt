@@ -489,11 +489,16 @@ class LiveViewModel(
                     // "Start on" already chose this launch's category.
                     if (atLaunch.also { atLaunch = false } && startupApplied) return@collect
                     restoreJob = launch {
-                        val stored = if (settings.rememberCategoryLive.first()) settings.lastLiveCategory.first() else return@launch
+                        val stored = if (settings.rememberCategoryLive.first()) settings.lastLiveCategory.first() else ""
                         val strip = categoriesFor.first { (built, _) ->
                             built?.profileId == c.profileId && built.liveSourceIds == c.liveSourceIds
                         }.second
-                        liveRestoreKey(stored, strip, { it.key }, { it.sealed })?.let { _selected.value = it }
+                        val restored = liveRestoreKey(stored, strip, { it.key }, { it.sealed })
+                        // Nothing to bring back: RbzTV opens on the favourites once there are any.
+                        val opening = restored ?: LiveKey.Favorites.takeIf {
+                            favoriteDao.observeFavoriteIds(c.profileId, MediaType.LIVE).first().isNotEmpty()
+                        }
+                        opening?.let { _selected.value = it }
                     }
                 }
         }

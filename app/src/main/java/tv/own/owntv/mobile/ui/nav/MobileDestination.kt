@@ -33,7 +33,7 @@ enum class MobileDestination(
     SERIES("series", R.string.common_nav_series, MobileIcons.Series, setOf(MainSection.SERIES)),
     /** Movies and Series as one place, for the phone's five-wide bar; the rail keeps them apart. */
     LIBRARY("library", R.string.common_nav_library, MobileIcons.Movie, setOf(MainSection.MOVIES, MainSection.SERIES), R.string.common_nav_movies),
-    MORE("more", R.string.common_nav_more, MobileIcons.MoreHoriz, emptySet()),
+    MORE("more", R.string.rbz_menu, MobileIcons.MoreHoriz, emptySet()),
     DOWNLOADS(
         "downloads",
         R.string.common_nav_downloads,

@@ -172,6 +172,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/MoreScreen.kt	Rebuild Now Trending
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/MoreScreen.kt	dMMM
 1	locale	app/src/main/java/tv/own/owntv/mobile/ui/screens/MoreScreen.kt	en
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/MoreScreen.kt	manual
 4	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/downloads/DownloadDestinationDialogs.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/downloads/DownloadDestinationDialogs.kt	/
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/downloads/DownloadDestinationDialogs.kt	://
@@ -218,7 +219,9 @@
 1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/guide/GuideViewModel.kt	sources=${ids.size} cachedRows=${synchronized(rowCache) { rowCache.size }}
 1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/guide/GuideViewModel.kt	totalMs=${android.os.SystemClock.elapsedRealtime() - startedAt}
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeScreen.kt	home
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeScreen.kt	last-channel
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeScreen.kt	library-loading
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeScreen.kt	my-channels
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeText.kt	%1$d
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeText.kt	·
 3	url	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeViewModel.kt	w1280
@@ -342,7 +345,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LivePreview.kt	Mbps
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveScreen.kt	live
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveScreen.kt	tnum
-3	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	\0
+4	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	\0
 1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	manual
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ScheduleRecordingSheet.kt	%02d:%02d
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ScheduleRecordingSheet.kt	EEEd
