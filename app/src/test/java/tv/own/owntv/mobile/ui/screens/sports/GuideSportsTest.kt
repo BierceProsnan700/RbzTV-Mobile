@@ -5,8 +5,11 @@ import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.sports.GuideSport
 import tv.own.owntv.core.sports.GuideSportItem
+import tv.own.owntv.core.sports.model.Match
+import tv.own.owntv.core.sports.model.MatchState
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
+import tv.own.owntv.mobile.sports.GuideFact
 
 class GuideSportsTest {
     private var id = 0L
@@ -44,5 +47,25 @@ class GuideSportsTest {
         assertEquals("Atlético Piauiense", shown("ATLÉTICO PIAUIENSE", "Piauiense"))
         assertEquals("CRB", shown("CRB", "CRB"))
         assertEquals("Bragantino", shown("Red Bull Bragantino", "Bragantino"))
+    }
+
+    @Test
+    fun `a match on two channels is one card, on the local guide's`() {
+        fun row(title: String, channel: String) = OnNowRow(item(GuideSport.AMERICAN_FOOTBALL, title, channel), GuideSport.AMERICAN_FOOTBALL, channel(channel))
+        val rows = listOf(
+            row("Isleta New Mexico Bowl: Wyoming vs. Tulane", "ESPN"),
+            row("SportsCenter", "ESPN 4"),
+            row("NFL: Wyoming x Tulane", "ESPN 2"),
+        )
+        val before = GuideSports.oncePerMatch(rows, emptyMap())
+        assertEquals(listOf("ESPN 2", "ESPN 4"), before.map { it.channel.name })
+        val match = Match(
+            id = "1", sport = Sport.FOOTBALL, feed = "f", leagueSlug = "college-football", leagueName = "College Football", startMs = 0,
+            state = MatchState.IN, statusText = "", title = "",
+        )
+        val facts = listOf(rows[0], rows[2]).associate { it.item.title to GuideFact(Team("1", "Wyoming"), Team("2", "Tulane"), Sport.FOOTBALL, match) }
+        val after = GuideSports.oncePerMatch(rows, facts)
+        assertEquals(listOf("ESPN 2", "ESPN 4"), after.map { it.channel.name })
+        assertEquals("Isleta New Mexico Bowl", after.first().heading)
     }
 }

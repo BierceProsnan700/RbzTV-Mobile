@@ -112,8 +112,9 @@ internal class MovieGrouping {
     }
 }
 
-/** A provider's category by what tells it apart on this screen: "Filmes | Ação" is "Ação". */
+/** A provider's category by what tells it apart on this screen: "Filmes | Ação" is "Ação", "Animes | Ação" is "Animes · Ação". */
 internal fun shortCategoryName(name: String): String =
-    name.replace(SECTION_PREFIX, "").trim().ifEmpty { name }
+    name.replace(SECTION_PREFIX, "").replace(BAR, " · ").trim().ifEmpty { name }
 
+private val BAR = Regex("""\s*\|\s*""")
 private val SECTION_PREFIX = Regex("""^\s*(?:filmes?|movies?|vod|s[eé]ries?|tv shows?)\s*[|:»•/\-–—]+\s*""", RegexOption.IGNORE_CASE)

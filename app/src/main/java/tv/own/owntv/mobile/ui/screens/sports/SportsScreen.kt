@@ -314,7 +314,7 @@ private fun ScoresTab(
             item(key = "onNowHead") { RowHeader(stringResource(R.string.sports_on_channels_now_mobile)) }
             item(key = "onNow") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(onNow, key = { "on-" + it.channel.id }) { row ->
+                    items(GuideSports.oncePerMatch(onNow, facts), key = { "on-" + it.channel.id }) { row ->
                         GuideCard(row, facts[row.item.title], now, config.spoilerFree) { onPlayChannel(row.channel.id) }
                     }
                 }

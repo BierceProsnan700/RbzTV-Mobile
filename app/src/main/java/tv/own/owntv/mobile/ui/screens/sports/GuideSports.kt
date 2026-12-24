@@ -5,14 +5,23 @@ import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.sports.GuideSport
 import tv.own.owntv.core.sports.GuideSportItem
 import tv.own.owntv.core.sports.SportOnChannels
+import tv.own.owntv.core.sports.TeamNames
+import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
+import tv.own.owntv.mobile.sports.GuideFact
 import tv.own.owntv.mobile.sports.GuideMatches
 import tv.own.owntv.mobile.sports.GuidePair
 import tv.own.owntv.mobile.ui.screens.live.ChannelGrouping
 
 /** One card of "Sport on your channels": the programme and the one channel to open. */
-data class OnNowRow(val item: GuideSportItem, val sport: GuideSport, val channel: ChannelEntity) {
+data class OnNowRow(
+    val item: GuideSportItem,
+    val sport: GuideSport,
+    val channel: ChannelEntity,
+    /** The competition another guide names for this match, better than this row's own. */
+    val heading: String? = null,
+) {
     /** The two sides, when the programme is a match. */
     val pair: GuidePair? = GuideMatches.pairOf(item.title)
 }
@@ -38,6 +47,33 @@ object GuideSports {
             }
             .take(limit).toList()
     }
+
+    /**
+     * A match once, on the channel the local guide names. A list's channels may also be read against a foreign
+     * guide of the same name (ESPN's American one), which puts the match on a channel that shows something
+     * else here; its titles say "vs.", where a Brazilian guide says "x".
+     */
+    fun oncePerMatch(rows: List<OnNowRow>, facts: Map<String, GuideFact>): List<OnNowRow> =
+        rows.groupBy { row -> matchKey(row, facts[row.item.title]) ?: row.channel.id }.values.map { same ->
+            val best = same.minBy { FOREIGN.containsMatchIn(it.item.title) }
+            val fact = facts[best.item.title]
+            val names = (listOf(best) + same).mapNotNull { it.pair?.competition }
+            best.copy(heading = names.firstOrNull { fits(it, fact?.match) })
+        }
+
+    private fun matchKey(row: OnNowRow, fact: GuideFact?): Any? {
+        val pair = row.pair ?: return null
+        fact?.match?.let { return it.key }
+        val sides = listOf(fact?.left?.id.orEmpty(), fact?.right?.id.orEmpty())
+        if (sides.none { it.isEmpty() }) return sides.sorted() to fact?.confirmed
+        return setOf(TeamNames.tokens(pair.left), TeamNames.tokens(pair.right))
+    }
+
+    /** A guide files college games under "NFL"; ESPN knows better. */
+    private fun fits(competition: String, match: Match?): Boolean =
+        !(match?.leagueSlug == "college-football" && competition.equals("NFL", ignoreCase = true))
+
+    private val FOREIGN = Regex("""\s(?:vs?\.?|at)\s""", RegexOption.IGNORE_CASE)
 
     /** Copies of a channel share a key, as in the TV list. */
     private fun keyOf(channel: ChannelEntity): Any = ChannelGrouping.keyOf(channel.matchName) ?: channel.id

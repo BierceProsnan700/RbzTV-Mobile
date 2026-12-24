@@ -184,6 +184,7 @@
 2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	a
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	all
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	arg.1
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	bra.
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	bra.1
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	bra.2
 2	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatchData.kt	college-football
@@ -775,6 +776,7 @@
 1	regex	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	[^\\p{L}\\p{N}]+
 1	regex	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	\\(((?:19|20)\\d{2})\\)
 1	regex	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	\\p{Mn}+
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	\\s*\\|\\s*
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	\\s+
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	^\\s*(?:filmes?|movies?|vod|s[eé]ries?|tv shows?)\\s*[|:»•/\\-–—]+\\s*
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	fhd
@@ -783,6 +785,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	movie_language
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	rbztv
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	uhd
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MovieGrouping.kt	·
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MoviePage.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MoviePage.kt	$text $n
 1	url	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MoviePage.kt	w1280
@@ -1399,8 +1402,11 @@
 2	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/customize/CustomizeSpanUi.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/customize/CustomizeViewModel.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	NFL
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\\bgp\\b|grande pr[eê]mio|grand prix|f[oó]rmula|motogp|stock car
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\\s(?:vs?\\.?|at)\\s
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	ao vivo|\\blive\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	college-football
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	da
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	das
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	de
@@ -1431,7 +1437,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	tabs
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	• – •
 2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	★
-1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	\0
+2	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	${scoreText(m.sport, home.score)} – ${scoreText(m.sport, away.score)}
 2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	–
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	– : –

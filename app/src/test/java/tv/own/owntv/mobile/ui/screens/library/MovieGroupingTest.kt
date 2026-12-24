@@ -72,6 +72,6 @@ class MovieGroupingTest {
         assertEquals("Ação", shortCategoryName("Filmes | Ação"))
         assertEquals("Drama", shortCategoryName("SÉRIES - Drama"))
         assertEquals("Filmes de Natal", shortCategoryName("Filmes de Natal"))
-        assertEquals("Doramas | Drama", shortCategoryName("Doramas | Drama"))
+        assertEquals("Doramas · Drama", shortCategoryName("Doramas | Drama"))
     }
 }

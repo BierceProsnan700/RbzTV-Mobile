@@ -137,14 +137,14 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                row.pair?.competition ?: fact?.confirmed?.let { sportLabel(it) } ?: guideSportLabel(row.sport),
+                row.heading ?: fact?.confirmed?.let { sportLabel(it) } ?: guideSportLabel(row.sport),
                 style = stageText(11.5f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             when {
                 match?.isLive == true -> LiveMark(stringResource(R.string.player_live) + sep + clockText(match))
                 match?.state == MatchState.POST -> Text(match.statusText, style = stageText(12f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 item.startMs > now -> Text(timeText(item.startMs), style = stageText(12f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                else -> Text(stringResource(R.string.sports_until, timeText(item.stopMs)), style = stageText(12f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                else -> Text((if (fact?.repeat == true) stringResource(R.string.rbz_repeat) + sep else "") + stringResource(R.string.sports_until, timeText(item.stopMs)), style = stageText(12f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         val pair = row.pair

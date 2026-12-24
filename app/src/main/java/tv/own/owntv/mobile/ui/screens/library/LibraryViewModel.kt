@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -91,6 +92,8 @@ data class VodCategory(
     val sourceId: Long? = null,
     val locked: Boolean = false,
     val sealed: Boolean = false,
+    /** The other folders of the same name (a category split over playlists), shown as this one. */
+    val also: List<Long> = emptyList(),
 ) {
     enum class BuiltIn { ALL, FAVORITES, HISTORY }
 }
@@ -231,7 +234,7 @@ class LibraryViewModel(
             alphabetical = sort == SettingsRepository.SortMode.ALPHA,
         )
         val sourceOf = cats.associateBy({ it.id }, { it.sourceId })
-        buildList {
+        joinSameNames(buildList {
             add(VodCategory(LiveKey.All, builtIn = VodCategory.BuiltIn.ALL))
             add(VodCategory(LiveKey.Favorites, builtIn = VodCategory.BuiltIn.FAVORITES))
             add(VodCategory(LiveKey.History, builtIn = VodCategory.BuiltIn.HISTORY))
@@ -246,8 +249,17 @@ class LibraryViewModel(
                     ),
                 )
             }
-        }
+        })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The other folders shown as each joined one, by its id. */
+    private val joinedFolders: StateFlow<Map<Long, List<Long>>> = categories
+        .map { list -> list.filter { it.also.isNotEmpty() }.associate { (it.key as LiveKey.Folder).id to it.also } }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** The folders behind [key]: one, or every one of its name. */
+    private fun foldersOf(key: LiveKey.Folder, joined: Map<Long, List<Long>> = joinedFolders.value): List<Long> = listOf(key.id) + joined[key.id].orEmpty()
 
     /** Every entry's count for the categories sheet — read only while the sheet is open. */
     val categoryCounts: StateFlow<Map<LiveKey, Int>> = combine(ctx, mediaType, hiddenCategoryIds, categories, ::CountArgs)
@@ -265,7 +277,10 @@ class LibraryViewModel(
             // A sealed folder shows no count: how many titles it holds is the lock's business.
             val folders = (if (movie) movieDao.observeCountsByCategory(ids.ifEmpty { listOf(-1L) }) else seriesDao.observeCountsByCategory(ids.ifEmpty { listOf(-1L) }))
                 .map { rows -> rows.filter { it.categoryId !in sealed }.associate { LiveKey.Folder(it.categoryId) as LiveKey to it.itemCount } }
-            combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }
+            combine(single + folders) { parts ->
+                val all = parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m }
+                all + items.filter { it.also.isNotEmpty() }.associate { c -> c.key to (all[c.key] ?: 0) + c.also.sumOf { all[LiveKey.Folder(it)] ?: 0 } }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
@@ -294,7 +309,8 @@ class LibraryViewModel(
         viewModelScope.launch {
             val c = ctx.value
             if (c.profileId < 0) return@launch
-            categoryEditor.hide(c.profileId, mediaType.value, key)
+            val folders = if (key is LiveKey.Folder) foldersOf(key).map { LiveKey.Folder(it) } else listOf(key)
+            folders.forEach { categoryEditor.hide(c.profileId, mediaType.value, it) }
             // The strip is about to lose this chip; leaving it selected would show a folder that is
             // no longer there.
             if (selected.value == key) select(LiveKey.All)
@@ -346,6 +362,7 @@ class LibraryViewModel(
         val hidden: Set<Long>,
         val query: String = "",
         val sort: SettingsRepository.SortMode = SettingsRepository.SortMode.PLAYLIST,
+        val joined: Map<Long, List<Long>> = emptyMap(),
     )
 
     private val _query = MutableStateFlow("")
@@ -367,6 +384,34 @@ class LibraryViewModel(
             .combine(orderedContexts) { args, _ -> args }
             .combine(_query.debounce(SEARCH_DEBOUNCE_MS)) { args, q -> args.copy(query = q.trim()) }
             .combine(sort) { args, s -> args.copy(sort = s) }
+            .combine(joinedFolders) { args, j -> args.copy(joined = j) }
+
+    /** A joined category's titles read whole, so one order runs through all its folders. */
+    private fun <T : Any> joinedPage(
+        args: Args,
+        folders: List<Long>,
+        read: suspend (folder: Long, context: String) -> List<T>,
+        nameKey: (T) -> String,
+        rating: (T) -> Double?,
+        addedAt: (T) -> Long?,
+        itemKey: (T) -> String,
+        folderOf: (T) -> Long?,
+    ): Flow<PagingData<T>> = kotlinx.coroutines.flow.flow {
+        val contexts = folderContextKeys.value
+        val words = tv.own.owntv.core.database.entity.nameKeyOf(args.query)
+        val all = folders.flatMap { id -> read(id, contexts[id].orEmpty()) }
+            .filter { words.isEmpty() || words in nameKey(it) }
+            // Moved to a category of the user's: it left the folder it came from.
+            .filter { t -> args.cust.movedFromOrigin[itemKey(t)]?.let { it != contexts[folderOf(t)] } ?: true }
+        val sorted = when (args.sort) {
+            SettingsRepository.SortMode.PLAYLIST -> all
+            SettingsRepository.SortMode.ALPHA -> all.sortedBy(nameKey)
+            SettingsRepository.SortMode.RATING -> all.sortedByDescending { rating(it) ?: 0.0 }
+            SettingsRepository.SortMode.DATE_ADDED -> all.sortedByDescending { addedAt(it) ?: 0L }
+        }
+        val done = androidx.paging.LoadState.NotLoading(endOfPaginationReached = true)
+        emit(PagingData.from(sorted, androidx.paging.LoadStates(done, done, done)))
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
 
     /** The films of the current selection. Collected only while the Movies tab is on screen. */
     val movies: Flow<PagingData<VodItem>> =
@@ -375,10 +420,16 @@ class LibraryViewModel(
             .combine(MovieLanguage.chosen) { args, language -> args to language }
             .flatMapLatest { (args, language) ->
                 val (key, c, cust, hidden, query, sort) = args
+                val folders = (key as? LiveKey.Folder)?.let { foldersOf(it, args.joined) }.orEmpty()
                 if (c.profileId < 0) {
                     flowOf(PagingData.empty())
                 } else {
-                    Pager(pagingConfig()) {
+                    (if (folders.size > 1) joinedPage(
+                        args, folders,
+                        read = { id, context -> movieDao.snapshotByCategoryManual(id, c.profileId, context, false, Int.MAX_VALUE) },
+                        nameKey = { it.nameKey }, rating = { it.rating }, addedAt = { it.addedAt },
+                        itemKey = { CustomizeKeys.movie(it) }, folderOf = { it.categoryId },
+                    ) else Pager(pagingConfig()) {
                         moviePagingSource(
                             key = key,
                             profileId = c.profileId,
@@ -390,7 +441,7 @@ class LibraryViewModel(
                             contextKey = { folderContextKeys.value[it] },
                             hasManualOrder = { it in orderedContexts.value },
                         )
-                    }.flow.map { paging ->
+                    }.flow).map { paging ->
                         val listed = paging.customized(key, cust, hidden, { CustomizeKeys.movie(it) }, { it.categoryId })
                         if (!MovieGrouping.appliesTo(key)) return@map listed.map { m -> m.asItem(cust) }
                         // Once each, by its title alone: the film's page offers its copies.
@@ -404,11 +455,18 @@ class LibraryViewModel(
     /** [movies] for shows. */
     val series: Flow<PagingData<VodItem>> =
         args(_selectedSeries, settings.sortSeries)
-            .flatMapLatest { (key, c, cust, hidden, query, sort) ->
+            .flatMapLatest { args ->
+                val (key, c, cust, hidden, query, sort) = args
+                val folders = (key as? LiveKey.Folder)?.let { foldersOf(it, args.joined) }.orEmpty()
                 if (c.profileId < 0) {
                     flowOf(PagingData.empty())
                 } else {
-                    Pager(pagingConfig()) {
+                    (if (folders.size > 1) joinedPage(
+                        args, folders,
+                        read = { id, context -> seriesDao.snapshotByCategoryManual(id, c.profileId, context, false, Int.MAX_VALUE) },
+                        nameKey = { it.nameKey }, rating = { it.rating }, addedAt = { it.addedAt },
+                        itemKey = { CustomizeKeys.series(it) }, folderOf = { it.categoryId },
+                    ) else Pager(pagingConfig()) {
                         seriesPagingSource(
                             key = key,
                             profileId = c.profileId,
@@ -420,7 +478,7 @@ class LibraryViewModel(
                             contextKey = { folderContextKeys.value[it] },
                             hasManualOrder = { it in orderedContexts.value },
                         )
-                    }.flow.map { paging ->
+                    }.flow).map { paging ->
                         val listed = paging.customized(key, cust, hidden, { CustomizeKeys.series(it) }, { it.categoryId })
                         if (!MovieGrouping.appliesTo(key)) return@map listed.map { s -> s.asItem(cust) }
                         // Once each: the show's page joins the episodes of its copies.
@@ -500,22 +558,22 @@ class LibraryViewModel(
         val cust = customize.observeVisible(c.profileId, type).first()
         if (cust.seals(key)) return emptyList()
         val ids = c.sourceIdsFor(type).ifEmpty { listOf(-1L) }
-        val context = categoryContextKey(key).orEmpty()
+        val contexts = folderContextKeys.value
         // Copies and the other language fall away, so more is read than shown.
         val limit = if (movies && language == MovieLanguage.SUBTITLED) SHELF_SIZE * 25 else SHELF_SIZE * 4
         fun stays(itemKey: String, categoryId: Long?) = itemKey !in cust.hiddenItems && !cust.sealsItemIn(categoryId) &&
-            (key !is LiveKey.Folder || cust.movedFromOrigin[itemKey] != context)
+            (key !is LiveKey.Folder || cust.movedFromOrigin[itemKey].let { it == null || it != contexts[categoryId] })
         val grouping = MovieGrouping()
         val items = if (movies) {
             when (key) {
-                is LiveKey.Folder -> movieDao.snapshotByCategoryManual(key.id, c.profileId, context, false, limit)
+                is LiveKey.Folder -> foldersOf(key).flatMap { movieDao.snapshotByCategoryManual(it, c.profileId, contexts[it].orEmpty(), false, limit) }
                 is LiveKey.Custom -> customCategoryDao.snapshotMovies(c.profileId, key.id, ids, false, limit)
                 else -> emptyList<MovieEntity>()
             }.filter { stays(CustomizeKeys.movie(it), it.categoryId) && language.passes(it.name) && grouping.shows(it.id, it.name, it.year) }
                 .take(SHELF_SIZE).map { it.asTitle(cust) }
         } else {
             when (key) {
-                is LiveKey.Folder -> seriesDao.snapshotByCategoryManual(key.id, c.profileId, context, false, limit)
+                is LiveKey.Folder -> foldersOf(key).flatMap { seriesDao.snapshotByCategoryManual(it, c.profileId, contexts[it].orEmpty(), false, limit) }
                 is LiveKey.Custom -> customCategoryDao.snapshotSeries(c.profileId, key.id, ids, false, limit)
                 else -> emptyList<SeriesEntity>()
             }.filter { stays(CustomizeKeys.series(it), it.categoryId) && grouping.shows(it.id, it.name, it.year) }.take(SHELF_SIZE).map { it.asTitle(cust) }
@@ -1061,3 +1119,21 @@ internal fun episodeFileName(name: String, episodeNumber: Int, containerExt: Str
 
 /** Where films go on disk. Core owns the name so the two apps cannot drift apart. */
 internal val MOVIES_DIR: String = MediaFolders.MOVIES
+
+/**
+ * Folders that read the same on this screen as one category, in the first one's place: playlists often split
+ * "Animes | Animação" over several files. A locked folder stays by itself, so its lock covers what it says.
+ */
+internal fun joinSameNames(categories: List<VodCategory>): List<VodCategory> {
+    fun nameOf(c: VodCategory): String? =
+        if (c.key !is LiveKey.Folder || c.locked || c.sealed) null else shortCategoryName(tv.own.owntv.core.live.ProviderTags.parse(c.title.orEmpty()).name).lowercase()
+    val byName = categories.groupBy(::nameOf)
+    val taken = HashSet<String>()
+    return categories.mapNotNull { c ->
+        val name = nameOf(c) ?: return@mapNotNull c
+        if (!taken.add(name)) return@mapNotNull null
+        val same = byName.getValue(name)
+        if (same.size == 1) c
+        else c.copy(also = same.drop(1).map { (it.key as LiveKey.Folder).id }, sourceId = c.sourceId.takeIf { s -> same.all { it.sourceId == s } })
+    }
+}

@@ -153,7 +153,7 @@ class DetailViewModel(
         }
         _titlePage.value = TitlePage(
             tmdbWins = mode.tmdbWins,
-            categoryName = category?.let { ProviderTags.parse(it.name).name },
+            categoryName = category?.let { shortCategoryName(ProviderTags.parse(it.name).name) },
             more = more,
         )
         if (mode.enrich) {
@@ -167,7 +167,7 @@ class DetailViewModel(
         val mode = settings.metadataMode.first()
         _titlePage.value = TitlePage(
             tmdbWins = mode.tmdbWins,
-            categoryName = show.categoryId?.let { categoryDao.getById(it) }?.let { ProviderTags.parse(it.name).name },
+            categoryName = show.categoryId?.let { categoryDao.getById(it) }?.let { shortCategoryName(ProviderTags.parse(it.name).name) },
         )
         if (mode.enrich) {
             val meta = runCatching { metadata.resolveSeries(show) }.getOrNull()

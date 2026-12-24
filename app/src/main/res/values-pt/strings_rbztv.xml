@@ -49,4 +49,5 @@
     <string name="rbz_dubbed_tag">DUB</string>
     <string name="rbz_subtitled_tag">LEG</string>
     <string name="rbz_choose_version">Escolha a versão</string>
+    <string name="rbz_repeat">Reprise</string>
 </resources>

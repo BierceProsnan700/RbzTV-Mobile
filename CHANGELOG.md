@@ -2,6 +2,12 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.12
+
+- **Pesquisa em "Todos"** na Biblioteca, para filmes e séries
+- **Categorias iguais reunidas**: uma categoria dividida em várias listas vira uma só prateleira
+- **Esportes**: cada partida em um só card, no canal que o guia brasileiro indica, e reprises identificadas
+
 ## v1.0.11
 
 - **Episódios sem repetição**: cada episódio aparece uma vez, com título, imagem e sinopse; as etiquetas DUB, LEG e 4K abrem a lista de versões

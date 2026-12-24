@@ -21,6 +21,8 @@ data class GuideFact(
     val match: Match?,
     /** The sport ESPN confirms, by the match or by a list with both sides; null while only the guide says. */
     val confirmed: Sport? = match?.sport,
+    /** ESPN knows both sides and has no such match now: what is on is a recording. */
+    val repeat: Boolean = false,
 )
 
 /** Reads matches off guide titles and compares them with ESPN's; no network. */

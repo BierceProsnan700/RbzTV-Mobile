@@ -29,8 +29,10 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
 
     private class Day(val matches: List<Match>, val at: Long)
 
-    /** The sides as ESPN's team lists have them; [sport] when one list has both. */
-    private class Listed(val left: Team?, val right: Team?, val sport: Sport?)
+    /** The sides as ESPN's team lists have them; [league] when its list has both. */
+    private class Listed(val left: Team?, val right: Team?, val league: League?) {
+        val sport: Sport? get() = league?.sport
+    }
 
     private val days = ConcurrentHashMap<String, Day>()
     private val lists = ConcurrentHashMap<String, List<Team>>()
@@ -68,7 +70,20 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
             sides?.first ?: listed?.left ?: unknown(ask.pair.left),
             sides?.second ?: listed?.right ?: unknown(ask.pair.right),
             sport, match, match?.sport ?: listed?.sport,
+            repeat = match == null && (ask.pair.repeat || isRecording(ask, listed)),
         )
+    }
+
+    /**
+     * Started, both clubs in one of ESPN's leagues, and today's scoreboards read without it: a repeat. Not
+     * said of two Brazilian clubs, whose state championships ESPN mostly leaves out.
+     */
+    private fun isRecording(ask: GuideAsk, listed: Listed?): Boolean {
+        val league = listed?.league ?: return false
+        val now = System.currentTimeMillis()
+        if (ask.startMs > now || league.slug.startsWith("bra.")) return false
+        val boards = dayLeagues(league.sport)
+        return boards.isNotEmpty() && boards.all { b -> days[b.key]?.let { now - it.at < STALE_MS } == true }
     }
 
     private fun unknown(name: String) = Team(id = "", name = name)
@@ -86,7 +101,7 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
             val list = teamList(league) ?: continue
             read += list
             val (left, right) = GuideMatches.teamsFor(ask.pair, listOf(list))
-            if (left != null && right != null) return Listed(left, right, league.sport)
+            if (left != null && right != null) return Listed(left, right, league)
         }
         val (left, right) = GuideMatches.teamsFor(ask.pair, read)
         return Listed(left, right, null)

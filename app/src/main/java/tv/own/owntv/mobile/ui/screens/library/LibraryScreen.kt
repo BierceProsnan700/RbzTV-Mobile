@@ -194,7 +194,7 @@ fun LibraryScreen(
     val onShelves = !twoPane && selected == LiveKey.All && !wholeList && query.isBlank() && (folders.isNotEmpty() || categories.isEmpty())
     val shelfState = rememberLazyListState()
     shelfState.ObeyScrollToTop(route, scrollToTop)
-    androidx.activity.compose.BackHandler(enabled = !twoPane && (selected != LiveKey.All || wholeList) && folders.isNotEmpty()) {
+    androidx.activity.compose.BackHandler(enabled = !twoPane && (selected != LiveKey.All || wholeList || query.isNotEmpty()) && folders.isNotEmpty()) {
         wholeList = false
         vm.setQuery("")
         vm.select(LiveKey.All)
@@ -279,9 +279,10 @@ fun LibraryScreen(
         )
         // `.tools`: the search field takes the room, then the order and Grid | List at the right. No categories
         // tool: the crumb under the title opens the same sheet.
-        // The shelves need none of it, but say so when a language leaves titles out.
-        if (!onShelves) Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = CHIPS_TOP, bottom = 14.dp),
+        // On the shelves only the search and the language: typing turns them into the list of what is found, and
+        // the field is the same one throughout, so it keeps the keyboard.
+        Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = CHIPS_TOP, bottom = if (onShelves) 2.dp else 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -296,7 +297,7 @@ fun LibraryScreen(
             // ("Hinzugefügt am" at a large font) shortens at 150 dp rather than squeezing the field to its icon.
             // Favorites and History keep their own order: "Newest first", and nothing to choose.
             val fixedOrder = selected.hasFixedOrder
-            StageTool(
+            if (!onShelves) StageTool(
                 onClick = { sortOpen = true },
                 icon = MobileIcons.Sort,
                 // Movies share the row with the language, so their order is the icon alone.
@@ -316,21 +317,12 @@ fun LibraryScreen(
                 )
             }
             val views = SettingsRepository.VodViewMode.entries
-            StageSegmented(
+            if (!onShelves) StageSegmented(
                 options = views.map { stringResource(it.labelRes()) },
                 selected = views.indexOf(viewMode),
                 onSelect = { vm.setViewMode(views[it]) },
                 icons = listOf(MobileIcons.GridView, MobileIcons.FormatListBulleted),
                 iconOnly = true,
-            )
-        }
-        else if (movies && language != MovieLanguage.ALL) Row(Modifier.padding(start = 14.dp, end = 14.dp, top = CHIPS_TOP)) {
-            StageTool(
-                onClick = { languageOpen = true },
-                label = stringResource(R.string.rbz_language),
-                value = stringResource(language.labelRes()),
-                trailingIcon = MobileIcons.KeyboardArrowDown,
-                on = true,
             )
         }
         // Empty only once the first page has actually come back — otherwise every category change
