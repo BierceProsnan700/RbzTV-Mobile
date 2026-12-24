@@ -40,7 +40,7 @@ fun DatabaseMigrationScreen() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CircularProgressIndicator(color = Color(0xFF4FD1C5))
+            CircularProgressIndicator(color = Color(0xFF6EA0FF))
             Text(stringResource(R.string.database_migration_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White, textAlign = TextAlign.Center)
             Text(stringResource(R.string.database_migration_body), fontSize = 15.sp, color = Color(0xFFCFCFD6), textAlign = TextAlign.Center)
             Text(stringResource(R.string.database_migration_keep_mobile), fontSize = 14.sp, color = Color(0xFF8A8A94), textAlign = TextAlign.Center)

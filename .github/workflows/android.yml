@@ -261,13 +261,13 @@ jobs:
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
           "$APKSIGNER" verify --print-certs "$ARM_SRC"
 
-      - name: Name the APK (OwnTV-Mobile-v<version>)
+      - name: Name the APK (RbzTV-v<version>)
         run: |
           mkdir -p dist
           if [ "$IS_TAG" = "true" ]; then
-            OUT="OwnTV-Mobile-v${{ steps.ver.outputs.name }}.apk"
+            OUT="RbzTV-v${{ steps.ver.outputs.name }}.apk"
           else
-            OUT="OwnTV-Mobile-dev-${GITHUB_SHA::7}.apk"
+            OUT="RbzTV-dev-${GITHUB_SHA::7}.apk"
           fi
           cp "$ARM_SRC" "dist/$OUT"
           echo "APK_OUT=$OUT" >> "$GITHUB_ENV"
@@ -276,8 +276,8 @@ jobs:
           # version name. There is no always-latest copy of either: this app has no in-app updater
           # and no Downloader-style sideload audience, which is what that fixed URL exists for on TV.
           if [ "$IS_TAG" = "true" ] && [ -n "$X86_SRC" ]; then
-            cp "$X86_SRC" "dist/OwnTV-Mobile-x86_64-v${{ steps.ver.outputs.name }}.apk"
-            echo "Packaged dist/OwnTV-Mobile-x86_64-v${{ steps.ver.outputs.name }}.apk"
+            cp "$X86_SRC" "dist/RbzTV-x86_64-v${{ steps.ver.outputs.name }}.apk"
+            echo "Packaged dist/RbzTV-x86_64-v${{ steps.ver.outputs.name }}.apk"
           fi
 
       - name: Upload APK artifact
@@ -324,10 +324,10 @@ jobs:
         if: env.IS_TAG == 'true'
         uses: softprops/action-gh-release@v3
         with:
-          name: OwnTV Mobile ${{ github.ref_name }}
+          name: RbzTV ${{ github.ref_name }}
           files: |
             dist/${{ env.APK_OUT }}
-            dist/OwnTV-Mobile-x86_64-v${{ steps.ver.outputs.name }}.apk
+            dist/RbzTV-x86_64-v${{ steps.ver.outputs.name }}.apk
           body_path: dist/RELEASE_NOTES.md
           # Must stay false: it appends GitHub's auto commit/PR list under the body, burying the
           # hand-written notes.

@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.pluralStringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tv.own.owntv.mobile.ui.stage.StageTag
 import tv.own.owntv.mobile.ui.stage.StageTagTone
 import tv.own.owntv.mobile.ui.stage.StageTool
-import tv.own.owntv.mobile.ui.stage.stageClickable
 import tv.own.owntv.mobile.ui.stage.drawInnerRing
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,7 +27,6 @@ import tv.own.owntv.mobile.ui.stage.stageText
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,7 +56,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
-import tv.own.owntv.core.companion.CompanionLink
 import tv.own.owntv.core.i18n.SupportedLocales
 import tv.own.owntv.mobile.BuildConfig
 import tv.own.owntv.mobile.R
@@ -129,33 +124,6 @@ fun AboutPage(onOpenLanguage: () -> Unit, modifier: Modifier = Modifier) {
         )
         Text(stringResource(R.string.audio_service_credits), style = stageText(12f, 500), color = palette.muted,
             modifier = Modifier.padding(top = 8.dp))
-        // The Telegram card: the QR drawn from the address (never shipped as a picture, so the two cannot
-        // drift), the group, the address in the accent, and the whole card opens it.
-        val interaction = remember { MutableInteractionSource() }
-        Row(
-            Modifier
-                .padding(top = 16.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(palette.ink.copy(alpha = 0.045f))
-                .stageClickable(interaction, { openLink(context, "https://$TELEGRAM_LINK") }, null)
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            remember { CompanionLink.renderQr("https://$TELEGRAM_LINK") }?.let { qr ->
-                Image(
-                    bitmap = qr.asImageBitmap(),
-                    contentDescription = stringResource(R.string.settings_telegram_qr),
-                    modifier = Modifier.size(84.dp).clip(RoundedCornerShape(10.dp)).background(Color.White).padding(6.dp),
-                )
-            }
-            Column {
-                Text(stringResource(R.string.settings_join_telegram), style = stageText(14f, 800), color = palette.text)
-                Text(TELEGRAM_LINK, style = stageText(11f, 500), color = stageAccent.accent)
-                Text(stringResource(R.string.more_about_scan_mobile), style = stageText(11f, 500), color = palette.muted)
-            }
-        }
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             StageTool(onClick = { openLink(context, "https://$GITHUB_REPO") }, label = GITHUB_NAME, icon = MobileIcons.Translate)
@@ -311,9 +279,8 @@ internal fun loggedWhen(atMs: Long): String {
     }
 }
 
-private const val GITHUB_REPO = "github.com/ahXN00/OwnTV"
+private const val GITHUB_REPO = "github.com/BierceProsnan700/RbzTV-Mobile"
 private const val GITHUB_NAME = "GitHub"
-private const val TELEGRAM_LINK = "t.me/owntvplayer"
 
 
 private fun openLink(context: Context, url: String) {

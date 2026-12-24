@@ -1,3 +1,12 @@
+# RbzTV
+
+RbzTV is a modified version of [OwnTV Mobile](https://github.com/ahXN00/OwnTV_Mobile) by ahXN00, changed from
+December 2026 on: its own name, icon, blue colours, application id and update source, with a simpler phone layout in
+progress. It is not made or supported by the OwnTV project. Licensed under GPLv3, like the original
+(see [LICENSE](LICENSE)). The original README follows.
+
+---
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="extras/brand/app-logos/logo_eggshell_light.png">

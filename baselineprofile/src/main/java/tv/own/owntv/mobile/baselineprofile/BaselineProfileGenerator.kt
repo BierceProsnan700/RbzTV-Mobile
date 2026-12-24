@@ -120,7 +120,7 @@ class BaselineProfileGenerator {
     }
 
     private companion object {
-        const val PACKAGE = "tv.own.owntv.mobile"
+        const val PACKAGE = "br.com.rbztv"
 
         /** The bottom bar's full complement. Fewer are drawn when a playlist has less in it. */
         const val NAV_SLOTS = 5

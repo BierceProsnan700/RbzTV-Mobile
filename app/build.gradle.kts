@@ -30,9 +30,9 @@ plugins {
 }
 
 android {
-    // Distinct from the TV app's tv.own.owntv, so both install side by side on one device and each
-    // keeps its own data. This value can never change after the first release — the launcher label
-    // and icon can.
+    // RbzTV keeps OwnTV Mobile's namespace, so upstream changes still merge. Its applicationId
+    // (br.com.rbztv, below) is its own: it installs beside OwnTV and keeps its own data. That id can
+    // never change after the first release.
     namespace = "tv.own.owntv.mobile"
     compileSdk {
         version = release(37)
@@ -47,7 +47,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "tv.own.owntv.mobile"
+        applicationId = "br.com.rbztv"
         minSdk = 26
         targetSdk = 36
         // CI injects these from the git tag, exactly as in the TV app. The fallbacks are only used

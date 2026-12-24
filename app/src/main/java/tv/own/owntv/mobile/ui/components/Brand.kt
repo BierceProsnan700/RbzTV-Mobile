@@ -4,14 +4,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,7 +53,8 @@ fun BrandMark(icon: AppIcon, size: Dp, modifier: Modifier = Modifier, followAcce
     }
     Box(modifier.size(size)) {
         Image(painterResource(if (small) icon.markSmall else icon.mark), contentDescription = null, modifier = Modifier.fillMaxSize())
-        if (accent != null && icon.isCard(small)) {
+        // RbzTV's own mark (the default icon) has no card triangle to tint.
+        if (accent != null && icon != AppIcon.DEFAULT && icon.isCard(small)) {
             Image(
                 painterResource(if (small) R.drawable.owntv_mark_play_small else R.drawable.owntv_mark_play),
                 contentDescription = null,
@@ -76,20 +83,21 @@ private fun PixelMark(triangle: Color, modifier: Modifier) {
     }
 }
 
-/**
- * The wordmark (the TV's `Wordmark`): lowercase "own" in cream on a dark page (the
- * text colour on a light one), "tv" in the accent, drawn from core's two vectors at [width]; its height
- * follows the 988 × 182 drawing.
- */
+/** The wordmark: the app's name, "Rbz" in the text colour and "TV" in the accent, sized to fit [width]. */
 @Composable
 fun Wordmark(width: Dp, modifier: Modifier = Modifier) {
+    val name = stringResource(R.string.app_name)
     val palette = tv.own.owntv.mobile.ui.stage.LocalStagePalette.current
-    val own = if (palette.isLight) palette.text else WordmarkCream
-    val tv = tv.own.owntv.mobile.ui.stage.stageAccent.accent
-    androidx.compose.foundation.layout.Box(modifier.size(width, width * 182f / 988f)) {
-        Image(painterResource(R.drawable.owntv_wordmark_own), null, Modifier.matchParentSize(), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(own))
-        Image(painterResource(R.drawable.owntv_wordmark_tv), null, Modifier.matchParentSize(), colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tv))
-    }
+    val accent = tv.own.owntv.mobile.ui.stage.stageAccent.accent
+    Text(
+        text = buildAnnotatedString {
+            append(name.dropLast(2))
+            withStyle(SpanStyle(color = accent)) { append(name.takeLast(2)) }
+        },
+        style = tv.own.owntv.mobile.ui.stage.stageText(width.value * 0.22f, 800),
+        color = palette.text,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.widthIn(max = width),
+    )
 }
-
-private val WordmarkCream = Color(0xFFFFF6EE)

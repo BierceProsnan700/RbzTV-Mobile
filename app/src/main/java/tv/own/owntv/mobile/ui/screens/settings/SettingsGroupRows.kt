@@ -404,7 +404,7 @@ private fun AccentSwatches(presets: List<Color>, current: Color) {
 @Composable
 private fun AccentSheet(vm: SettingsViewModel, isDark: Boolean, onDismiss: () -> Unit) {
     val custom = vm.settings.customAccent.pref("")
-    val preset = vm.settings.accent.pref(AccentColor.TEAL)
+    val preset = vm.settings.accent.pref(AccentColor.BLUE)
     val hexes = AccentColor.entries.map { "#%06X".format(it.roles(isDark).primary and 0xFFFFFF) }
     ColorPickerSheet(
         title = stringResource(R.string.settings_accent),

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Launch-window background. Same brand background as the TV app so the two apps look like one
-         product on a device that has both installed. -->
-    <color name="owntv_window_bg">#040e0b</color>
+    <!-- Launch-window background. RbzTV navy. -->
+    <color name="owntv_window_bg">#0a0f1c</color>
+    <!-- The RbzTV icon tile. -->
+    <color name="rbztv_blue">#2f6bff</color>
 </resources>

@@ -28,9 +28,7 @@
         <item name="android:windowSplashScreenBrandingImage">@drawable/owntv_splash_name_board</item>
     </style>
     <style name="Theme.OwnTVMobile.Starting.Eggshell">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_eggshell</item>
-        <item name="windowSplashScreenAnimationDuration">800</item>
-        <item name="android:windowSplashScreenBrandingImage">@drawable/owntv_splash_name_eggshell</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_static_eggshell</item>
     </style>
     <style name="Theme.OwnTVMobile.Starting.Olive">
         <item name="windowSplashScreenAnimatedIcon">@drawable/owntv_splash_olive</item>

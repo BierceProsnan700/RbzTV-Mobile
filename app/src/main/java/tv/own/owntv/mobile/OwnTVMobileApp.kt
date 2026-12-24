@@ -97,7 +97,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         // This app's own releases, not the television's. Left at its default, an update check here
         // would offer OwnTV-v*.apk — a different applicationId, which the installer refuses after
         // the whole download.
-        CoreBuildInfo.releaseRepo = "ahXN00/OwnTV_Mobile"
+        CoreBuildInfo.releaseRepo = "BierceProsnan700/RbzTV-Mobile"
         // Fixed for this process before any player exists: the setting applies only after a restart.
         tv.own.owntv.core.player.FfmpegAudioSetting.load(this)
         // First thing after the context exists: a crash from here on leaves a trace on disk instead
@@ -165,6 +165,17 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
                 liveModule, libraryModule, guideModule, homeModule, searchModule,
                 downloadsModule, settingsModule, sportsModule,
             )
+        }
+        // RbzTV starts blue. Core's own default accent is teal, so the first run stores blue once; a
+        // colour the user picks later is never touched.
+        val firstRun = getSharedPreferences("rbztv", MODE_PRIVATE)
+        if (!firstRun.getBoolean("accent_set", false)) {
+            appScope.launch {
+                runCatching {
+                    GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
+                        .setAccent(tv.own.owntv.core.theme.AccentColor.BLUE)
+                }.onSuccess { firstRun.edit().putBoolean("accent_set", true).apply() }
+            }
         }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start", or
         // older than the chosen hours) — well after launch, so it never competes with the first screen.

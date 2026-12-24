@@ -39,7 +39,7 @@ import tv.own.owntv.mobile.ui.stage.StagePalette
 fun MobileTheme(content: @Composable () -> Unit) {
     val settings: SettingsRepository = koinInject()
     val themeMode by settings.themeMode.collectAsStateWithLifecycle(ThemeMode.DARK)
-    val accent by settings.accent.collectAsStateWithLifecycle(AccentColor.TEAL)
+    val accent by settings.accent.collectAsStateWithLifecycle(AccentColor.BLUE)
     val customAccent by settings.customAccent.collectAsStateWithLifecycle("")
     val uiZoomPercent by settings.uiZoomPercent.collectAsStateWithLifecycle(UiZoom.DEFAULT)
     val fonts by settings.fontCustomization.collectAsStateWithLifecycle(FontCustomization())
@@ -126,4 +126,4 @@ val LocalAnimations = staticCompositionLocalOf { AnimationLevel.FULL }
  * Nothing drawn over video reads `colorScheme.primary`: in the light theme that is a dark accent on
  * a dark scene.
  */
-val LocalAccentOnVideo = staticCompositionLocalOf { Color(AccentColor.TEAL.roles(isDark = true).primary) }
+val LocalAccentOnVideo = staticCompositionLocalOf { Color(AccentColor.BLUE.roles(isDark = true).primary) }
