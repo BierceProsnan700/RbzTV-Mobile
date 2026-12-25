@@ -40,7 +40,6 @@ import java.util.Calendar
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.RecordingEntity
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
-import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.recording.RecordingSchedule
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
@@ -102,7 +101,7 @@ internal fun ScheduleRecordingSheet(
         value = if (startMs != null && stopMs != null) clashesFor(startMs, stopMs) else emptyList()
     }
     val sep = stringResource(R.string.content_epg_bits_separator)
-    val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
+    val name = remember(channel.name) { channelTitle(channel.name) }
     val title = stringResource(R.string.recording_schedule)
 
     MobileBottomSheet(onDismissRequest = onDismiss, title = title) {

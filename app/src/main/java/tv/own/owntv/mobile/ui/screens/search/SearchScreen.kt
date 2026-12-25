@@ -57,6 +57,7 @@ import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.screens.home.formatRating
 import tv.own.owntv.mobile.ui.screens.home.groupedCountText
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.shell.PageCrumb
 import tv.own.owntv.mobile.ui.shell.ProvidePageCrumb
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
@@ -68,7 +69,6 @@ import tv.own.owntv.mobile.ui.stage.StagePlaylistMark
 import tv.own.owntv.mobile.ui.stage.StageRow
 import tv.own.owntv.mobile.ui.stage.StageSearchField
 import tv.own.owntv.mobile.ui.stage.StageTabs
-import tv.own.owntv.mobile.ui.stage.StageTag
 import tv.own.owntv.mobile.ui.stage.StageTool
 import tv.own.owntv.mobile.ui.stage.stageGlass
 import tv.own.owntv.mobile.ui.stage.stageText
@@ -268,7 +268,7 @@ private fun LogoPlate(channel: ChannelEntity) {
 @Composable
 private fun ChannelResult(channel: ChannelEntity, category: String?, now: String?, mark: PlaylistMark?, onClick: () -> Unit) {
     val palette = LocalStagePalette.current
-    val name = remember(channel.name) { ProviderTags.parse(channel.name) }
+    val name = remember(channel.name) { channelTitle(channel.name) }
     val sep = stringResource(R.string.content_epg_bits_separator)
     val line = listOfNotNull(
         category?.takeIf { it.isNotBlank() }?.let { ProviderTags.parse(it).name },
@@ -278,11 +278,10 @@ private fun ChannelResult(channel: ChannelEntity, category: String?, now: String
     StageRow(onClick = onClick, height = 62.dp) {
         LogoPlate(channel)
         Column(Modifier.weight(1f)) {
-            Text(name.name, style = stageText(14.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = stageText(14.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (line.isNotEmpty()) Text(line, style = stageText(12f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            name.tags.forEach { StageTag(it) }
             mark?.let { StagePlaylistMark(it) }
         }
     }
@@ -294,7 +293,7 @@ private fun ProgrammeResult(channel: ChannelEntity, title: String, startMs: Long
     val palette = LocalStagePalette.current
     val locales = LocalConfiguration.current.locales
     val times = remember(locales) { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT) }
-    val line = ProviderTags.parse(channel.name).name + stringResource(R.string.content_epg_bits_separator) +
+    val line = channelTitle(channel.name) + stringResource(R.string.content_epg_bits_separator) +
         stringResource(R.string.content_live_time_range_plain, times.format(java.util.Date(startMs)), times.format(java.util.Date(stopMs)))
     StageRow(onClick = onClick, height = 62.dp) {
         LogoPlate(channel)

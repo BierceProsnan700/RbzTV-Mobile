@@ -34,6 +34,7 @@ class ChannelSources(
     private val sourceDao: SourceDao,
     private val categoryDao: CategoryDao,
     private val profileDao: ProfileDao,
+    private val qualities: SourceQualities,
 ) {
     suspend fun withCopies(channel: ChannelEntity, versions: List<ChannelVersion>): List<ChannelVersion> = withContext(Dispatchers.IO) {
         val key = ChannelGrouping.keyOf(channel.matchName) ?: return@withContext versions
@@ -55,14 +56,16 @@ class ChannelSources(
                 val shown = cust.itemNames[CustomizeKeys.channel(it)] ?: it.name
                 ChannelVersion(
                     channel = it,
-                    name = ProviderTags.parse(shown).name,
+                    name = channelTitle(shown),
                     tags = ProviderTags.parse(it.name).tags,
                     qualityRank = ChannelFacets.of(it.matchName).qualityRank,
                     categoryName = it.categoryId?.let(names::get),
                     playlistName = playlists[it.sourceId],
                 )
             }
-        if (copies.isEmpty()) versions else ChannelVersionRules.ordered(versions + copies, ids, channel.id)
+        // What was measured outranks what the name says: a "4K" that carries 720p goes behind a real 1080p.
+        val ranked = (versions + copies).map { v -> qualities.of(v.channel)?.let { v.copy(qualityRank = it.rank) } ?: v }
+        ChannelVersionRules.ordered(ranked, ids, channel.id)
     }
 
     /** Channels of any playlist whose name has this one's words. A number is left to the key: "01" is not found by "1". */

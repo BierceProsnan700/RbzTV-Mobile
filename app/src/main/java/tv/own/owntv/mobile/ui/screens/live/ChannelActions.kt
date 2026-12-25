@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
-import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageIcon
@@ -173,7 +172,7 @@ fun ChannelMenu(
             }
         }
         val sep = stringResource(R.string.content_epg_bits_separator)
-        val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
+        val name = remember(channel.name) { channelTitle(channel.name) }
         ContentMenuSheet(
             menu = ContentMenu.LIVE,
             title = listOfNotNull(channel.number?.takeIf { it > 0 }?.let(::formatYear), name).joinToString(sep),
@@ -273,7 +272,7 @@ private fun RenameChannelDialog(
     val save = { onSet(text.trim().takeIf { it.isNotEmpty() }); onDismiss() }
     // Stage sheet: the name field, Save, Reset (the provider's name back), Cancel.
     MobileBottomSheet(onDismissRequest = onDismiss, title = title) {
-        StageSheetHeader(title = title, subtitle = remember(channel.name) { ProviderTags.parse(channel.name).name })
+        StageSheetHeader(title = title, subtitle = remember(channel.name) { channelTitle(channel.name) })
         StageSearchField(
             value = text,
             onValueChange = { text = it },
@@ -397,7 +396,7 @@ internal fun EpgOffsetDialog(
             subtitle = stringResource(R.string.content_epg_offset_channel_description, channelName),
         )
         StageSettingRow(
-            title = remember(channelName) { ProviderTags.parse(channelName).name },
+            title = remember(channelName) { channelTitle(channelName) },
             subtitle = stringResource(
                 if (currentMinutes == null) R.string.content_epg_offset_following_global else R.string.content_epg_offset_channel_only,
                 epgShiftLabel(globalMinutes),

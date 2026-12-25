@@ -1,6 +1,7 @@
 package tv.own.owntv.mobile.ui.screens.live
 
 import java.text.Normalizer
+import tv.own.owntv.core.content.SearchResults
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.live.LiveKey
@@ -60,6 +61,25 @@ internal class ChannelGrouping {
             return words
         }
 
+        /** What a search found, one row for the copies of a channel: they would read the same. The first stands for them. */
+        fun withoutCopies(found: SearchResults): SearchResults {
+            val grouping = ChannelGrouping()
+            return found.copy(channels = found.channels.filter { grouping.shows(it.channel) })
+        }
+
+        /** [name] as it is written, without its quality and alternative marks; empty when it had nothing else. */
+        internal fun withoutQuality(name: String): String {
+            val bare = name.replace(SHOWN_ALTERNATIVE, " ").replace(SHOWN_CODEC, " ")
+                .replace(WORD) { w -> if (w.value.lowercase().let { it in QUALITY || RESOLUTION.matches(it) }) "" else w.value }
+            if (bare == name) return name
+            return bare.replace(EMPTY_BRACKETS, " ").replace(SPACES, " ").trim(*LOOSE)
+        }
+
+        private val WORD = Regex("""[\p{L}\p{N}]+""")
+        private val EMPTY_BRACKETS = Regex("""\(\W*\)|\[\W*\]""")
+        private val SPACES = Regex("""\s+""")
+        private val LOOSE = charArrayOf(' ', '|', '-', '–', ':', '/', '·', '.', ',', '_')
+
         private val ACCENTS = Regex("""\p{Mn}+""")
         private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
         private val STATUS = Regex("""\[(?:not 24/7|geo-?blocked)\]""")
@@ -68,6 +88,8 @@ internal class ChannelGrouping {
 
         /** "H.265", "H 264", "X-265": written apart, it would leave an "h" and a number in the name. */
         private val CODEC = Regex("""\b[hx][\s.\-_]?26[45]\b""")
+        private val SHOWN_CODEC = Regex(CODEC.pattern, RegexOption.IGNORE_CASE)
+        private val SHOWN_ALTERNATIVE = Regex(ALTERNATIVE.pattern, RegexOption.IGNORE_CASE)
         private val RESOLUTION = Regex("""\d{3,4}[pi]|\d{2}fps""")
         private val QUALITY = setOf("hd", "fhd", "uhd", "qhd", "sd", "4k", "8k", "hq", "fullhd", "hevc", "avc", "hdr", "hdr10")
     }

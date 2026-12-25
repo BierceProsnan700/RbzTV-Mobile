@@ -2,6 +2,7 @@ package tv.own.owntv.mobile.ui.player
 
 import tv.own.owntv.mobile.ui.nav.windowWidthDp
 import tv.own.owntv.mobile.ui.nav.windowHeightDp
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.stageGlass
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -538,7 +539,7 @@ private fun ChannelSheetBody(
                 listOfNotNull(
                     stringResource(R.string.shell_now_playing),
                     ch.number?.takeIf { it > 0 }?.let(::formatYear),
-                    ProviderTags.parse(ch.name).name,
+                    channelTitle(ch.name),
                 ).joinToString(sep)
             },
         )

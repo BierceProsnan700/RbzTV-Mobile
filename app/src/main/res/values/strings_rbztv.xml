@@ -57,4 +57,9 @@
     <string name="rbz_trending_job">Background job: %1$s (try %2$d)</string>
     <string name="rbz_main_playlist">Main playlist for Live TV</string>
     <string name="rbz_main_playlist_line">Its categories lead. The others add only the channels it lacks</string>
+    <string name="rbz_quality_measuring">Checking…</string>
+    <string name="rbz_quality_no_answer">No answer</string>
+    <string name="rbz_quality_unknown">Not checked</string>
+    <string name="rbz_quality_measure">Check quality of the rest</string>
+    <string name="rbz_quality_measure_line">The picture may stop for a moment</string>
 </resources>

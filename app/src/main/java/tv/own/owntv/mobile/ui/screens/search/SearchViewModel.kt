@@ -32,6 +32,7 @@ import tv.own.owntv.core.repository.ActiveProfileSources
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.ui.stage.PlaylistMark
+import tv.own.owntv.mobile.ui.screens.live.ChannelGrouping
 
 /**
  * Search, the shipped television's: one field over channels, films, shows and the guide.
@@ -71,7 +72,7 @@ class SearchViewModel(
     ) { q, c -> q to c }
         .flatMapLatest { (q, c) ->
             if (q.length < MIN_QUERY) flowOf(SearchResults())
-            else flow { emit(searchReader.search(c.profileId, c, q)) }
+            else flow { emit(ChannelGrouping.withoutCopies(searchReader.search(c.profileId, c, q))) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
 

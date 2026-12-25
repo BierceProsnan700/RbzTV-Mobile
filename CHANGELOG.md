@@ -14,6 +14,8 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Lista principal**: as outras listas só acrescentam os canais que ela não tem. O canal já conhecido vira fonte, e a categoria sem nada novo some. A principal é a primeira adicionada, ou a escolhida no menu da lista, em Ajustes › Playlists
 - **Troca automática de fonte** passa por todas as listas, até 10 tentativas, começando pelos servidores que ainda não falharam
 - **Filmes e episódios também trocam de fonte** quando o link não abre ou cai, no mesmo idioma e do ponto em que estavam. O próximo episódio vem de outra lista quando a primeira não o tem
+- **Nomes de canais sem marcas de qualidade**: "ESPN FHD H.265" aparece como "ESPN" em todas as telas, e a busca mostra cada canal uma vez
+- **Qualidade real em Fontes**: cada fonte mostra a resolução, o codec e os quadros por segundo lidos do próprio stream, não do nome. A medida fica guardada por 14 dias e também decide qual fonte é tentada primeiro. Fontes no mesmo servidor do canal em uso só são verificadas quando você pede
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
 ## v1.0.13

@@ -1,0 +1,127 @@
+package tv.own.owntv.mobile.ui.screens.live
+
+import android.content.Context
+import java.security.MessageDigest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import tv.own.owntv.core.database.dao.SourceDao
+import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.network.StreamHeaders
+import tv.own.owntv.core.network.StreamingHttpClient
+import tv.own.owntv.core.recording.RecordingManager
+import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.core.settings.SourceOverrides
+import tv.own.owntv.core.stalker.StreamUrlResolver
+import tv.own.owntv.mobile.playback.DataSaverGate
+
+/** What a row of Sources says while its quality is not known. */
+enum class MeasureState { MEASURING, NO_ANSWER }
+
+/**
+ * The real quality of each stream, learned by watching it or by reading its start ([SourceProbe]), and kept
+ * on this phone for [KEEP_MS]. Kept under a digest of the link, which may carry the user's password.
+ */
+class SourceQualities(
+    context: Context,
+    http: StreamingHttpClient,
+    private val sourceDao: SourceDao,
+    private val urls: StreamUrlResolver,
+    private val recordings: RecordingManager,
+    private val dataSaver: DataSaverGate,
+    private val settings: SettingsRepository,
+) {
+    private val prefs = context.getSharedPreferences("rbztv_quality", Context.MODE_PRIVATE)
+    private val probe = SourceProbe(context, http)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _known = MutableStateFlow<Map<String, StreamQuality>>(emptyMap())
+
+    /** By [keyOf] of the stream's link. */
+    val known: StateFlow<Map<String, StreamQuality>> = _known
+
+    init {
+        scope.launch {
+            val oldest = System.currentTimeMillis() - KEEP_MS
+            val kept = HashMap<String, StreamQuality>()
+            val edit = prefs.edit()
+            prefs.all.forEach { (key, value) ->
+                val read = (value as? String)?.let(StreamQuality::decoded)
+                if (read == null || read.first < oldest) edit.remove(key) else kept[key] = read.second
+            }
+            edit.apply()
+            _known.update { kept + it }
+        }
+    }
+
+    fun of(channel: ChannelEntity): StreamQuality? = _known.value[keyOf(channel.streamUrl)]
+
+    /** What the player shows of [channel]. A stream that adapts to the network is remembered at its best. */
+    fun watched(channel: ChannelEntity, quality: StreamQuality) {
+        if (quality.height >= (of(channel)?.height ?: 0)) keep(channel, quality)
+    }
+
+    private fun keep(channel: ChannelEntity, quality: StreamQuality) {
+        val key = keyOf(channel.streamUrl)
+        _known.update { it + (key to quality) }
+        prefs.edit().putString(key, quality.encoded(System.currentTimeMillis())).apply()
+    }
+
+    /** Which of [channels] still have no measure and may be read now, or only if the user asks, beside [playing]. */
+    internal suspend fun plan(channels: List<ChannelEntity>, playing: ChannelEntity): Map<ChannelEntity, MeasureWhen> = withContext(Dispatchers.IO) {
+        val inUse = listOf(playing.streamUrl) + runCatching { recordings.observeRunning().first().map { it.streamUrl } }.getOrDefault(emptyList())
+        val sources = channels.map { it.sourceId }.distinct().associateWith { sourceDao.getById(it) }
+        // On mobile data nothing is downloaded that was not asked for.
+        val metered = dataSaver.isMetered()
+        val sparing = metered && settings.dataSaverNow()
+        channels.filter { it.id != playing.id && of(it) == null }.associateWith { ch ->
+            val source = sources[ch.sourceId]
+            val direct = source != null && !urls.needsResolve(source) && ch.drmConfig == null
+            val decided = MeasureRules.of(MeasureCandidate(ch.id, ch.streamUrl, source?.maxConnections ?: 0, direct), inUse)
+            when {
+                sparing -> MeasureWhen.WATCHED
+                metered && decided == MeasureWhen.NOW -> MeasureWhen.ASKED
+                else -> decided
+            }
+        }
+    }
+
+    /** Reads [channels] one at a time, a server that refuses being left alone from then on. */
+    suspend fun measure(channels: List<ChannelEntity>, onState: (Long, MeasureState?) -> Unit) = withContext(Dispatchers.IO) {
+        val refusing = HashSet<String>()
+        var last: String? = null
+        for (ch in channels) {
+            if (of(ch) != null) continue
+            val host = SourceFallback.hostOf(ch.streamUrl)
+            if (host in refusing) {
+                onState(ch.id, MeasureState.NO_ANSWER)
+                continue
+            }
+            // The panel needs a moment to see the previous connection closed.
+            if (host == last) delay(SAME_SERVER_MS)
+            last = host
+            onState(ch.id, MeasureState.MEASURING)
+            val source = sourceDao.getById(ch.sourceId)
+            val headers = StreamHeaders.decode(SourceOverrides.headersWithReferer(ch.httpHeaders, source))
+            when (val answer = probe.read(ch.streamUrl, source?.userAgent, headers)) {
+                is ProbeAnswer.Picture -> { keep(ch, answer.quality); onState(ch.id, null) }
+                ProbeAnswer.Refused -> { refusing += host; onState(ch.id, MeasureState.NO_ANSWER) }
+                ProbeAnswer.Nothing -> onState(ch.id, MeasureState.NO_ANSWER)
+            }
+        }
+    }
+
+    companion object {
+        private const val KEEP_MS = 14L * 24 * 60 * 60 * 1000
+        private const val SAME_SERVER_MS = 1_500L
+
+        fun keyOf(url: String): String =
+            MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).take(12).joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+    }
+}

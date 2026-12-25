@@ -51,6 +51,7 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.live.displayText
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileIcons
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.player.LivePreviewEngine
 import tv.own.owntv.player.PlaybackFailure
 import tv.own.owntv.player.describe
@@ -239,7 +240,7 @@ private fun Tile(
                         TileSurface(engine = engine, modifier = Modifier.fillMaxSize())
                     }
                 }
-                TileCaption(name = channel.name, audible = audible)
+                TileCaption(name = channelTitle(channel.name), audible = audible)
             }
             // The phone, not the provider: it had already allowed this stream.
             tile.deviceLimit -> Text(

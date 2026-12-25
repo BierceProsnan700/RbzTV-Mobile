@@ -25,11 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
-import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.parser.XtEpgEntry
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageIcon
 import tv.own.owntv.mobile.ui.stage.stageAccent
@@ -49,7 +49,7 @@ internal fun LastChannelCard(channel: ChannelEntity, now: XtEpgEntry?, nowMs: Lo
     val soft = if (quiet) palette.muted else accent.onAccent
     val tile = if (quiet) palette.page else accent.onAccent
     val interaction = remember { MutableInteractionSource() }
-    val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
+    val name = remember(channel.name) { channelTitle(channel.name) }
     Row(
         Modifier
             .padding(horizontal = 18.dp)
@@ -130,14 +130,14 @@ internal fun ChannelGrid(channels: List<ChannelEntity>, onOpen: (ChannelEntity) 
                                 plateOn = palette.cardSolid,
                                 fallback = {
                                     Text(
-                                        initialsOf(ProviderTags.parse(channel.name).name), style = stageText(19f, 800),
+                                        initialsOf(channelTitle(channel.name)), style = stageText(19f, 800),
                                         color = stageAccent.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     )
                                 },
                             )
                         }
                         Text(
-                            remember(channel.name) { ProviderTags.parse(channel.name).name },
+                            remember(channel.name) { channelTitle(channel.name) },
                             style = stageText(13f, 600), color = palette.text, textAlign = TextAlign.Center,
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )

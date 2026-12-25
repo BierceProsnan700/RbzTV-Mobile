@@ -57,4 +57,9 @@
     <string name="rbz_trending_job">Tarefa em segundo plano: %1$s (tentativa %2$d)</string>
     <string name="rbz_main_playlist">Lista principal da TV ao vivo</string>
     <string name="rbz_main_playlist_line">As categorias dela vêm primeiro. As outras só trazem os canais que ela não tem</string>
+    <string name="rbz_quality_measuring">Verificando…</string>
+    <string name="rbz_quality_no_answer">Sem resposta</string>
+    <string name="rbz_quality_unknown">Não verificada</string>
+    <string name="rbz_quality_measure">Verificar qualidade das demais</string>
+    <string name="rbz_quality_measure_line">A imagem pode parar por um momento</string>
 </resources>

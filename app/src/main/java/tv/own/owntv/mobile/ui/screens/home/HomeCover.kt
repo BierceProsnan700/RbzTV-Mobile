@@ -34,6 +34,7 @@ import tv.own.owntv.core.home.HeroItem
 import tv.own.owntv.core.home.homeKey
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileIcons
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
 import tv.own.owntv.mobile.ui.stage.StageButtonStyle
@@ -53,7 +54,7 @@ internal val HeroItem.shownTitle: String
     get() = when (this) {
         is HeroItem.MovieHero -> item.title
         is HeroItem.SeriesHero -> series.name
-        is HeroItem.LiveHero -> channel.name
+        is HeroItem.LiveHero -> channelTitle(channel.name)
     }
 
 private val HeroItem.watchedFraction: Float?

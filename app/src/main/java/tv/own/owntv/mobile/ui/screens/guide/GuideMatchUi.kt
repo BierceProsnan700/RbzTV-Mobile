@@ -32,9 +32,9 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
-import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.screens.live.epgShiftLabel
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
@@ -169,7 +169,7 @@ fun GuideChannelSheet(
 ) {
     val palette = LocalStagePalette.current
     var dialog by remember { mutableStateOf<GuideChannelDialog?>(null) }
-    val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
+    val name = remember(channel.name) { channelTitle(channel.name) }
     if (dialog == null) {
         MobileBottomSheet(onDismissRequest = onDismiss, title = name) {
             StageSheetHeader(
