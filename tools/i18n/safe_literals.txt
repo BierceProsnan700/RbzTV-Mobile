@@ -56,8 +56,6 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.SKIP_FORWARD
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.STOP
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.TOGGLE
-1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/FirstTrendingBuild.kt	pt-BR
-1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/FirstTrendingBuild.kt	trending_pt_br
 6	empty	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	$show $code$gap$rest
 1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?:epis[oó]dio|episode|cap[ií]tulo|ep)
@@ -80,6 +78,8 @@
 1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	live
 4	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	series
+1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/TrendingBuild.kt	pt-BR
+1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/TrendingBuild.kt	trending_pt_br
 1	technical	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderNotifier.kt	owntv_reminders
 1	empty	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderPrompt.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	BR
