@@ -1014,7 +1014,7 @@ class LiveTuner(
             }
             raw.filter { tv.own.owntv.core.live.isChannelVisible(it, cust, hidden, key) }
                 .let { list -> if (once && ChannelGrouping.appliesTo(key)) ChannelGrouping.once(list, playingRow(list)) else list }
-        }.map(cust::titled)
+        }.map { cust.titled(it) }
     }
 
     /** The channel on screen as its playlist has it: [channel] carries the user's name for it. */
@@ -1037,7 +1037,7 @@ class LiveTuner(
         _siblings.value = list
             .filter { CustomizeKeys.channel(it) !in cust.hiddenItems && !cust.sealsItemIn(it.categoryId) }
             .let { ChannelGrouping.once(it, channel) }
-            .map(cust::titled)
+            .map { cust.titled(it) }
     }
 
     /** Already-aired programmes this channel's archive still holds, newest first. */

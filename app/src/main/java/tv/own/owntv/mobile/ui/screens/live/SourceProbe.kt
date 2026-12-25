@@ -80,7 +80,7 @@ internal class SourceProbe(private val context: Context, private val http: Strea
             http.client.newCall(request.build()).execute().use { response ->
                 if (response.code in REFUSALS) throw Refusal()
                 if (!response.isSuccessful) return@use null
-                val source = response.body.source()
+                val source = response.body?.source() ?: return@use null
                 source.request(PLAYLIST_MAX)
                 val text = source.buffer.readUtf8(minOf(source.buffer.size, PLAYLIST_MAX))
                 if (!text.trimStart('\uFEFF', ' ', '\r', '\n').startsWith("#EXTM3U")) return@use null
