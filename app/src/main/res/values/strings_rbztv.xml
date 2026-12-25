@@ -50,4 +50,9 @@
     <string name="rbz_subtitled_tag">SUB</string>
     <string name="rbz_choose_version">Choose a version</string>
     <string name="rbz_repeat">Repeat</string>
+    <string name="rbz_trending_rebuild">Build it now</string>
+    <string name="rbz_trending_no_attempt">No attempt yet</string>
+    <string name="rbz_trending_attempt">Last attempt at %1$s: %2$d titles matched</string>
+    <string name="rbz_trending_attempt_failed">Last attempt at %1$s stopped at: %2$s</string>
+    <string name="rbz_trending_job">Background job: %1$s (try %2$d)</string>
 </resources>

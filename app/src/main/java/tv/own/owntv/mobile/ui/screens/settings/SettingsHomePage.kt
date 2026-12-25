@@ -1,13 +1,16 @@
 package tv.own.owntv.mobile.ui.screens.settings
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.util.Date
 import kotlinx.coroutines.flow.flowOf
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.core.model.HomeConfig
@@ -45,6 +48,8 @@ fun SettingsHomePage(
     }.pref(HomeConfig())
     val availability by vm.trendingAvailability.collectAsStateWithLifecycle()
 
+    val attempt by vm.trendingAttempt.collectAsStateWithLifecycle()
+
     fun editHome(transform: (HomeConfig) -> HomeConfig) {
         if (profileId < 0) return
         vm.edit { updateHomeConfig(profileId, transform) }
@@ -71,6 +76,11 @@ fun SettingsHomePage(
             // Only worth offering while the row is actually on — with Trending off there is nothing
             // for the choice to apply to, so it is not shown at all.
             if (trendingOn) {
+                StageSettingRow(
+                    title = stringResource(R.string.rbz_trending_rebuild),
+                    subtitle = trendingAttemptText(attempt),
+                    onClick = { vm.rebuildTrending() },
+                )
                 // Two shapes, both in view: a segmented control, not a ⌄ that promises a list.
                 val styles = HomeTrendingStyle.entries
                 StageSettingRow(title = stringResource(R.string.home_trending_style)) {
@@ -213,6 +223,22 @@ private fun HomeTrendingStyle.labelRes() = when (this) {
 private fun HomeLiveRowMode.labelRes() = when (this) {
     HomeLiveRowMode.CARDS -> R.string.home_row_cards
     HomeLiveRowMode.ON_NOW -> R.string.home_row_on_now
+}
+
+/** What the last build did, in numbers: when it ran, what matched, where it stopped, and its job's state. */
+@Composable
+private fun trendingAttemptText(attempt: SettingsViewModel.TrendingAttempt): String {
+    val context = LocalContext.current
+    val snapshot = attempt.snapshot
+    val result = if (snapshot == null || snapshot.lastAttemptAt <= 0) stringResource(R.string.rbz_trending_no_attempt)
+    else {
+        val time = DateFormat.getTimeFormat(context).format(Date(snapshot.lastAttemptAt))
+        val failure = snapshot.failureStage
+        if (failure == null) stringResource(R.string.rbz_trending_attempt, time, snapshot.matchedItemCount)
+        else stringResource(R.string.rbz_trending_attempt_failed, time, failure)
+    }
+    val job = attempt.job ?: return result
+    return result + "\n" + stringResource(R.string.rbz_trending_job, job.state.name, job.runAttemptCount)
 }
 
 /** The ten sentences the row can be explained by, in the television's own order of precedence. */
