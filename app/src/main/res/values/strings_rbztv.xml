@@ -62,4 +62,8 @@
     <string name="rbz_quality_unknown">Not checked</string>
     <string name="rbz_quality_measure">Check quality of the rest</string>
     <string name="rbz_quality_measure_line">The picture may stop for a moment</string>
+    <string name="rbz_source_best">Best source</string>
+    <string name="rbz_source_stalls">Stalls</string>
+    <string name="rbz_source_offline">Offline</string>
+    <string name="rbz_sources_offline">Offline sources</string>
 </resources>

@@ -170,6 +170,8 @@ fun GuideScreen(
     val showPreview by vm.showPreview.collectAsStateWithLifecycle()
     val sort by vm.sortGuide.collectAsStateWithLifecycle()
     val playing by tuner.channel.collectAsStateWithLifecycle()
+    // The guide's own row of it: what plays may be a better copy.
+    val playingRow by tuner.rowId.collectAsStateWithLifecycle()
     val nowMs by rememberClockTick()
 
     // Grid unless the user picked otherwise (the phone's old default was On now: the grid did not fit).
@@ -206,7 +208,7 @@ fun GuideScreen(
     val miniRequested = LocalMiniRequested.current
     DisposableEffect(Unit) { onDispose { if (tunedHere && !toFullscreen && !miniRequested.value) tuner.stop() } }
     val streamOnScreen = LocalStreamOnScreen.current
-    val previewShowing = mode == SettingsRepository.GuideView.GRID && showPreview && playing != null && playing?.id == picked?.first?.id
+    val previewShowing = mode == SettingsRepository.GuideView.GRID && showPreview && playing != null && playingRow == picked?.first?.id
     DisposableEffect(previewShowing) {
         streamOnScreen.value = previewShowing
         onDispose { streamOnScreen.value = false }
@@ -221,13 +223,13 @@ fun GuideScreen(
     }
     val openFullscreen = { toFullscreen = true; onOpenPlayer() }
     fun preview(channel: ChannelEntity) {
-        if (!showPreview || playing?.id == channel.id) return
+        if (!showPreview || playingRow == channel.id) return
         tunedHere = true
         tuner.tune(channel.id)
     }
     fun watch(channel: ChannelEntity) {
         tunedHere = true
-        if (playing?.id != channel.id) tuner.tune(channel.id)
+        if (playingRow != channel.id) tuner.tune(channel.id)
         openFullscreen()
     }
 
@@ -286,9 +288,9 @@ fun GuideScreen(
                     programme = p,
                     nowMs = nowMs,
                     tuner = tuner,
-                    playing = showPreview && playing?.id == ch.id,
+                    playing = showPreview && playingRow == ch.id,
                     vm = vm,
-                    onVideo = { if (showPreview && playing?.id == ch.id) openFullscreen() else if (showPreview) preview(ch) else watch(ch) },
+                    onVideo = { if (showPreview && playingRow == ch.id) openFullscreen() else if (showPreview) preview(ch) else watch(ch) },
                     modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp),
                 )
             }
@@ -587,7 +589,7 @@ internal fun LiveGuideGrid(guide: GuideViewModel, category: LiveKey, onTune: (Ch
             isFavorite = channel.id in favorites,
             nowMs = nowMs,
             vm = guide,
-            onWatch = { if (tuner.channel.value?.id != channel.id) tuner.tune(channel.id); onOpenPlayer() },
+            onWatch = { if (tuner.rowId.value != channel.id) tuner.tune(channel.id); onOpenPlayer() },
             onWatchFromStart = { guide.playCatchup(channel, programme); onOpenPlayer() },
             onDismiss = { sheetFor = null },
         )

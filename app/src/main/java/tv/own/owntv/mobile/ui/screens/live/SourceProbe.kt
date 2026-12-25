@@ -36,6 +36,10 @@ internal sealed interface ProbeAnswer {
     /** The server answered with a refusal: asking it again now would only make things worse. */
     data object Refused : ProbeAnswer
 
+    /** It answers, with something that has no picture to measure: a radio, or a format not read here. */
+    data object Unreadable : ProbeAnswer
+
+    /** No stream there: no answer, an error, or a page in its place. */
     data object Nothing : ProbeAnswer
 }
 
@@ -102,7 +106,7 @@ internal class SourceProbe(private val context: Context, private val http: Strea
             DefaultMediaSourceFactory(data).setLoadErrorHandlingPolicy(once)
         }
         val picture = tracks(MetadataRetriever.Builder(context, item.build()).setMediaSourceFactory(sources).build()).picture()
-        return picture?.let { ProbeAnswer.Picture(it) } ?: ProbeAnswer.Nothing
+        return picture?.let { ProbeAnswer.Picture(it) } ?: ProbeAnswer.Unreadable
     }
 
     /** Closed whatever happens, so the connection is given back before the next source is asked. */

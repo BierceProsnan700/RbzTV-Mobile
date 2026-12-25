@@ -16,6 +16,8 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Filmes e episódios também trocam de fonte** quando o link não abre ou cai, no mesmo idioma e do ponto em que estavam. O próximo episódio vem de outra lista quando a primeira não o tem
 - **Nomes de canais sem marcas de qualidade**: "ESPN FHD H.265" aparece como "ESPN" em todas as telas, e a busca mostra cada canal uma vez
 - **Qualidade real em Fontes**: cada fonte mostra a resolução, o codec e os quadros por segundo lidos do próprio stream, não do nome. A medida fica guardada por 14 dias e também decide qual fonte é tentada primeiro. Fontes no mesmo servidor do canal em uso só são verificadas quando você pede
+- **O canal abre pela melhor fonte**: a de melhor imagem que não trava, conforme o que o app mediu e o que você assistiu. A escolhida por você em Fontes vira a preferida depois de um minuto. No Wi-Fi, as fontes de outros servidores são medidas sozinhas enquanto você assiste. Canais com reprise mantêm a própria fonte
+- **Fontes offline saem da lista**: ficam recolhidas no fim de Fontes e voltam a ser verificadas depois de 1 hora, 6 horas, 1 dia e 3 dias
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
 ## v1.0.13

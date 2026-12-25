@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -37,6 +39,7 @@ class SourceQualities(
     private val recordings: RecordingManager,
     private val dataSaver: DataSaverGate,
     private val settings: SettingsRepository,
+    private val health: SourceHealthStore,
 ) {
     private val prefs = context.getSharedPreferences("rbztv_quality", Context.MODE_PRIVATE)
     private val probe = SourceProbe(context, http)
@@ -64,6 +67,7 @@ class SourceQualities(
 
     /** What the player shows of [channel]. A stream that adapts to the network is remembered at its best. */
     fun watched(channel: ChannelEntity, quality: StreamQuality) {
+        health.works(channel.streamUrl)
         if (quality.height >= (of(channel)?.height ?: 0)) keep(channel, quality)
     }
 
@@ -80,9 +84,9 @@ class SourceQualities(
         // On mobile data nothing is downloaded that was not asked for.
         val metered = dataSaver.isMetered()
         val sparing = metered && settings.dataSaverNow()
-        channels.filter { it.id != playing.id && of(it) == null }.associateWith { ch ->
+        channels.filter { it.id != playing.id && isDue(it) }.associateWith { ch ->
             val source = sources[ch.sourceId]
-            val direct = source != null && !urls.needsResolve(source) && ch.drmConfig == null
+            val direct = source != null && !urls.needsResolve(source) && ch.drmConfig == null && ch.streamUrl.startsWith("http", ignoreCase = true)
             val decided = MeasureRules.of(MeasureCandidate(ch.id, ch.streamUrl, source?.maxConnections ?: 0, direct), inUse)
             when {
                 sparing -> MeasureWhen.WATCHED
@@ -92,12 +96,22 @@ class SourceQualities(
         }
     }
 
+    /** Never measured, or failed before and its wait is over. One that is offline is left alone until then. */
+    private fun isDue(channel: ChannelEntity): Boolean =
+        !health.isOffline(channel.streamUrl) && (of(channel) == null || health.of(channel.streamUrl).failures > 0)
+
+    private val oneAtATime = Mutex()
+
     /** Reads [channels] one at a time, a server that refuses being left alone from then on. */
-    suspend fun measure(channels: List<ChannelEntity>, onState: (Long, MeasureState?) -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun measure(channels: List<ChannelEntity>, onState: (Long, MeasureState?) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
+        oneAtATime.withLock { readAll(channels, onState) }
+    }
+
+    private suspend fun readAll(channels: List<ChannelEntity>, onState: (Long, MeasureState?) -> Unit) {
         val refusing = HashSet<String>()
         var last: String? = null
         for (ch in channels) {
-            if (of(ch) != null) continue
+            if (!isDue(ch)) continue
             val host = SourceFallback.hostOf(ch.streamUrl)
             if (host in refusing) {
                 onState(ch.id, MeasureState.NO_ANSWER)
@@ -110,9 +124,14 @@ class SourceQualities(
             val source = sourceDao.getById(ch.sourceId)
             val headers = StreamHeaders.decode(SourceOverrides.headersWithReferer(ch.httpHeaders, source))
             when (val answer = probe.read(ch.streamUrl, source?.userAgent, headers)) {
-                is ProbeAnswer.Picture -> { keep(ch, answer.quality); onState(ch.id, null) }
+                is ProbeAnswer.Picture -> { health.works(ch.streamUrl); keep(ch, answer.quality); onState(ch.id, null) }
                 ProbeAnswer.Refused -> { refusing += host; onState(ch.id, MeasureState.NO_ANSWER) }
-                ProbeAnswer.Nothing -> onState(ch.id, MeasureState.NO_ANSWER)
+                ProbeAnswer.Unreadable -> { health.works(ch.streamUrl); onState(ch.id, null) }
+                ProbeAnswer.Nothing -> {
+                    // Without internet nothing answers, and that says nothing of the source.
+                    if (dataSaver.isOnline()) health.failed(ch.streamUrl)
+                    onState(ch.id, MeasureState.NO_ANSWER)
+                }
             }
         }
     }

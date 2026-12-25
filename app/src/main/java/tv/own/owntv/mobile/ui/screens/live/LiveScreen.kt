@@ -155,6 +155,7 @@ fun LiveScreen(
     // open would take the mini player away on every other screen too.
     val streamOnScreen = LocalStreamOnScreen.current
     val playing by tuner.channel.collectAsStateWithLifecycle()
+    val playingRow by tuner.rowId.collectAsStateWithLifecycle()
     val playingNowNext by tuner.nowNext.collectAsStateWithLifecycle()
     // A tap plays the channel in a preview (on top of Live TV on a phone, beside it when wide), instead
     // of opening a channel page.
@@ -319,9 +320,9 @@ fun LiveScreen(
                         val channel = channels[index]
                         if (channel != null) {
                             // Playing from another source, it is still this row's channel.
-                            val sameChannel = remember(channel.id, playing?.id, selected) {
+                            val sameChannel = remember(channel.id, playing?.id, playingRow, selected) {
                                 val on = playing
-                                on != null && (channel.id == on.id || (ChannelGrouping.appliesTo(selected) &&
+                                on != null && (channel.id == on.id || channel.id == playingRow || (ChannelGrouping.appliesTo(selected) &&
                                     ChannelGrouping.keyOf(on.matchName).let { it != null && it == ChannelGrouping.keyOf(channel.matchName) }))
                             }
                             val isPlaying = showPreview && sameChannel

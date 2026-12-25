@@ -62,4 +62,8 @@
     <string name="rbz_quality_unknown">Não verificada</string>
     <string name="rbz_quality_measure">Verificar qualidade das demais</string>
     <string name="rbz_quality_measure_line">A imagem pode parar por um momento</string>
+    <string name="rbz_source_best">Melhor fonte</string>
+    <string name="rbz_source_stalls">Trava</string>
+    <string name="rbz_source_offline">Offline</string>
+    <string name="rbz_sources_offline">Fontes offline</string>
 </resources>
