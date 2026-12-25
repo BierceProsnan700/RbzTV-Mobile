@@ -229,6 +229,7 @@ fun PlayerScreen(
     var playerChannels by remember { mutableStateOf<List<ChannelEntity>>(emptyList()) }
     var playerCategories by remember { mutableStateOf<List<Pair<LiveKey, String>>>(emptyList()) }
     var playerCategoriesLoaded by remember { mutableStateOf(false) }
+    var playingCategory by remember { mutableStateOf<LiveKey?>(null) }
     // Loaded when the picker opens, not when the player does: it is a database read nobody watching
     // a channel has asked for.
     LaunchedEffect(multiviewPickFor) {
@@ -809,12 +810,14 @@ fun PlayerScreen(
             )
         }
 
-        // Between two copies of a channel the wait is shown, not the error of the one left behind.
+        // Between two copies of a channel, a film or an episode the wait is shown, not the error of the one left behind.
         val switchingSource by tuner.switchingSource.collectAsStateWithLifecycle()
-        val failure = error.takeUnless { isLive && switchingSource }
+        val switchingCopy by vodTuner.switchingSource.collectAsStateWithLifecycle()
+        val switching = if (isLive) switchingSource else film != null && switchingCopy
+        val failure = error.takeUnless { switching }
         if (failure != null) {
             ErrorPanel(failure = failure, info = errorInfo, onRetry = activeEngine::retry)
-        } else if ((buffering || (isLive && switchingSource)) && !noPicture) {
+        } else if ((buffering || switching) && !noPicture) {
             // On the same material as every other message over the picture, rather than a bare ring.
             PlayerToast(Modifier.align(Alignment.Center)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1211,6 +1214,7 @@ fun PlayerScreen(
         LaunchedEffect(Unit) {
             if (!playerCategoriesLoaded) {
                 playerCategories = tuner.liveCategoriesForPicker()
+                playingCategory = tuner.pickerKeyOfPlaying()
                 playerCategoriesLoaded = true
             }
         }
@@ -1224,11 +1228,11 @@ fun PlayerScreen(
     ) {
         CategoryPickerSheet(
             labels = playerCategories.map { it.second },
-            selectedIndex = playerCategories.indexOfFirst { it.first == channel?.categoryId?.let { id -> LiveKey.Folder(id) } },
+            selectedIndex = playerCategories.indexOfFirst { it.first == playingCategory },
             onSelect = { index ->
                 playerCategories.getOrNull(index)?.first?.let { catId ->
                     playerCategory = catId
-                    scope.launch { playerChannels = tuner.channelsInCategoryForPicker(catId) }
+                    scope.launch { playerChannels = tuner.channelsInCategoryForPicker(catId, once = true) }
                 }
             },
             onDismiss = { sheet = null },

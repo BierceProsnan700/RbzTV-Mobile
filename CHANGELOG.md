@@ -9,6 +9,10 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Em alta na sua lista** passa a funcionar com listas M3U, que o app tratava como se só tivessem canais. É montado depois de adicionar ou atualizar a lista
 - **Títulos do TMDB em português do Brasil** por padrão, para casar com os nomes da sua lista; outro idioma pode ser escolhido nos ajustes do TMDB
 - **Cartão detalhado** volta a valer para o Em alta na tela inicial, com imagem, sinopse e botões; "Somente pôsteres" mantém a fileira
+- **Canais sem repetição**: "ESPN", "ESPN FHD H.265" e as cópias das outras listas viram um canal só na TV ao vivo, na busca de canais do player e no Canal +/−. As cópias ficam em Fontes, com a lista de cada uma
+- **Categorias iguais de listas diferentes** aparecem uma vez ("CANAIS: ESPN ⚽" e "Canais | ESPN"), com a contagem já somada. O Guia continua mostrando cada uma
+- **Troca automática de fonte** passa por todas as listas, até 10 tentativas, começando pelos servidores que ainda não falharam
+- **Filmes e episódios também trocam de fonte** quando o link não abre ou cai, no mesmo idioma e do ponto em que estavam. O próximo episódio vem de outra lista quando a primeira não o tem
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
 ## v1.0.13

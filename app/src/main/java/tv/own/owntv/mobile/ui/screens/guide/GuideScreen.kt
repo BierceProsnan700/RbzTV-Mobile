@@ -145,7 +145,7 @@ fun GuideScreen(
     live: LiveViewModel = koinViewModel(),
 ) {
     val tuner: LiveTuner = koinInject()
-    val categories by live.categories.collectAsStateWithLifecycle()
+    val categories by live.allCategories.collectAsStateWithLifecycle()
     val selected by vm.selected.collectAsStateWithLifecycle()
     val followsLive by live.guideFollowsLive.collectAsStateWithLifecycle()
     // All channels or Catch-up the user hid is not left on screen: the guide moves to where Live TV
@@ -262,7 +262,7 @@ fun GuideScreen(
             live.guideOpeningKey()?.let(vm::select)
             return@LaunchedEffect
         }
-        vm.select(live.categoryKeyOf(channel))
+        vm.select(live.categoryKeyOf(channel, live.allCategories))
         withTimeoutOrNull(STARTUP_ROW_WAIT_MS) {
             snapshotFlow { channels.itemSnapshotList.items.indexOfFirst { it.id == channel.id } }.first { it >= 0 }
         }?.let { listState.scrollToItem(it) }

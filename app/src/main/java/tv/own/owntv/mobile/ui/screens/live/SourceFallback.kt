@@ -28,7 +28,7 @@ internal data class FailingSource(val channelId: Long, val url: String, val why:
  * Goes to the next copy of a channel when the one playing gives up — the hop the Sources button makes by hand.
  *
  * Each copy is tried once, [MAX_HOPS] of them at most, so a playlist that is down is not knocked on without
- * end. The count starts over when the user picks a channel, and once a copy has played for [healthyMs]. An
+ * end; one on a server that has just failed waits behind those on servers that have not. The count starts over when the user picks a channel, and once a copy has played for [healthyMs]. An
  * error is given [settleMs] first: the player's own second engine often clears it.
  */
 internal class SourceFallback(
@@ -37,6 +37,8 @@ internal class SourceFallback(
     private val startMs: Long = 10_000L,
 ) {
     private val tried = LinkedHashSet<Long>()
+    private val failedAt = HashMap<String, Int>()
+    private val refusing = HashSet<String>()
 
     private val _switching = MutableStateFlow(false)
 
@@ -45,19 +47,27 @@ internal class SourceFallback(
 
     /** The user chose [channelId]: whatever failed before is forgotten. */
     fun picked(channelId: Long) {
-        tried.clear()
+        forget()
         tried += channelId
         _switching.value = false
+    }
+
+    private fun forget() {
+        tried.clear()
+        failedAt.clear()
+        refusing.clear()
     }
 
     /** The copy to try after [failing], best first as [candidates] come, or null when there is none left. */
     fun next(failing: FailingSource, candidates: List<SourceCandidate>): Long? {
         tried += failing.channelId
         if (failing.why == SourceFailure.DEVICE || tried.size > MAX_HOPS) return null
-        val refusing = hostOf(failing.url).takeIf { failing.why == SourceFailure.SERVER }
-        return candidates.firstOrNull { c ->
-            c.id !in tried && c.url != failing.url && (refusing == null || hostOf(c.url) != refusing)
-        }?.id
+        val host = hostOf(failing.url)
+        failedAt[host] = (failedAt[host] ?: 0) + 1
+        if (failing.why == SourceFailure.SERVER) refusing += host
+        // The first of the least failed: within a server the order given stands.
+        return candidates.filter { c -> c.id !in tried && c.url != failing.url && hostOf(c.url) !in refusing }
+            .minByOrNull { failedAt[hostOf(it.url)] ?: 0 }?.id
     }
 
     /**
@@ -71,7 +81,7 @@ internal class SourceFallback(
                 delay(healthyMs)
                 // Checked again: a spinner that never ends is not a copy that works.
                 while (!playing()) delay(healthyMs)
-                tried.clear()
+                forget()
                 return@collectLatest
             }
             if (failing.why == SourceFailure.DEVICE || tried.size > MAX_HOPS) {
@@ -87,7 +97,7 @@ internal class SourceFallback(
     }
 
     companion object {
-        const val MAX_HOPS = 4
+        const val MAX_HOPS = 10
 
         /** "http://user:pass@server:80/live/1.ts" → "server"; the text itself when it is no address. */
         fun hostOf(url: String): String =

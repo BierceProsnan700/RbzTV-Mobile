@@ -1126,7 +1126,7 @@ internal val MOVIES_DIR: String = MediaFolders.MOVIES
  */
 internal fun joinSameNames(categories: List<VodCategory>): List<VodCategory> {
     fun nameOf(c: VodCategory): String? =
-        if (c.key !is LiveKey.Folder || c.locked || c.sealed) null else shortCategoryName(tv.own.owntv.core.live.ProviderTags.parse(c.title.orEmpty()).name).lowercase()
+        if (c.key !is LiveKey.Folder || c.locked || c.sealed) null else categoryNameKey(shortCategoryName(tv.own.owntv.core.live.ProviderTags.parse(c.title.orEmpty()).name))
     val byName = categories.groupBy(::nameOf)
     val taken = HashSet<String>()
     return categories.mapNotNull { c ->

@@ -26,6 +26,8 @@ class ChannelGroupingTest {
         same("TV Notícias", "TV Noticias (720p) [Not 24/7]", "TVNoticias")
         same("Esportes 1", "Esportes 01", "Esportes 1 (ALT 2)", "Esportes 1 | link 2")
         same("Mais+", "Mais Plus")
+        same("ESPN", "ESPN FHD H.265", "ESPN HD H 264", "ESPN 4K HDR HEVC", "BR| ESPN (x-265)")
+        same("ESPN 2", "ESPN 2 FHD H.265")
     }
 
     @Test
@@ -38,6 +40,7 @@ class ChannelGroupingTest {
         apart("Canal", "Canal Brasil")
         apart("Evento (Jogo 1)", "Evento (Jogo 2)")
         apart("Esportes 1", "PT| Esportes 1")
+        apart("ESPN FHD H.265", "ESPN 2 FHD H.265")
     }
 
     @Test
@@ -47,6 +50,14 @@ class ChannelGroupingTest {
         assertTrue(grouping.shows(first))
         assertFalse(grouping.shows(channel(2, "Canal Exemplo")))
         assertTrue(grouping.shows(first))
+    }
+
+    @Test
+    fun `the copy playing stands for its channel among the others`() {
+        val list = listOf(channel(1, "Um"), channel(2, "Dois HD"), channel(3, "Um FHD"), channel(4, "Dois"))
+        assertEquals(listOf(1L, 2L), ChannelGrouping.once(list, null).map { it.id })
+        assertEquals(listOf(1L, 4L), ChannelGrouping.once(list, list[3]).map { it.id })
+        assertEquals(listOf(9L, 2L), ChannelGrouping.once(list, channel(9, "Um 4K")).map { it.id })
     }
 
     @Test

@@ -223,8 +223,8 @@ fun ChannelMenu(
         ChannelDialog.MOVE -> ReorderSheet(
             title = stringResource(R.string.content_reorder_channel),
             openAt = channel.id,
-            load = { vm.moveList(selected) },
-            onSave = { ids, moved -> vm.contextKeyOf(selected)?.let { vm.commitMove(it, ids, moved) } },
+            load = { vm.moveList(vm.ownList(selected, channel)) },
+            onSave = { ids, moved -> vm.contextKeyOf(vm.ownList(selected, channel))?.let { vm.commitMove(it, ids, moved) } },
             onDismiss = { dialog = null },
         )
         ChannelDialog.MOVE_TO_CATEGORY -> MoveToCategorySheet(
@@ -232,7 +232,7 @@ fun ChannelMenu(
             targets = vm.customCategories.collectAsStateWithLifecycle().value,
             onNewCategory = { dialog = ChannelDialog.NEW_CATEGORY },
             onMove = { targetId, keep ->
-                vm.contextKeyOf(selected)?.let { vm.moveToCategory(channel, it, targetId, keep) }
+                vm.contextKeyOf(vm.ownList(selected, channel))?.let { vm.moveToCategory(channel, it, targetId, keep) }
             },
             onDismiss = { dialog = null },
         )

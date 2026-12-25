@@ -81,7 +81,7 @@ class DetailViewModel(
     private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress,
     /** The panel's own details for an Xtream film its list left without a plot. */
     private val providerDetails: tv.own.owntv.core.metadata.ProviderMovieDetails,
-    private val sourceDao: tv.own.owntv.core.database.dao.SourceDao,
+    private val copies: VodCopies,
 ) : ViewModel() {
 
     private data class Target(val tab: LibraryTab, val id: Long)
@@ -179,15 +179,6 @@ class DetailViewModel(
     private val showCopies = MutableStateFlow<List<SeriesEntity>>(emptyList())
 
     private fun showName(id: Long): String = showCopies.value.firstOrNull { it.id == id }?.name.orEmpty()
-
-    private suspend fun copiesOf(series: SeriesEntity): List<SeriesEntity> {
-        val c = tv.own.owntv.core.repository.activeProfileSources(settings, sourceDao).first { it.profileId >= 0 }
-        val words = tv.own.owntv.core.content.SearchReader.ftsQuery(MovieName.clean(series.name)) ?: return emptyList()
-        val ids = c.sourceIdsFor(MediaType.SERIES).ifEmpty { return emptyList() }
-        val found = seriesDao.searchListFts(words, ids, COPIES_LOOKED_AT)
-            .filter { it.id != series.id && allows(c.profileId, it.categoryId) }
-        return MovieGrouping.copiesOf(series.name, series.year, found, { it.name }, { it.year })
-    }
 
     /** Every copy of every episode, of every copy of the show. */
     private val storedEpisodes: Flow<List<EpisodeEntity>> = showCopies.flatMapLatest { shows ->
@@ -358,7 +349,7 @@ class DetailViewModel(
             if (entity != null) {
                 showCopies.value = listOf(entity)
                 launch { loadSeriesPage(entity) }
-                val others = runCatching { copiesOf(entity) }.getOrDefault(emptyList())
+                val others = runCatching { copies.ofShow(entity) }.getOrDefault(emptyList())
                 if (target.value != Target(tab, id)) return@launch
                 if (others.isNotEmpty()) showCopies.value = listOf(entity) + others
                 _episodesFailure.value = (seriesRepository.loadEpisodes(entity) as? EpisodeLoad.Failed)?.reason
@@ -596,9 +587,6 @@ class DetailViewModel(
         return if (preferred >= 0) profileDao.resolveExistingProfileId(preferred) else null
     }
 }
-
-/** Names starting with the show's words that are read to find its copies. */
-private const val COPIES_LOOKED_AT = 200
 
 /** "More in Disney+ Kids Movies": one row of four. */
 private const val MORE_IN_CATEGORY = 4

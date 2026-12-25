@@ -13,16 +13,16 @@ import org.junit.Test
 
 class SourceFallbackTest {
 
-    private val copies = (1L..6L).map { SourceCandidate(it, "http://s$it.example/live/$it.ts") }
+    private val copies = (1L..12L).map { SourceCandidate(it, "http://s$it.example/live/$it.ts") }
 
     private fun failing(id: Long, why: SourceFailure = SourceFailure.LINK) = FailingSource(id, copies.first { it.id == id }.url, why)
 
     @Test
-    fun `each copy is tried once, best first, and four hops are the end`() {
+    fun `each copy is tried once, best first, and ten hops are the end`() {
         val fallback = SourceFallback()
         fallback.picked(1)
         val order = generateSequence(1L) { fallback.next(failing(it), copies) }.toList()
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), order)
+        assertEquals((1L..11L).toList(), order)
         fallback.picked(5)
         assertEquals(1L, fallback.next(failing(5), copies))
     }
@@ -45,7 +45,27 @@ class SourceFallbackTest {
         )
         val refused = FailingSource(1, list[0].url, SourceFailure.SERVER)
         assertEquals(3L, SourceFallback().next(refused, list))
-        assertEquals(2L, SourceFallback().next(refused.copy(why = SourceFailure.LINK), list))
+        // A dead link alone leaves the server's others in, once no other server is left.
+        assertEquals(3L, SourceFallback().next(refused.copy(why = SourceFailure.LINK), list))
+        assertEquals(2L, SourceFallback().next(refused.copy(why = SourceFailure.LINK), list.take(2)))
+    }
+
+    @Test
+    fun `a server that failed waits behind the others`() {
+        val list = listOf("one", "one", "two", "one", "two").mapIndexed { i, host -> SourceCandidate(i + 1L, "http://$host.example/$i.ts") }
+        val fallback = SourceFallback()
+        fallback.picked(1)
+        val order = generateSequence(1L) { id -> fallback.next(FailingSource(id, list.first { it.id == id }.url, SourceFailure.LINK), list) }.toList()
+        assertEquals(listOf(1L, 3L, 2L, 5L, 4L), order)
+    }
+
+    @Test
+    fun `a server that refused the account is not asked again`() {
+        val list = listOf("one", "two", "one", "two").mapIndexed { i, host -> SourceCandidate(i + 1L, "http://$host.example/$i.ts") }
+        val fallback = SourceFallback()
+        assertEquals(2L, fallback.next(FailingSource(1, list[0].url, SourceFailure.SERVER), list))
+        assertEquals(4L, fallback.next(FailingSource(2, list[1].url, SourceFailure.LINK), list))
+        assertNull(fallback.next(FailingSource(4, list[3].url, SourceFailure.LINK), list))
     }
 
     /** A stand-in for the player: [broken] copies fail a moment after opening. */
@@ -91,9 +111,9 @@ class SourceFallbackTest {
 
     @Test
     fun `with every copy dead it stops knocking and shows the error`() {
-        val player = FakePlayer((1L..6L).toSet(), { copies[(it - 1).toInt()].url })
-        val fallback = play(player, 1, 700)
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), player.opened)
+        val player = FakePlayer((1L..12L).toSet(), { copies[(it - 1).toInt()].url })
+        val fallback = play(player, 1, 1_200)
+        assertEquals((1L..11L).toList(), player.opened)
         assertFalse(fallback.switching.value)
     }
 
