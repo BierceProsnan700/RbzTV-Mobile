@@ -25,7 +25,7 @@ import tv.own.owntv.core.sports.ChannelFacets
  * Adds to core's versions of a channel the copies [ChannelGrouping] left out of the lists, in every playlist
  * in use, so every row a list hides can be picked in the player's Sources and is tried when another fails.
  * The two rules read names differently ("BandNews" and "Band News" are one channel here), so core alone
- * would miss some.
+ * would miss some. They come best first ([SourceRanking]), those offline last.
  */
 class ChannelSources(
     private val channelDao: ChannelDao,
@@ -35,6 +35,7 @@ class ChannelSources(
     private val categoryDao: CategoryDao,
     private val profileDao: ProfileDao,
     private val qualities: SourceQualities,
+    private val health: SourceHealthStore,
 ) {
     suspend fun withCopies(channel: ChannelEntity, versions: List<ChannelVersion>): List<ChannelVersion> = withContext(Dispatchers.IO) {
         val key = ChannelGrouping.keyOf(channel.matchName) ?: return@withContext versions
@@ -63,9 +64,16 @@ class ChannelSources(
                     playlistName = playlists[it.sourceId],
                 )
             }
-        // What was measured outranks what the name says: a "4K" that carries 720p goes behind a real 1080p.
-        val ranked = (versions + copies).map { v -> qualities.of(v.channel)?.let { v.copy(qualityRank = it.rank) } ?: v }
-        ChannelVersionRules.ordered(ranked, ids, channel.id)
+        val now = System.currentTimeMillis()
+        val chosen = health.chosen(key)
+        // Core's order settles what the scores leave equal: the playlists' own order, then the provider's.
+        val ranked = ChannelVersionRules.ordered((versions + copies).map { it.copy(qualityRank = 0) }, ids).map { v ->
+            val source = RankedSource(qualities.of(v.channel), ChannelFacets.of(v.channel.matchName).qualityRank, health.of(v.channel.streamUrl), v.channel.id == chosen)
+            v to SourceRanking.score(source, now)
+        }.sortedByDescending { it.second }.map { it.first }
+        // Only what is known makes a best: a name alone does not move the user off the copy they opened.
+        health.setBest(key, ranked.firstOrNull { !health.isOffline(it.channel.streamUrl) && (qualities.of(it.channel) != null || it.channel.id == chosen) }?.channel?.id)
+        ranked
     }
 
     /** Channels of any playlist whose name has this one's words. A number is left to the key: "01" is not found by "1". */

@@ -116,6 +116,7 @@ class LiveTuner(
     private val channelVersions: tv.own.owntv.core.live.ChannelVersions,
     private val channelSources: ChannelSources,
     private val qualities: SourceQualities,
+    private val health: SourceHealthStore,
     /** What each playlist adds to the main one: the player's lists show the same as Live TV. */
     private val union: PlaylistUnion,
 ) : CastHandoff {
@@ -374,7 +375,7 @@ class LiveTuner(
     fun tunePrevious() {
         val previous = live.previousChannel.value ?: return
         if (previous.sourceId !in ctx.value.sourceIds) return
-        tune(previous.id)
+        tune(openedFor[previous.id] ?: previous.id)
     }
 
     init {
@@ -431,7 +432,8 @@ class LiveTuner(
     /** The channel [nowNext] was read for, as stored (not renamed), so the minute re-read asks the same. */
     private var nowNextChannel: ChannelEntity? = null
 
-    private suspend fun loadNowNext(channel: ChannelEntity) {
+    private suspend fun loadNowNext(source: ChannelEntity) {
+        val channel = rowOf(source)
         nowNextChannel = channel
         _nowNext.value = epgReader.nowNext(channel, custom.value, settings.epgOffsetMinutes.first())
     }
@@ -442,10 +444,10 @@ class LiveTuner(
         scope.launch {
             while (true) {
                 kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
-                val ch = nowNextChannel?.takeIf { it.id == _channel.value?.id } ?: continue
+                val ch = nowNextChannel?.takeIf { it.id == _channel.value?.let(::rowOf)?.id } ?: continue
                 val fresh = runCatching { epgReader.nowNext(ch, custom.value, settings.epgOffsetMinutes.first()) }.getOrNull()
                 // A tune during the read owns the card now.
-                if (nowNextChannel === ch && _channel.value?.id == ch.id) _nowNext.value = fresh
+                if (nowNextChannel === ch && _channel.value?.let(::rowOf)?.id == ch.id) _nowNext.value = fresh
             }
         }
     }
@@ -482,12 +484,12 @@ class LiveTuner(
         .flatMapLatest { channel ->
             val pid = ctx.value.profileId
             if (channel == null || pid < 0) flowOf(false)
-            else favoriteDao.isFavorite(pid, MediaType.LIVE, channel.id)
+            else favoriteDao.isFavorite(pid, MediaType.LIVE, rowOf(channel).id)
         }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun toggleFavorite() {
-        val channel = _channel.value ?: return
+        val channel = rowOf(_channel.value ?: return)
         val pid = ctx.value.profileId.takeIf { it >= 0 } ?: return
         scope.launch {
             if (isFavorite.value) userDataWriter.removeFavorite(pid, MediaType.LIVE, channel.id)
@@ -597,20 +599,80 @@ class LiveTuner(
         // `hasStream`, not mpv's own: on live-on-ExoPlayer mpv always answers "nothing here", so
         // re-opening the channel you are already watching tore the stream down and rebuilt it —
         // a reconnection and a second of black for a screen you had just come back to.
-        if (loadedId == channelId && hasStream) return
+        if ((loadedId == channelId || rowId.value == channelId) && hasStream) return
         loadedId = channelId
         fallback.picked(channelId)
         // One tune in flight: a newer pick, or a catch-up, cancels this one wherever it has got to.
         live.launch {
-            val channel = withContext(Dispatchers.IO) { channelDao.getById(channelId) } ?: return@launch
+            val row = withContext(Dispatchers.IO) { channelDao.getById(channelId) } ?: return@launch
+            val channel = bestOf(row)
+            // Another row of the channel already on screen.
+            if (channel.id == _channel.value?.id && hasStream) return@launch
             open(channel)
-            loadSiblings(channel)
+            loadSiblings(row, channel)
         }
     }
+
+    /** The row the user opened, when what plays may be another copy of it. */
+    private val _opened = MutableStateFlow<ChannelEntity?>(null)
+
+    /**
+     * The channel as its list has it: the row the user opened while a copy of it plays. Favourites, History,
+     * the guide and the name follow the row, so the copies stay one channel everywhere.
+     */
+    private fun rowOf(playing: ChannelEntity): ChannelEntity = _opened.value?.takeIf { it.id == playing.id || sameChannel(it, playing) } ?: playing
+
+    private fun sameChannel(a: ChannelEntity, b: ChannelEntity): Boolean =
+        ChannelGrouping.keyOf(a.matchName).let { it != null && it == ChannelGrouping.keyOf(b.matchName) }
+
+    /** The id of [rowOf] the channel on screen; null with none. */
+    val rowId: StateFlow<Long?> = combine(_channel, _opened) { ch, _ -> ch?.let(::rowOf)?.id }
+        .stateIn(scope, SharingStarted.Eagerly, null)
+
+    /**
+     * The source to open for [row]: the best one known, if this profile may still see it, else [row] itself. A
+     * channel with an archive keeps its own source, whose recordings another copy may not have. One known to be
+     * offline gives way to any that is not.
+     */
+    private suspend fun bestOf(row: ChannelEntity): ChannelEntity {
+        _opened.value = row
+        val key = ChannelGrouping.keyOf(row.matchName) ?: return row
+        val offline = health.isOffline(row.streamUrl)
+        if (row.catchup && !offline) return row
+        val best = runCatching {
+            withContext(Dispatchers.IO) {
+                health.best(key)?.takeIf { it != row.id }?.let { channelDao.getById(it) }?.takeIf { !health.isOffline(it.streamUrl) && usable(it, row) }
+                    ?: if (offline) copiesOf(row).map { it.channel }.firstOrNull { !health.isOffline(it.streamUrl) && usable(it, row) } else null
+            }
+        }.getOrNull() ?: return row
+        // Something else was picked while this was read.
+        if (loadedId != row.id) return row
+        loadedId = best.id
+        fallback.picked(best.id)
+        openedFor[best.id] = row.id
+        return best
+    }
+
+    /** Which row each stand-in was opened for, so "previous channel" goes back to the row. */
+    private val openedFor = HashMap<Long, Long>()
+
+    private suspend fun usable(copy: ChannelEntity, row: ChannelEntity): Boolean {
+        val c = ctx.value
+        return sameChannel(copy, row) && copy.sourceId in c.liveSourceIds &&
+            CustomizeKeys.channel(copy) !in custom.value.hiddenItems && allows(c.profileId, copy.categoryId)
+    }
+
+    private suspend fun copiesOf(channel: ChannelEntity) = channelSources.withCopies(channel, channelVersions.of(channel))
 
     /** [channel] under the name the screens show: the user's own if there is one, without its quality marks. */
     private fun SectionCustomizations.titled(channel: ChannelEntity): ChannelEntity =
         channel.copy(name = channelTitle(itemNames[CustomizeKeys.channel(channel)] ?: channel.name), providerName = channel.matchName)
+
+    /** [titled], a copy standing in for the row the user opened going by that row's name and picture. */
+    private fun shown(channel: ChannelEntity): ChannelEntity {
+        val row = rowOf(channel).takeIf { it.id != channel.id } ?: return custom.value.titled(channel)
+        return custom.value.titled(channel).copy(name = custom.value.titled(row).name, logoUrl = row.logoUrl ?: channel.logoUrl)
+    }
 
     private val fallback = SourceFallback()
 
@@ -674,8 +736,11 @@ class LiveTuner(
         // A replay or a rewind is a recording of this very copy, and the television reports its own failures.
         fun stillOurs() = loadedId == failing.channelId && !_replaying.value && !timeshift.isRewound && cast.deviceName.value == null
         val channel = _channel.value?.takeIf { it.id == failing.channelId && stillOurs() } ?: return false
-        val copies = runCatching { channelSources.withCopies(channel, channelVersions.of(channel)) }.getOrDefault(emptyList())
-        val nextId = fallback.next(failing, copies.map { SourceCandidate(it.channel.id, it.channel.streamUrl) }) ?: return false
+        if (failing.why == SourceFailure.LINK && dataSaver.isOnline()) health.failed(failing.url)
+        val copies = runCatching { copiesOf(channel) }.getOrDefault(emptyList())
+        val (offline, online) = copies.map { SourceCandidate(it.channel.id, it.channel.streamUrl) }.partition { health.isOffline(it.url) }
+        // Those believed offline are still worth a try when nothing else is left.
+        val nextId = fallback.next(failing, online) ?: fallback.next(failing, offline) ?: return false
         val next = copies.first { it.channel.id == nextId }.channel
         // Picked by hand meanwhile: the user's choice stands.
         if (!stillOurs()) return false
@@ -686,10 +751,106 @@ class LiveTuner(
             loadedId = next.id
             live.launch {
                 open(next)
-                if (_siblings.value.none { it.id == next.id }) loadSiblings(next)
+                standIn(channel, next)
             }
         }
         return true
+    }
+
+    /** [next] takes the place of [before], its copy, in the player's list, so Channel +/− goes on from there. */
+    private suspend fun standIn(before: ChannelEntity, next: ChannelEntity) {
+        val list = _siblings.value
+        when {
+            list.any { it.id == next.id } -> Unit
+            list.any { it.id == before.id } -> _siblings.value = list.map { if (it.id == before.id) shown(next) else it }
+            else -> loadSiblings(next)
+        }
+    }
+
+    init {
+        // How each source behaves while it is watched decides which one opens next time.
+        scope.launch {
+            combine(_previewing, activeEngine) { previewing, active -> if (previewing) exo else active }
+                .combine(_channel.map { it?.id }.distinctUntilChanged()) { engine, id -> engine to id }
+                .distinctUntilChanged()
+                .collectLatest { (engine, id) -> if (id != null) follow(engine, id) }
+        }
+    }
+
+    private suspend fun follow(engine: PlaybackEngine, id: Long) = kotlinx.coroutines.coroutineScope {
+        engine.isPlaying.first { it }
+        kotlinx.coroutines.delay(PICTURE_SETTLED_MS)
+        val ch = _channel.value?.takeIf { it.id == id } ?: return@coroutineScope
+        var total = 0
+        var watched = 0
+        var stalls = 0
+        var stalled = 0
+        // Loading right after a pause is the pause's doing.
+        var grace = 0
+        var stopped = false
+        fun note() {
+            if (watched + stalled > 0) health.watched(ch.streamUrl, watched, stalls, stalled)
+            watched = 0; stalls = 0; stalled = 0
+        }
+        try {
+            while (true) {
+                kotlinx.coroutines.delay(1_000L)
+                if (_replaying.value || timeshift.isRewound || cast.deviceName.value != null || engine.error.value != null) continue
+                when {
+                    engine.buffering.value -> if (grace == 0) { if (!stopped) stalls++; stopped = true; stalled++ }
+                    engine.isPlaying.value -> { stopped = false; watched++; total++; if (grace > 0) grace-- }
+                    else -> grace = AFTER_PAUSE_SEC
+                }
+                if (watched + stalled >= 30) {
+                    val choked = health.of(ch.streamUrl).chokes
+                    note()
+                    // It has just shown it stops too often: the best is chosen again, for next time.
+                    if (!choked && health.of(ch.streamUrl).chokes) launch { runCatching { copiesOf(ch) } }
+                }
+                if (engine.buffering.value || !engine.isPlaying.value) continue
+                if (total == CHOICE_SEC && pickedSource == ch.id) ChannelGrouping.keyOf(ch.matchName)?.let { health.choose(it, ch.id) }
+                // Once the picture is steady, the other sources are read too, so the best is known next time.
+                if (total == LEARN_SEC && !_previewing.value) launch { learn(ch) }
+            }
+        } finally {
+            note()
+        }
+    }
+
+    private val learned = HashSet<String>()
+
+    /** Measures the copies of [playing] that can be read beside it: on Wi-Fi only, once a session for each channel. */
+    private suspend fun learn(playing: ChannelEntity) {
+        val key = ChannelGrouping.keyOf(playing.matchName) ?: return
+        if (dataSaver.isMetered() || !learned.add(key)) return
+        try {
+            val copies = copiesOf(playing).map { it.channel }
+            val now = qualities.plan(copies, playing).filterValues { it == MeasureWhen.NOW }.keys
+            if (now.isEmpty()) return
+            qualities.measure(copies.filter { it in now })
+            copiesOf(playing)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            learned.remove(key)
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("SourceHealth", "sources not measured: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** The source picked by hand in Sources; it becomes the channel's own once it has been watched a while. */
+    private var pickedSource: Long? = null
+
+    /** Another source of the channel on screen, picked by the user: opened as it is, whatever is known of it. */
+    fun pickSource(channel: ChannelEntity) {
+        if (channel.id == loadedId) return
+        val before = _channel.value
+        pickedSource = channel.id
+        loadedId = channel.id
+        fallback.picked(channel.id)
+        live.launch {
+            open(channel)
+            if (loadedId == channel.id) { if (before != null) standIn(before, channel) else loadSiblings(channel) }
+        }
     }
 
     /** The channel row the preview is playing, unrenamed, for [promote]. */
@@ -703,14 +864,15 @@ class LiveTuner(
     private fun preview(channelId: Long, picked: Boolean) {
         // Casting: the television plays what is picked, as before — a silent preview belongs to the phone.
         if (cast.deviceName.value != null) return tune(channelId)
-        if (loadedId == channelId) return
+        if (loadedId == channelId || (picked && loadedId != null && rowId.value == channelId)) return
         // A channel opened full screen and brought back to the pane is a real tune; a tap on another
         // row leaves it, as on the television.
         if (!_previewing.value && loadedId != null) stop()
         loadedId = channelId
         if (picked) fallback.picked(channelId)
         live.launch {
-            val channel = withContext(Dispatchers.IO) { channelDao.getById(channelId) } ?: return@launch
+            val row = withContext(Dispatchers.IO) { channelDao.getById(channelId) } ?: return@launch
+            val channel = if (picked) bestOf(row) else row
             val pid = ctx.value.profileId.takeIf { it >= 0 }
             if (pid == null || !dataSaver.allowsStreaming() ||
                 !allows(pid, channel.categoryId)
@@ -720,10 +882,10 @@ class LiveTuner(
             }
             previewChannel = channel
             _previewing.value = true
-            _channel.value = custom.value.titled(channel)
+            _channel.value = shown(channel)
             live.preview(channel, muted = !settings.livePreviewAudio.first())
             loadNowNext(channel)
-            loadSiblings(channel)
+            loadSiblings(if (picked) row else rowOf(channel), channel)
         }
     }
 
@@ -756,9 +918,11 @@ class LiveTuner(
         loadedId = channel.id
         fallback.picked(channel.id)
         live.launch {
-            open(channel)
-            // Another source, or a channel of another category: Channel +/− goes on from there.
-            if (loadedId == channel.id && _siblings.value.none { it.id == channel.id }) loadSiblings(channel)
+            val best = bestOf(channel)
+            open(best)
+            // A channel of another category: Channel +/− goes on from there.
+            if (loadedId != best.id) return@launch
+            if (_siblings.value.any { it.id == channel.id }) standIn(channel, best) else loadSiblings(channel, best)
         }
     }
 
@@ -781,7 +945,9 @@ class LiveTuner(
         fallback.picked(target.id)
         live.launch {
             kotlinx.coroutines.delay(ZAP_TUNE_DELAY_MS)
-            open(target)
+            val best = bestOf(target)
+            standIn(target, best)
+            open(best)
         }
     }
 
@@ -812,7 +978,7 @@ class LiveTuner(
         _replaying.value = false
         lastCatchup = null
         // A renamed channel keeps its new name on this screen too — the row the user tapped had it.
-        val named = custom.value.titled(channel)
+        val named = shown(channel)
         _channel.value = named
         _previewing.value = false
         previewChannel = null
@@ -842,7 +1008,7 @@ class LiveTuner(
         } else {
             live.noteWatched(named) // "previous channel" follows a cast zap too
         }
-        recordHistory(pid, channel.id)
+        recordHistory(pid, rowOf(channel).id)
         loadNowNext(channel)
         _timelineProgrammes.value = catchupProgrammes()
             .map { LiveProgramme(it.startMs, it.stopMs, it.title) }
@@ -1021,7 +1187,8 @@ class LiveTuner(
     private suspend fun playingRow(among: List<ChannelEntity>): ChannelEntity? =
         _channel.value?.let { on -> among.firstOrNull { it.id == on.id } ?: channelDao.getById(on.id) }
 
-    private suspend fun loadSiblings(channel: ChannelEntity) {
+    /** Fills the player's list from the category of [channel], [playing] standing for its own copies there. */
+    private suspend fun loadSiblings(channel: ChannelEntity, playing: ChannelEntity = channel) {
         val c = ctx.value
         if (c.profileId < 0) return
         val category = union.view.value.folderOf(channel)?.let { withContext(Dispatchers.IO) { categoryDao.getById(it) } }
@@ -1036,8 +1203,8 @@ class LiveTuner(
         val cust = custom.value
         _siblings.value = list
             .filter { CustomizeKeys.channel(it) !in cust.hiddenItems && !cust.sealsItemIn(it.categoryId) }
-            .let { ChannelGrouping.once(it, channel) }
-            .map { cust.titled(it) }
+            .let { ChannelGrouping.once(it, playing) }
+            .map { if (it.id == playing.id) shown(it) else cust.titled(it) }
     }
 
     /** Already-aired programmes this channel's archive still holds, newest first. */
@@ -1363,6 +1530,12 @@ class LiveTuner(
 
         /** An adaptive stream opens low and climbs: its size is read once it has had time to. */
         const val PICTURE_SETTLED_MS = 6_000L
+
+        const val AFTER_PAUSE_SEC = 5
+
+        /** Steady watching before the other sources are measured, and before a source picked by hand is kept. */
+        const val LEARN_SEC = 20
+        const val CHOICE_SEC = 60
     }
 }
 

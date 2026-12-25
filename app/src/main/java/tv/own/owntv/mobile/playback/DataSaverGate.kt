@@ -39,6 +39,12 @@ class DataSaverGate(
         return false
     }
 
+    /** The network in use reaches the internet, as far as Android knows. */
+    fun isOnline(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        return manager.getNetworkCapabilities(manager.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    }
+
     /** Mobile data, a metered hotspot, or a Wi-Fi the user has marked as metered — all the same thing. */
     fun isMetered(): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false

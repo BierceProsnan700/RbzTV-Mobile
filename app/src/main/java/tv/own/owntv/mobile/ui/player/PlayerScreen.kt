@@ -135,6 +135,7 @@ fun PlayerScreen(
     channelVersions: tv.own.owntv.core.live.ChannelVersions = koinInject(),
     channelSources: tv.own.owntv.mobile.ui.screens.live.ChannelSources = koinInject(),
     qualities: tv.own.owntv.mobile.ui.screens.live.SourceQualities = koinInject(),
+    sourceHealth: tv.own.owntv.mobile.ui.screens.live.SourceHealthStore = koinInject(),
     actions: ContentActions = koinInject(),
     subtitles: SubtitleController = koinInject(),
     cast: CastController = koinInject(),
@@ -277,7 +278,9 @@ fun PlayerScreen(
     // because an episode is never favourited on its own.
     val favoriteType = channel?.let { MediaType.LIVE }
         ?: film?.let { if (it.mediaType == MediaType.EPISODE) MediaType.SERIES else it.mediaType }
-    val favoriteId = channel?.id ?: film?.let { it.seriesId ?: it.itemId }
+    // The row the user opened: what plays may be a better copy of it.
+    val channelRowId by tuner.rowId.collectAsStateWithLifecycle()
+    val favoriteId = channel?.let { channelRowId ?: it.id } ?: film?.let { it.seriesId ?: it.itemId }
     val favoriteIds by remember(favoriteType) {
         favoriteType?.let { actions.favoriteIds(it) } ?: flowOf(emptySet())
     }.collectAsStateWithLifecycle(emptySet())
@@ -985,7 +988,8 @@ fun PlayerScreen(
                 load = { channelSources.withCopies(playing, channelVersions.of(playing)) },
                 playing = playing,
                 qualities = qualities,
-                onPick = { tuner.switchTo(it) },
+                health = sourceHealth,
+                onPick = { tuner.pickSource(it) },
                 onDismiss = { showSources = false },
             )
         }
