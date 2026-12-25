@@ -298,9 +298,61 @@ abstract class BrazilLeaguesTransform : AsmClassVisitorFactory<InstrumentationPa
     }
 }
 
+// --- Series in a playlist that does not mark them ---------------------------------------------
+//
+// Core files an entry under Series only when it says tvg-type="series". The entry's own constructor is
+// where every playlist passes, so its name and tvgType go through SeriesEntries before anything reads
+// them. If a new core changes that constructor the build stops here.
+abstract class SeriesEntriesTransform : AsmClassVisitorFactory<InstrumentationParameters.None> {
+
+    override fun isInstrumentable(classData: ClassData): Boolean = classData.className == "tv.own.owntv.core.parser.M3uEntry"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val text = "Ljava/lang/String;"
+        // name, streamUrl, logo, groupTitle, tvgId, tvgChno, type, tvgType: locals 1 to 8.
+        val start = "($text$text$text$text${text}Ljava/lang/Integer;$text$text"
+        val api = instrumentationContext.apiVersion.get()
+        var done = false
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val next = super.visitMethod(access, name, descriptor, signature, exceptions)
+                // The synthetic constructor, for default values, ends in the main one.
+                if (name != "<init>" || access and Opcodes.ACC_SYNTHETIC != 0 || !descriptor.startsWith(start)) return next
+                done = true
+                return object : MethodVisitor(api, next) {
+                    override fun visitCode() {
+                        super.visitCode()
+                        for (local in listOf(1, 2, 4, 7, 8)) super.visitVarInsn(Opcodes.ALOAD, local)
+                        super.visitMethodInsn(
+                            Opcodes.INVOKESTATIC, "tv/own/owntv/mobile/playlist/SeriesEntries", "resolve",
+                            "($text$text$text$text$text)[$text", false,
+                        )
+                        super.visitInsn(Opcodes.DUP)
+                        super.visitInsn(Opcodes.ICONST_0)
+                        super.visitInsn(Opcodes.AALOAD)
+                        super.visitVarInsn(Opcodes.ASTORE, 1)
+                        super.visitInsn(Opcodes.ICONST_1)
+                        super.visitInsn(Opcodes.AALOAD)
+                        super.visitVarInsn(Opcodes.ASTORE, 8)
+                    }
+
+                    // COPY_FRAMES keeps core's own sizes, and the call takes five values.
+                    override fun visitMaxs(maxStack: Int, maxLocals: Int) = super.visitMaxs(maxOf(maxStack, 5), maxLocals)
+                }
+            }
+
+            override fun visitEnd() {
+                check(done) { "M3uEntry changed: SeriesEntries was not reached" }
+                super.visitEnd()
+            }
+        }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         variant.instrumentation.transformClassesWith(BrazilLeaguesTransform::class.java, InstrumentationScope.ALL) {}
+        variant.instrumentation.transformClassesWith(SeriesEntriesTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
     }
 }
