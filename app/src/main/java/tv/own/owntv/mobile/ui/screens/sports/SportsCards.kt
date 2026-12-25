@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tv.own.owntv.core.sports.FollowedTeam
+import tv.own.owntv.core.sports.GuideSport
 import tv.own.owntv.core.sports.MatchNotifications
 import tv.own.owntv.core.sports.SportsConfig
 import tv.own.owntv.core.sports.WatchOption
@@ -155,7 +156,12 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                row.heading ?: fact?.confirmed?.let { sportLabel(it) } ?: guideSportLabel(row.sport),
+                // A competition's name says too little where the sport is not one of the usual: "Boxe · ESPN KnockOut".
+                listOfNotNull(
+                    (fact?.confirmed?.let { sportLabel(it) } ?: row.kind?.let { sportKindLabel(it) } ?: guideSportLabel(row.sport))
+                        .takeIf { row.heading == null || row.kind?.sport == GuideSport.COMBAT || row.kind?.sport == GuideSport.OTHER },
+                    row.heading,
+                ).joinToString(sep),
                 style = stageText(11.5f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
             )
             when {

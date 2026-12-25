@@ -265,7 +265,7 @@ private fun ScoresTab(
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { !filter.isMine(it) }, { it.startMs }))
     val soon = state.board.startingSoon(now, filter::passes)
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
-    val onNow = remember(state.onNow, filter) { GuideSports.rows(state.onNow.values.flatten(), now, ON_NOW_CARDS, filter::passesGuide) }
+    val onNow = remember(state.onNow, filter) { GuideSports.rows(state.onNow, now, ON_NOW_CARDS, filter::passesGuide) }
     LaunchedEffect(onNow) { vm.showGuide(onNow) }
     DisposableEffect(Unit) { onDispose { vm.showGuide(emptyList()) } }
     val facts by vm.guideFacts.collectAsStateWithLifecycle()

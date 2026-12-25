@@ -77,4 +77,20 @@
     <string name="rbz_home_create">Create: %1$s</string>
     <string name="rbz_organize_done">No new categories. The channels of the other playlists went into those you had</string>
     <string name="rbz_suggestion">Suggestion</string>
+    <string name="rbz_sport_esports">Esports</string>
+    <string name="rbz_sport_futsal">Futsal</string>
+    <string name="rbz_sport_beach_soccer">Beach soccer</string>
+    <string name="rbz_sport_footvolley">Footvolley</string>
+    <string name="rbz_sport_table_tennis">Table tennis</string>
+    <string name="rbz_sport_beach_tennis">Beach tennis</string>
+    <string name="rbz_sport_padel">Padel</string>
+    <string name="rbz_sport_skate">Skateboarding</string>
+    <string name="rbz_sport_surf">Surfing</string>
+    <string name="rbz_sport_extreme">Extreme sports</string>
+    <string name="rbz_sport_wrestling">Wrestling</string>
+    <string name="rbz_sport_boxing">Boxing</string>
+    <string name="rbz_sport_aquatics">Aquatics</string>
+    <string name="rbz_sport_gymnastics">Gymnastics</string>
+    <string name="rbz_sport_equestrian">Equestrian</string>
+    <string name="rbz_sport_poker">Poker</string>
 </resources>

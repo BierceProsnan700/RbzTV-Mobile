@@ -10,6 +10,7 @@ import tv.own.owntv.core.sports.model.MatchState
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
 import tv.own.owntv.mobile.sports.GuideFact
+import tv.own.owntv.mobile.sports.SportGuide
 
 class GuideSportsTest {
     private var id = 0L
@@ -17,27 +18,32 @@ class GuideSportsTest {
     private fun item(sport: GuideSport, title: String, vararg channels: String, start: Long = 0) =
         GuideSportItem(sport, title, start, 100, channels.map(::channel))
 
-    private val guide = listOf(
+    /** What the reader makes of the guide's rows. */
+    private fun read(items: List<GuideSportItem>) = items.mapNotNull { i ->
+        SportGuide.read(i.title, null, i.channels.map { it.name })?.let { SportProgramme(i.copy(sport = it.sport), it.kind) }
+    }
+
+    private val guide = read(listOf(
         item(GuideSport.FOOTBALL, "LaLiga", "Top Barça"),
         item(GuideSport.FOOTBALL, "Os trapalhões e o rei do futebol", "Pluto TV Cine Trapalhões"),
         item(GuideSport.FOOTBALL, "All Goals FIFA Women's World Cup", "FIFA+"),
         item(GuideSport.FOOTBALL, "Futebol Americano Universitário: UTSA x Air Force", "ESPN 3"),
         item(GuideSport.FOOTBALL, "Armed Forces Bowl: Texas-San Antonio vs. Air Force", "ESPN 3 FHD"),
         item(GuideSport.FOOTBALL, "Galatasaray x Alanyaspor - Campeonato Turco", "ESPN 4", "ESPN 4 HD"),
-        item(GuideSport.FOOTBALL, "Flamengo x Vasco", "Globo RJ", start = 60),
-    )
+        item(GuideSport.FOOTBALL, "Futebol: Flamengo x Vasco", "SporTV", start = 60),
+    ))
 
     @Test
     fun `each channel once, matches first, films out`() {
         val rows = GuideSports.rows(guide, now = 50, limit = 6)
-        assertEquals(listOf("ESPN 4", "ESPN 3", "FIFA+", "Globo RJ"), rows.map { it.channel.name })
+        assertEquals(listOf("ESPN 4", "ESPN 3", "FIFA+", "SporTV"), rows.map { it.channel.name })
         assertEquals(GuideSport.AMERICAN_FOOTBALL, rows[1].sport)
     }
 
     @Test
     fun `the football chip leaves American football out`() {
         val rows = GuideSports.rows(guide, now = 50, limit = 6) { GuideSports.chipOf(it) == Sport.SOCCER }
-        assertEquals(listOf("ESPN 4", "FIFA+", "Globo RJ"), rows.map { it.channel.name })
+        assertEquals(listOf("ESPN 4", "FIFA+", "SporTV"), rows.map { it.channel.name })
     }
 
     @Test

@@ -34,12 +34,9 @@ import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sports.CalendarMonth
 import tv.own.owntv.core.sports.Demand
 import tv.own.owntv.core.sports.FollowedTeam
-import tv.own.owntv.core.sports.GuideSport
-import tv.own.owntv.core.sports.GuideSportItem
 import tv.own.owntv.core.sports.LeagueCard
 import tv.own.owntv.core.sports.LeagueCards
 import tv.own.owntv.core.sports.RebuildState
-import tv.own.owntv.core.sports.SportOnChannels
 import tv.own.owntv.core.sports.SportsAlertsSetup
 import tv.own.owntv.core.sports.SportsBoard
 import tv.own.owntv.core.sports.SportsCalendar
@@ -191,7 +188,7 @@ data class LeagueView(val league: League, val board: SportsBoard, val months: Li
 data class SportsHubState(
     val board: SportsBoard = SportsBoard(),
     val config: SportsConfig = SportsConfig(),
-    val onNow: Map<GuideSport, List<GuideSportItem>> = emptyMap(),
+    val onNow: List<SportProgramme> = emptyList(),
     val hasPlaylist: Boolean = true,
     val rebuilding: Boolean = false,
     /** Start times of the profile's programme reminders, keyed `start|title`, so a row can show "Reminder". */
@@ -208,7 +205,7 @@ class SportsViewModel(
     private val settings: SettingsRepository,
     private val repository: SportsRepository,
     private val watchReader: WatchReader,
-    private val onChannels: SportOnChannels,
+    private val onChannels: SportProgrammes,
     private val alerts: SportsAlertsSetup,
     private val reminders: ReminderManager,
     private val playback: SportsPlayback,
@@ -248,10 +245,10 @@ class SportsViewModel(
     private val onNow = combine(board, hasPlaylist) { b, has -> has to b.matches.filter { it.isLive }.map { it.key } }
         .distinctUntilChanged()
         .flatMapLatest { (has, _) ->
-            if (!has) flowOf(emptyMap()) else onChannels.observe { repository.board.value.matches.filter { it.isLive } }
+            if (!has) flowOf(emptyList()) else onChannels.observe { repository.board.value.matches.filter { it.isLive } }
         }
         .flowOn(Dispatchers.Default)
-        .onStart { emit(emptyMap()) }
+        .onStart { emit(emptyList()) }
 
     private val reminderKeys = settings.activeProfileId.flatMapLatest { pid ->
         if (pid < 0) flowOf(emptySet()) else reminders.observe(pid).map { list -> list.map { reminderKey(it.startMs, it.title) }.toSet() }
@@ -340,7 +337,7 @@ class SportsViewModel(
 
     /** Scores shows these programmes: look their matches up, followed leagues or not (empty: stop). */
     fun showGuide(rows: List<OnNowRow>) {
-        guideAsk.value = rows.mapNotNull { r -> r.pair?.let { GuideAsk(r.item.title, r.item.startMs, r.sport, it) } }
+        guideAsk.value = rows.mapNotNull { r -> r.pair?.takeIf { r.asksEspn }?.let { GuideAsk(r.item.title, r.item.startMs, r.sport, it) } }
     }
 
     /** Sides, crests and live scores by programme title; asked for only while collected. */

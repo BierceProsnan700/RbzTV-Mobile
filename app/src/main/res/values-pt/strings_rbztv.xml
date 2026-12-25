@@ -77,4 +77,20 @@
     <string name="rbz_home_create">Criar: %1$s</string>
     <string name="rbz_organize_done">Nenhuma categoria nova. Os canais das outras listas entraram nas que você já tinha</string>
     <string name="rbz_suggestion">Sugestão</string>
+    <string name="rbz_sport_esports">E-sports</string>
+    <string name="rbz_sport_futsal">Futsal</string>
+    <string name="rbz_sport_beach_soccer">Futebol de areia</string>
+    <string name="rbz_sport_footvolley">Futevôlei</string>
+    <string name="rbz_sport_table_tennis">Tênis de mesa</string>
+    <string name="rbz_sport_beach_tennis">Beach tennis</string>
+    <string name="rbz_sport_padel">Padel</string>
+    <string name="rbz_sport_skate">Skate</string>
+    <string name="rbz_sport_surf">Surfe</string>
+    <string name="rbz_sport_extreme">Esportes radicais</string>
+    <string name="rbz_sport_wrestling">Luta livre</string>
+    <string name="rbz_sport_boxing">Boxe</string>
+    <string name="rbz_sport_aquatics">Esportes aquáticos</string>
+    <string name="rbz_sport_gymnastics">Ginástica</string>
+    <string name="rbz_sport_equestrian">Hipismo</string>
+    <string name="rbz_sport_poker">Pôquer</string>
 </resources>

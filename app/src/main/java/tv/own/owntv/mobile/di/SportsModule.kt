@@ -20,6 +20,7 @@ val sportsModule = module {
         LocalWatchData(RoomWatchData(get(), get(), get(), get(), get(), get(), get()), get(), get(), get(), get(), get())
     }
     single { GuideMatchData(get(), get(), get(), androidContext().filesDir.resolve("rbz_teams")) }
+    single { tv.own.owntv.mobile.ui.screens.sports.SportProgrammes(get()) }
     viewModel { SportsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SportsSettingsViewModel(get(), get(), get(), get(), get(), get(), get()) }
 }
