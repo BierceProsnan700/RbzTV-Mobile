@@ -57,6 +57,7 @@ import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.screens.ObeyScrollToTop
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
 import tv.own.owntv.mobile.ui.stage.StageButtonStyle
@@ -275,6 +276,14 @@ private fun ScoresTab(
     DisposableEffect(Unit) { onDispose { vm.showNext(emptySet()) } }
     val next = vm.nextMatches.collectAsStateWithLifecycle().value.orEmpty().filter(filter::passes).take(12)
 
+    val coming: List<Match> = if (soon.isEmpty() && quiet) next else soon
+    LaunchedEffect(live, coming) { vm.showWhere(live + coming) }
+    DisposableEffect(Unit) { onDispose { vm.showWhere(emptyList()) } }
+    val where by vm.where.collectAsStateWithLifecycle()
+    fun onOf(m: Match): WatchOption? = MatchChannels.certain(where[m.key].orEmpty())
+    fun watch(m: Match, on: WatchOption?): (() -> Unit)? =
+        if (on == null || !MatchChannels.canWatch(m, now)) null else ({ vm.playedFrom(m, where[m.key].orEmpty(), on.channel); onPlayChannel(on.channel.id) })
+
     SportsTabPage(
         frame,
         subtitle = {
@@ -304,7 +313,7 @@ private fun ScoresTab(
                     RowHeader(stringResource(R.string.sports_live_now), live = true)
                     LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         itemsIndexed(live, key = { _, m -> m.key }) { i, m ->
-                            MatchCard(m, featured = i == 0, config = config, reminded = false, onClick = { onOpenMatch(m) }, onLongClick = { menuFor = m })
+                            MatchCard(m, featured = i == 0, config = config, reminded = false, onClick = { onOpenMatch(m) }, onLongClick = { menuFor = m }, on = onOf(m), onWatch = watch(m, onOf(m)))
                         }
                     }
                 }
@@ -320,7 +329,6 @@ private fun ScoresTab(
                 }
             }
         }
-        val coming: List<Match> = if (soon.isEmpty() && quiet) next else soon
         if (coming.isNotEmpty()) {
             // The board turns to tomorrow once today has none left: that is next, not soon.
             item(key = "soonHead") { RowHeader(stringResource(if (coming.none { isToday(it.startMs) }) R.string.rbz_next_matches else R.string.sports_starting_soon)) }
@@ -330,6 +338,8 @@ private fun ScoresTab(
                     reminded = SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in state.reminders,
                     onClick = { onOpenMatch(m) },
                     onLongClick = { menuFor = m },
+                    on = onOf(m),
+                    onWatch = watch(m, onOf(m)),
                 )
             }
         }
@@ -386,7 +396,7 @@ private fun RowHeader(title: String, live: Boolean = false) {
 /** "Starting soon": kick-off, both crests, the pair, and the bell lit once a reminder is set. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SoonRow(m: Match, reminded: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun SoonRow(m: Match, reminded: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, on: WatchOption?, onWatch: (() -> Unit)?) {
     val palette = LocalStagePalette.current
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -408,8 +418,12 @@ private fun SoonRow(m: Match, reminded: Boolean, onClick: () -> Unit, onLongClic
         m.away?.let { Crest(it.team, 24, m.sport) }
         Column(Modifier.weight(1f)) {
             Text(clubsText(context, m), style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(leagueName(m), style = stageText(11.5f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(on?.let { channelTitle(it.channel.name) }, leagueName(m)).joinToString(stringResource(R.string.content_epg_bits_separator)),
+                style = stageText(11.5f, 500), color = if (on != null) palette.body else palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
-        StageIcon(MobileIcons.Bell, 18.dp, if (reminded) stageAccent.accent else palette.dim)
+        if (onWatch != null) WatchPill(onWatch)
+        else StageIcon(MobileIcons.Bell, 18.dp, if (reminded) stageAccent.accent else palette.dim)
     }
 }

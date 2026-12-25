@@ -82,6 +82,8 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/TrendingBuild.kt	trending_pt_br
 1	technical	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderNotifier.kt	owntv_reminders
 1	empty	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderPrompt.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/AlertWatch.kt	UNUSED_PARAMETER
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/AlertWatch.kt	br.com.rbztv.extra.WATCH_MATCH
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	BR
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	Brasileirão Feminino
@@ -241,7 +243,9 @@
 3	empty	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	:\\s|\\s[-–—]\\s?|\\s?\\||,\\s|\\s?[(\\[]|\\.\\s(?=\\p{Lu}\\p{L}{3})
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	[(\\[]?\\b(?:ao vivo|live|vt|reprise|replay|melhores momentos|compacto|in[eé]dito|gravado)\\b[)\\]]?:?
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\b(?:19|20)\\d\\d\\b
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\b(?:vt|reprise|replay|reapresenta[cç][aã]o|melhores momentos|compacto|gravado|cl[aá]ssicos?|highlights)\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\bcl[aá]ssicos?\\b
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\s+
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	\\s+(?:x|vs?\\.?|versus)\\s+
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/GuideMatches.kt	^\\d{1,3}\\s+(?=\\p{L})|(?<=\\p{L})\\s+\\d{1,3}$
@@ -1558,6 +1562,7 @@
 2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	★
 2	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	${scoreText(m.sport, home.score)} – ${scoreText(m.sport, away.score)}
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	dMMM
 2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	–
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCards.kt	– : –
 3	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsLeaguesTab.kt	\0
@@ -1602,6 +1607,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	crumb
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	find
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	hidden
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	measure
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	noPlaylist
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	none
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	score
@@ -1614,12 +1620,8 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsMatchScreen.kt	⚽ ${it.players.firstOrNull().orEmpty().substringAfterLast(' ')} ${it.minute}
 3	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	${dateText(first, locale, "dMMM")} – ${dateText(last, locale, "dMMM")}
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	4K
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	8K
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	EEE
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	EEEdMMM
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	FHD
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	HD
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	MMMMyyyy
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	User-Agent
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsParts.kt	cricket/all

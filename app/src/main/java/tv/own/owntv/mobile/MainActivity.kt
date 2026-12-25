@@ -287,7 +287,12 @@ open class MainActivity : FragmentActivity() {
         // A Sports alert, reminder or live score card: the shell opens that match's page.
         intent?.getStringExtra(tv.own.owntv.core.sports.MatchNotifications.EXTRA_MATCH_KEY)?.let { key ->
             intent.removeExtra(tv.own.owntv.core.sports.MatchNotifications.EXTRA_MATCH_KEY)
-            org.koin.core.context.GlobalContext.get().get<tv.own.owntv.mobile.ui.screens.sports.SportsPlayback>().openMatchKey.value = key
+            val watch = intent.getBooleanExtra(tv.own.owntv.mobile.sports.AlertWatch.EXTRA_WATCH, false)
+            intent.removeExtra(tv.own.owntv.mobile.sports.AlertWatch.EXTRA_WATCH)
+            org.koin.core.context.GlobalContext.get().get<tv.own.owntv.mobile.ui.screens.sports.SportsPlayback>().run {
+                watchOnOpen = key.takeIf { watch }
+                openMatchKey.value = key
+            }
         }
     }
 

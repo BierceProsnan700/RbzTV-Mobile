@@ -216,7 +216,11 @@ class SportsViewModel(
     private val calendar: SportsCalendar,
     private val teams: SportsTeams,
     private val guideData: GuideMatchData,
+    health: tv.own.owntv.mobile.ui.screens.live.SourceHealthStore,
+    qualities: tv.own.owntv.mobile.ui.screens.live.SourceQualities,
 ) : ViewModel() {
+
+    private val sources: KnownSources = PhoneSources(health, qualities)
 
     private val config = settings.activeSportsConfig.distinctUntilChanged()
 
@@ -426,6 +430,51 @@ class SportsViewModel(
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // --- Where a card's match is on -------------------------------------------------------------------
+
+    private val whereAsk = MutableStateFlow<List<Match>>(emptyList())
+
+    /** These cards are on screen: find the channel of each, in this order (empty: stop). */
+    fun showWhere(matches: List<Match>) { whereAsk.value = matches.take(WHERE_MAX) }
+
+    /**
+     * Each match's channels, best first, by [Match.key]; a match not in it has not been looked up yet. One guide
+     * read per kick-off time, and none again until the guide or the playlists change ([WatchReader] keeps them).
+     */
+    val where: StateFlow<Map<String, List<WatchOption>>> =
+        combine(whereAsk.map { l -> l.associateBy { it.key to it.startMs } }.distinctUntilChanged { a, b -> a.keys == b.keys }, config, hasPlaylist) { asked, c, has ->
+            Triple(asked.values.toList(), c, has)
+        }.transformLatest { (matches, c, has) ->
+            if (!has || matches.isEmpty()) return@transformLatest emit(emptyMap())
+            while (true) {
+                val found = LinkedHashMap<String, List<WatchOption>>()
+                val near = matches.filter { it.startMs - System.currentTimeMillis() <= FIND_AHEAD_MS }
+                for (slot in near.groupBy { it.startMs }.values) {
+                    watchReader.watchFor(slot.map(tv.own.owntv.mobile.sports.BrazilBroadcasters::fill)) { SportsMemory.rememberedFor(c, it) }
+                        .mapValuesTo(found) { (_, options) -> shownOf(options, c) }
+                    emit(found.toMap())
+                }
+                delay(WHERE_AGAIN_MS)
+            }
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** What the match page would list for [options] with the profile's own filter. */
+    private fun shownOf(options: List<WatchOption>, c: SportsConfig): List<WatchOption> {
+        val appLanguage = Locale.getDefault().language
+        val filter = WatchFilter.from(c, appLanguage, liveSources.value)
+        return WatchList.of(rowsOf(options, filter), filter, c.preferredLanguages(appLanguage).toList()).shown
+    }
+
+    /** One row per channel, unless the filter picks among the copies by their picture or playlist. */
+    private fun rowsOf(options: List<WatchOption>, filter: WatchFilter): List<WatchOption> =
+        if (filter.minQuality == tv.own.owntv.core.sports.MinQuality.ANY && filter.sourceIds.isEmpty()) MatchChannels.onePerChannel(options, sources)
+        else options.map { MatchChannels.measured(it, sources) }
+
+    /** The page of [match] was opened by an alert's Watch: once, then it is an ordinary page. */
+    fun takeWatchOnOpen(match: Match): Boolean = (playback.watchOnOpen == match.key).also { if (it) playback.watchOnOpen = null }
+
+    fun watchesOnOpen(match: Match): Boolean = playback.watchOnOpen == match.key
+
     // --- The match page ------------------------------------------------------------------------------
 
     private val openMatch = MutableStateFlow<Match?>(null)
@@ -477,7 +526,7 @@ class SportsViewModel(
             val appLanguage = Locale.getDefault().language
             val filter = f ?: WatchFilter.from(c, appLanguage, lists.map { it.first })
             val preferred = c.preferredLanguages(appLanguage).toList()
-            val opts = (s as? ChannelSearch.Found)?.options.orEmpty().let { if (filter.minQuality == tv.own.owntv.core.sports.MinQuality.ANY && filter.sourceIds.isEmpty()) onePerChannel(it) else it }
+            val opts = (s as? ChannelSearch.Found)?.options.orEmpty().let { rowsOf(it, filter) }
             MatchPageState(
                 match = b.match(m.key) ?: m,
                 summary = b.summaries[m.key],
@@ -515,10 +564,6 @@ class SportsViewModel(
      */
     private fun openEarlier(window: WatchWindow, match: Match): WatchWindow =
         if (window is WatchWindow.TooEarly && match.startMs - System.currentTimeMillis() <= FIND_AHEAD_MS) WatchWindow.Open else window
-
-    /** One row per channel, the best of its copies: the player goes to the next one by itself. */
-    private fun onePerChannel(options: List<WatchOption>): List<WatchOption> =
-        options.distinctBy { tv.own.owntv.mobile.ui.screens.live.ChannelGrouping.keyOf(it.channel.matchName) ?: it.channel.id }
 
     /** "Remember for every match": on saves the current filter as the profile's default. */
     fun setRememberFilters(on: Boolean) = viewModelScope.launch {
@@ -595,11 +640,15 @@ class SportsViewModel(
     suspend fun channelsFound(match: Match): List<WatchOption> {
         val c = config.first()
         val options = watchReader.found(match) { SportsMemory.rememberedFor(c, it) } ?: return emptyList()
-        return WatchList.of(options, WatchFilter.from(c, Locale.getDefault().language, liveSources.value)).shown
+        return shownOf(options, c)
     }
 
     companion object {
         private const val FIND_AHEAD_MS = 48 * 60 * 60_000L
+        private const val WHERE_AGAIN_MS = 5 * 60_000L
+
+        /** Matches a page looks channels up for: more than it shows without scrolling far. */
+        private const val WHERE_MAX = 24
         private const val HOME_ROW_DELAY_MS = 3_000L
         private const val MATCH_WAIT_MS = 10_000L
 

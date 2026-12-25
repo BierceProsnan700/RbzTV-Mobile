@@ -19,7 +19,7 @@ val sportsModule = module {
     single<WatchData> {
         LocalWatchData(RoomWatchData(get(), get(), get(), get(), get(), get(), get()), get(), get(), get(), get(), get())
     }
-    single { GuideMatchData(get(), get(), androidContext().filesDir.resolve("rbz_teams")) }
-    viewModel { SportsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { GuideMatchData(get(), get(), get(), androidContext().filesDir.resolve("rbz_teams")) }
+    viewModel { SportsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SportsSettingsViewModel(get(), get(), get(), get(), get(), get(), get()) }
 }

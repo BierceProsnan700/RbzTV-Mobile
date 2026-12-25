@@ -59,8 +59,8 @@ private val LINE_SCORE_SPORTS = setOf(Sport.TENNIS, Sport.CRICKET, Sport.GOLF, S
 
 /**
  * `.pmc`: a match card — league line and LIVE · minute or kick-off on top, both sides with crest
- * and score, then the venue and a Reminder tag or the followed star. No channels: a tap opens the
- * match page, where they are found; a long press follows or reminds.
+ * and score, then the channel it is on ([on]) or the venue, and Watch ([onWatch]), a Reminder tag or the
+ * followed star. A tap opens the match page; a long press follows or reminds.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -72,6 +72,8 @@ internal fun MatchCard(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    on: WatchOption? = null,
+    onWatch: (() -> Unit)? = null,
 ) {
     val palette = LocalStagePalette.current
     val haptics = LocalHapticFeedback.current
@@ -103,10 +105,25 @@ internal fun MatchCard(
         Spacer(Modifier.weight(1f))
         val followed = m.competitors.any { c -> config.teams.any { it.sport == m.sport && it.id == c.team.id } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(m.venue.orEmpty(), style = stageText(11f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (reminded) StageTag(stringResource(R.string.sports_reminder_set))
+            Text(on?.let { channelTitle(it.channel.name) } ?: m.venue.orEmpty(), style = stageText(11.5f, if (on != null) 700 else 500), color = if (on != null) palette.body else palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (onWatch != null) WatchPill(onWatch)
+            else if (reminded) StageTag(stringResource(R.string.sports_reminder_set))
             else if (followed) StageIcon(MobileIcons.Star, 14.dp, TierPick)
         }
+    }
+}
+
+/** "▶ Watch" on a match: straight to its channel, on the best source. */
+@Composable
+internal fun WatchPill(onClick: () -> Unit) {
+    val accent = stageAccent
+    Row(
+        Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).background(accent.accent).clickable(onClick = onClick).padding(start = 8.dp, end = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StageIcon(MobileIcons.PlayArrow, 15.dp, accent.onAccent)
+        Text(stringResource(R.string.content_key_watch), style = stageText(12f, 800), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -116,7 +133,8 @@ private val GuideCardHeight = 164.dp
 
 /**
  * A programme of "Sport on your channels" as a card, opening its channel. A match shows both sides with
- * their crests, and the score and clock when ESPN has it being played ([fact]); a repeat shows no score.
+ * their crests, and the score and clock when ESPN has it being played ([fact]); a repeat shows the final
+ * score and the day it was played, when that match was found.
  * Any other programme shows its title.
  */
 @Composable
@@ -144,6 +162,10 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
                 match?.isLive == true -> LiveMark(stringResource(R.string.player_live) + sep + clockText(match))
                 match?.state == MatchState.POST -> Text(match.statusText, style = stageText(12f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 item.startMs > now -> Text(timeText(item.startMs), style = stageText(12f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                fact?.played != null -> Text(
+                    stringResource(R.string.rbz_repeat) + sep + dateText(fact.played.startMs),
+                    style = stageText(12f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
                 else -> Text((if (fact?.repeat == true) stringResource(R.string.rbz_repeat) + sep else "") + stringResource(R.string.sports_until, timeText(item.stopMs)), style = stageText(12f, 600), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -154,13 +176,14 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
         } else {
             listOf(pair.left to fact?.left, pair.right to fact?.right).forEach { (name, team) ->
                 Spacer(Modifier.height(7.dp))
-                val side = match?.competitors?.firstOrNull { it.team === team }
+                val scored = match ?: fact?.played
+                val side = scored?.competitors?.firstOrNull { it.team === team || (it.team.id.isNotEmpty() && it.team.id == team?.id) }
                 val lost = side?.winner == false
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Crest(team ?: Team(id = "", name = name), 28, fact?.sport)
                     Text(name, style = stageText(14.5f, 700), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (match != null && side != null && match.state != MatchState.PRE) {
-                        Text(if (spoiler) "–" else scoreText(match.sport, side.score), style = stageText(18f, 800), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (scored != null && side != null && scored.state != MatchState.PRE) {
+                        Text(if (spoiler) "–" else scoreText(scored.sport, side.score), style = stageText(18f, 800), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -175,6 +198,14 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
         val span = (item.stopMs - item.startMs).coerceAtLeast(1)
         StageProgress(((now - item.startMs).toFloat() / span).coerceIn(0f, 1f), Modifier.padding(top = 7.dp).fillMaxWidth(), thin = true)
     }
+}
+
+/** "20 de dez.": the day a repeat was played. */
+@Composable
+private fun dateText(ms: Long): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "dMMM")
+    return java.time.format.DateTimeFormatter.ofPattern(pattern, locale).format(java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()))
 }
 
 /** Two sides, each a crest, the name and the score; the losing side muted. Racing and cards: the title. */

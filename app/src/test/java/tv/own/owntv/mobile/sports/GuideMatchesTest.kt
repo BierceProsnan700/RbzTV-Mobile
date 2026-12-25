@@ -7,6 +7,7 @@ import tv.own.owntv.core.sports.GuideSport
 import tv.own.owntv.core.sports.model.Competitor
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.MatchState
+import tv.own.owntv.core.sports.model.Score
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
 
@@ -79,5 +80,31 @@ class GuideMatchesTest {
         val laLiga = listOf(spain, Team("2", "Sevilla"))
         assertEquals("9" to "1", GuideMatches.teamsFor(GuidePair("Barcelona", "Flamengo", null, false), listOf(laLiga, libertadores)).let { it.first?.id to it.second?.id })
         assertNull(GuideMatches.teamsFor(GuidePair("Barcelona", "Porto", null, false), listOf(laLiga, libertadores)).first)
+    }
+
+    private val day = 24 * hour
+    private val fla = Team("1", "Flamengo")
+    private val vas = Team("2", "Vasco")
+
+    private fun played(home: Team, away: Team, at: Long, goals: Int) = Match(
+        id = "$at", sport = Sport.SOCCER, feed = "f", leagueSlug = "bra.1", leagueName = "x", startMs = at, state = MatchState.POST, statusText = "FT", title = "",
+        competitors = listOf(Competitor(home, true, null, Score("$goals", goals)), Competitor(away, false, null, Score("0", 0))),
+    )
+
+    private fun shown(title: String, vararg results: Match) = GuideMatches.lastMeeting(ask(title, 1_000 * day), fla, vas, results.toList())?.home?.score?.value
+
+    @Test
+    fun `a repeat shows the last time the two met, at the first side's home`() {
+        assertEquals(3, shown("Flamengo x Vasco - Reprise", played(fla, vas, 990 * day, 3), played(vas, fla, 995 * day, 1), played(fla, Team("9", "Santos"), 998 * day, 5)))
+        assertEquals(1, shown("Flamengo x Vasco - Reprise", played(vas, fla, 995 * day, 1)))
+    }
+
+    @Test
+    fun `no score where it could be another match's`() {
+        assertNull(shown("Flamengo x Vasco - VT", played(fla, vas, 900 * day, 3)))
+        assertNull(shown("Flamengo x Vasco - VT", played(fla, vas, 1_001 * day, 3)))
+        assertNull(shown("Clássicos: Flamengo x Vasco", played(fla, vas, 990 * day, 3)))
+        assertNull(shown("Final 1958: Flamengo x Vasco", played(fla, vas, 990 * day, 3)))
+        assertNull(shown("Flamengo x Vasco - VT", played(fla, vas, 990 * day, 3), played(fla, vas, 988 * day, 1)))
     }
 }

@@ -23,6 +23,8 @@ data class GuideFact(
     val confirmed: Sport? = match?.sport,
     /** ESPN knows both sides and has no such match now: what is on is a recording. */
     val repeat: Boolean = false,
+    /** For a repeat, the finished match it shows, as far as can be told: the sides' last meeting. */
+    val played: Match? = null,
 )
 
 /** Reads matches off guide titles and compares them with ESPN's; no network. */
@@ -90,6 +92,29 @@ object GuideMatches {
         return after >= -EARLY_MS && (match.isLive || after <= LATE_MS)
     }
 
+    /**
+     * The match a repeat shows: the last one these two played before the programme, at the first side's home
+     * when they met there, since a Brazilian guide names the home side first. None for an old classic, for a
+     * match of months ago, or when they met twice in a week (a play-off series), where a score could be wrong.
+     */
+    fun lastMeeting(ask: GuideAsk, left: Team, right: Team, results: List<Match>): Match? {
+        if (CLASSIC.containsMatchIn(ask.title) || namesAnOldYear(ask)) return null
+        val met = results.filter { m ->
+            val ids = setOf(m.home?.team?.id, m.away?.team?.id)
+            m.state == MatchState.POST && ids == setOf(left.id, right.id) && m.home?.score != null &&
+                ask.startMs - m.startMs in 0..REPEAT_MS
+        }.sortedByDescending { it.startMs }
+        val there = met.filter { it.home?.team?.id == left.id }.ifEmpty { met }
+        val last = there.firstOrNull() ?: return null
+        return last.takeIf { there.size < 2 || last.startMs - there[1].startMs > SERIES_MS }
+    }
+
+    /** "Final 1995: A x B". The season on now, or the one before it, is no old year. */
+    private fun namesAnOldYear(ask: GuideAsk): Boolean {
+        val year = java.time.Instant.ofEpochMilli(ask.startMs).atZone(java.time.ZoneOffset.UTC).year
+        return YEAR.findAll(ask.title).any { it.value.toInt() < year - 1 }
+    }
+
     private fun Match.off(): Boolean = state == MatchState.POSTPONED || state == MatchState.CANCELLED
 
     /** [match]'s teams in the order the title names them. */
@@ -124,11 +149,15 @@ object GuideMatches {
 
     private const val EARLY_MS = 2 * 60 * 60_000L
     private const val LATE_MS = 100 * 60_000L
+    private const val REPEAT_MS = 45L * 24 * 60 * 60_000
+    private const val SERIES_MS = 8L * 24 * 60 * 60_000
 
     private val VERSUS = Regex("""\s+(?:x|vs?\.?|versus)\s+""", RegexOption.IGNORE_CASE)
     private val BREAK = Regex(""":\s|\s[-–—]\s?|\s?\||,\s|\s?[(\[]|\.\s(?=\p{Lu}\p{L}{3})""")
     private val EDGE_SCORE = Regex("""^\d{1,3}\s+(?=\p{L})|(?<=\p{L})\s+\d{1,3}$""")
     private val REPEAT = Regex("""\b(?:vt|reprise|replay|reapresenta[cç][aã]o|melhores momentos|compacto|gravado|cl[aá]ssicos?|highlights)\b""", RegexOption.IGNORE_CASE)
+    private val CLASSIC = Regex("""\bcl[aá]ssicos?\b""", RegexOption.IGNORE_CASE)
+    private val YEAR = Regex("""\b(?:19|20)\d\d\b""")
     private val NOTES = Regex("""[(\[]?\b(?:ao vivo|live|vt|reprise|replay|melhores momentos|compacto|in[eé]dito|gravado)\b[)\]]?:?""", RegexOption.IGNORE_CASE)
     private val SPACES = Regex("""\s+""")
 }

@@ -59,6 +59,9 @@ class SportsPlayback(private val repository: SportsRepository) {
     /** A match an alert's tap asked for ([tv.own.owntv.core.sports.MatchNotifications.EXTRA_MATCH_KEY]); the shell opens it. */
     val openMatchKey = MutableStateFlow<String?>(null)
 
+    /** The match whose alert's "Watch" was tapped: its page opens the channel as soon as it is found. */
+    var watchOnOpen: String? = null
+
     fun start(match: Match, options: List<WatchOption>) { _session.value = SportsSession(match, options) }
 
     /** [match] as it stands now, refreshed while collected (`Demand.PlayerScore`: that one league, 30 s live). */

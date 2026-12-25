@@ -145,6 +145,8 @@ fun HomeScreen(
     // The Sports row's matches, asked for only while the row is switched on (no request otherwise).
     val sportsCards = if (HomeRow.LIVE_SPORTS in state.config.visibleOrder) sportsVm.homeRow.collectAsStateWithLifecycle().value else emptyList()
     val sportsConfig by sportsVm.sportsConfig.collectAsStateWithLifecycle()
+    LaunchedEffect(sportsCards) { sportsVm.showWhere(sportsCards) }
+    val sportsOn = if (sportsCards.isEmpty()) emptyMap() else sportsVm.where.collectAsStateWithLifecycle().value
     val lastChannel = state.recentLive.firstOrNull()
     LaunchedEffect(lastChannel?.id) { lastChannel?.let(vm::loadOnAir) }
     val myChannels = remember(state) { state.favoriteLive.ifEmpty { state.recentLive.drop(1) }.take(HOME_CHANNELS) }
@@ -369,9 +371,13 @@ fun HomeScreen(
                         )
                         LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(sportsCards, key = { it.key }) { m ->
+                                val options = sportsOn[m.key].orEmpty()
+                                val on = tv.own.owntv.mobile.ui.screens.sports.MatchChannels.certain(options)
                                 tv.own.owntv.mobile.ui.screens.sports.MatchCard(
                                     m, featured = false, config = sportsConfig, reminded = false,
-                                    onClick = { onOpenMatch(m) }, onLongClick = { onOpenMatch(m) },
+                                    onClick = { onOpenMatch(m) }, onLongClick = { onOpenMatch(m) }, on = on,
+                                    onWatch = on?.takeIf { tv.own.owntv.mobile.ui.screens.sports.MatchChannels.canWatch(m, System.currentTimeMillis()) }
+                                        ?.let { o -> { sportsVm.playedFrom(m, options, o.channel); onOpenChannel(o.channel.id) } },
                                 )
                             }
                         }

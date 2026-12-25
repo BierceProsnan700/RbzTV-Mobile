@@ -18,6 +18,10 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Qualidade real em Fontes**: cada fonte mostra a resolução, o codec e os quadros por segundo lidos do próprio stream, não do nome. A medida fica guardada por 14 dias e também decide qual fonte é tentada primeiro. Fontes no mesmo servidor do canal em uso só são verificadas quando você pede
 - **O canal abre pela melhor fonte**: a de melhor imagem que não trava, conforme o que o app mediu e o que você assistiu. A escolhida por você em Fontes vira a preferida depois de um minuto. No Wi-Fi, as fontes de outros servidores são medidas sozinhas enquanto você assiste. Canais com reprise mantêm a própria fonte
 - **Fontes offline saem da lista**: ficam recolhidas no fim de Fontes e voltam a ser verificadas depois de 1 hora, 6 horas, 1 dia e 3 dias
+- **Esportes: onde passa, no próprio card**: partidas ao vivo e próximas mostram o canal, com "Assistir" direto na melhor fonte a partir de meia hora antes; vale também para a tela inicial
+- **Esportes: qualidade medida** na lista de canais da partida, em vez da que está no nome, com os canais offline fora da lista
+- **Esportes: "Assistir" nos avisos** de gol, início e lembrete, e no placar fixo, que abre o canal
+- **Esportes: placar final nas reprises**, com o dia do jogo. Fica sem placar quando não dá para saber qual jogo é, como em clássicos antigos
 - **Organizar categorias novas**: em Categorias, veja quantos canais de cada lista viraram fonte e quantos são novos, e junte as categorias novas às originais ou a uma com o nome que quiser, com sugestões. Segurar uma categoria também oferece "Juntar a outra categoria". A escolha é por nome e continua valendo quando a lista é atualizada. O Guia continua mostrando cada uma
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
