@@ -94,6 +94,7 @@ class SettingsViewModel(
     private val importFinalizer: ImportFinalizer,
     private val trendingDao: TrendingDao,
     private val trendingActivity: TrendingActivityTracker,
+    private val trendingBuild: tv.own.owntv.mobile.playlist.TrendingBuild,
     private val connectionLimits: tv.own.owntv.core.live.ConnectionLimits,
     // Measuring opens streams, so whatever is playing has to stop first — on a single-connection
     // account the measurement IS the thing that cuts the picture off.
@@ -156,7 +157,11 @@ class SettingsViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrendingAvailability.WaitingForSync)
 
     /** The newest Now Trending attempt of this profile's playlists, and what its background job is doing. */
-    data class TrendingAttempt(val snapshot: TrendingSnapshotEntity?, val job: androidx.work.WorkInfo?)
+    data class TrendingAttempt(
+        val snapshot: TrendingSnapshotEntity?,
+        val job: androidx.work.WorkInfo?,
+        val step: String? = null,
+    )
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val trendingAttempt: StateFlow<TrendingAttempt> = sources
@@ -167,17 +172,18 @@ class SettingsViewModel(
             val jobs = combine(
                 ids.map { works.getWorkInfosForUniqueWorkFlow(tv.own.owntv.core.sync.work.TrendingRefreshWorker.workName(it)) },
             ) { perSource -> perSource.flatMap { it } }
-            combine(trendingDao.observeStatesForSources(ids), jobs) { states, infos ->
+            combine(trendingDao.observeStatesForSources(ids), jobs, trendingBuild.step) { states, infos, step ->
                 TrendingAttempt(
                     snapshot = states.maxByOrNull { it.lastAttemptAt },
                     job = infos.firstOrNull { !it.state.isFinished } ?: infos.firstOrNull(),
+                    step = step,
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrendingAttempt(null, null))
 
     /** Asks TMDB again and matches every playlist of this profile, without waiting for core's timer. */
     fun rebuildTrending() {
-        sources.value.forEach { catalogSync.enqueueTrendingRefresh(it.id, force = true) }
+        trendingBuild.rebuild(sources.value.map { it.id })
     }
 
     /** The playlist the rest of the app is filtered to, or -1 when every playlist is shown. */

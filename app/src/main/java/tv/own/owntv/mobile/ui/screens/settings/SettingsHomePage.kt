@@ -237,8 +237,8 @@ private fun trendingAttemptText(attempt: SettingsViewModel.TrendingAttempt): Str
         if (failure == null) stringResource(R.string.rbz_trending_attempt, time, snapshot.matchedItemCount)
         else stringResource(R.string.rbz_trending_attempt_failed, time, failure)
     }
-    val job = attempt.job ?: return result
-    return result + "\n" + stringResource(R.string.rbz_trending_job, job.state.name, job.runAttemptCount)
+    val job = attempt.job?.let { stringResource(R.string.rbz_trending_job, it.state.name, it.runAttemptCount) }
+    return listOfNotNull(result, attempt.step, job).joinToString("\n")
 }
 
 /** The ten sentences the row can be explained by, in the television's own order of precedence. */

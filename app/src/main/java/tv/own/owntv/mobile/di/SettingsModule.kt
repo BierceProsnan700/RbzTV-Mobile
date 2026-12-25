@@ -19,6 +19,7 @@ import tv.own.owntv.mobile.ui.screens.settings.customize.CustomizeViewModel
  * settings shares one.
  */
 val settingsModule = module {
+    single { tv.own.owntv.mobile.playlist.TrendingBuild(get(), get(), get(), get(), get()) }
     viewModel {
         SettingsViewModel(
             context = androidApplication(),
@@ -44,6 +45,7 @@ val settingsModule = module {
             importFinalizer = get(),
             trendingDao = get(),
             trendingActivity = get(),
+            trendingBuild = get(),
             connectionLimits = get(),
             player = get(),
             livePreview = get(),
