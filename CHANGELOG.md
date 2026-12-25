@@ -11,6 +11,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Cartão detalhado** volta a valer para o Em alta na tela inicial, com imagem, sinopse e botões; "Somente pôsteres" mantém a fileira
 - **Canais sem repetição**: "ESPN", "ESPN FHD H.265" e as cópias das outras listas viram um canal só na TV ao vivo, na busca de canais do player e no Canal +/−. As cópias ficam em Fontes, com a lista de cada uma
 - **Categorias iguais de listas diferentes** aparecem uma vez ("CANAIS: ESPN ⚽" e "Canais | ESPN"), com a contagem já somada. O Guia continua mostrando cada uma
+- **Lista principal**: as outras listas só acrescentam os canais que ela não tem. O canal já conhecido vira fonte, e a categoria sem nada novo some. A principal é a primeira adicionada, ou a escolhida no menu da lista, em Ajustes › Playlists
 - **Troca automática de fonte** passa por todas as listas, até 10 tentativas, começando pelos servidores que ainda não falharam
 - **Filmes e episódios também trocam de fonte** quando o link não abre ou cai, no mesmo idioma e do ponto em que estavam. O próximo episódio vem de outra lista quando a primeira não o tem
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa

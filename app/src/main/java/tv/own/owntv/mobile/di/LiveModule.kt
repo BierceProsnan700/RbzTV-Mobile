@@ -19,6 +19,7 @@ import tv.own.owntv.mobile.ui.screens.live.LiveViewModel
 val liveModule = module {
     single { LiveEpgReader(get(), get(), get(), get(), get()) }
     single { tv.own.owntv.mobile.ui.screens.live.ChannelSources(get(), get(), get(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.ui.screens.live.PlaylistUnion(get(), get(), get()) }
     single { LiveArchiveUrls(get(), get(), get(), get()) }
     single {
         LiveTuner(
@@ -50,6 +51,7 @@ val liveModule = module {
             downloadWatchGuard = get(),
             channelVersions = get(),
             channelSources = get(),
+            union = get(),
         )
     }
     viewModelOf(::LiveViewModel)
