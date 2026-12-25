@@ -43,6 +43,7 @@ import tv.own.owntv.core.download.DownloadManager
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.metadata.MetadataMode
 import tv.own.owntv.core.metadata.MetadataRepository
+import tv.own.owntv.core.metadata.TitleNormalizer
 import tv.own.owntv.core.model.DownloadStatus
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.EpisodeLoad
@@ -50,6 +51,14 @@ import tv.own.owntv.core.repository.SeriesRepository
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.storage.StorageAccess
 import tv.own.owntv.core.subtitles.SubtitleController
+import tv.own.owntv.mobile.anime.AnimeLookup
+import tv.own.owntv.mobile.anime.AnimeMark
+import tv.own.owntv.mobile.anime.AnimePicker
+import tv.own.owntv.mobile.anime.AnimeShow
+import tv.own.owntv.mobile.anime.ListedEpisode
+import tv.own.owntv.mobile.anime.MalAnime
+import tv.own.owntv.mobile.anime.MalEpisode
+import tv.own.owntv.mobile.ui.components.jsonList
 
 /**
  * One film or one show, opened.
@@ -82,6 +91,7 @@ class DetailViewModel(
     /** The panel's own details for an Xtream film its list left without a plot. */
     private val providerDetails: tv.own.owntv.core.metadata.ProviderMovieDetails,
     private val copies: VodCopies,
+    private val animeLookup: AnimeLookup,
 ) : ViewModel() {
 
     private data class Target(val tab: LibraryTab, val id: Long)
@@ -171,9 +181,20 @@ class DetailViewModel(
         )
         if (mode.enrich) {
             val meta = runCatching { metadata.resolveSeries(show) }.getOrNull()
-            if (target.value == Target(LibraryTab.SERIES, show.id)) _titlePage.value = _titlePage.value.copy(meta = meta)
+            if (target.value != Target(LibraryTab.SERIES, show.id)) return
+            _titlePage.value = _titlePage.value.copy(meta = meta)
+            val genres = jsonList(meta?.genresJson)
+            // Rows kept from before TMDB's language was read ask for it once.
+            val language = meta?.let { it.originalLanguage ?: runCatching { metadata.originalLanguageOfSeries(show) }.getOrNull() }
+            if (!AnimePicker.isAnime(language, genres, _titlePage.value.categoryName)) return
+            val name = TitleNormalizer.normalize(MovieName.clean(show.name)).query
+            val found = animeLookup.find(name, meta?.title, meta?.tmdbId, meta?.year ?: show.year ?: MovieName.year(show.name))
+            if (target.value == Target(LibraryTab.SERIES, show.id)) _anime.value = found
         }
     }
+
+    /** The open show on MyAnimeList; null for anything but anime. */
+    private val _anime = MutableStateFlow<AnimeShow?>(null)
 
     /** The open show and every other entry of the same show ("Show" and "Show [L]"), the open one first. */
     private val showCopies = MutableStateFlow<List<SeriesEntity>>(emptyList())
@@ -331,6 +352,7 @@ class DetailViewModel(
         showCopies.value = emptyList()
         _episodesFailure.value = null
         _titlePage.value = TitlePage()
+        _anime.value = null
         viewModelScope.launch {
             profileId.value = currentProfileId() ?: -1L
             if (tab == LibraryTab.MOVIES) {
@@ -548,6 +570,40 @@ class DetailViewModel(
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** MyAnimeList's entry for the listed season, and the season's filler and recap episodes by id. */
+    data class AnimeSeason(val anime: MalAnime? = null, val marks: Map<Long, AnimeMark> = emptyMap())
+
+    val animeSeason: StateFlow<AnimeSeason> =
+        combine(_anime, episodes, _season, seasons, seasonMeta) { anime, eps, season, all, metas ->
+            val listed = eps.map { ListedEpisode(it.id, it.seasonNumber, it.episodeNumber, AnimeLookup.dayOf(metas[it.id]?.airDate)) }
+            Triple(anime, listed, season ?: all.firstOrNull())
+        }
+            .distinctUntilChanged()
+            .flatMapLatest { (show, all, season) ->
+                flow {
+                    if (show == null) {
+                        emit(AnimeSeason())
+                        return@flow
+                    }
+                    val listed = all.filter { it.season == season }
+                    val aired = animeLookup.seasons(show, listed.mapNotNull { it.day })
+                    val shown = AnimeSeason(aired.firstOrNull() ?: show.base)
+                    emit(shown)
+                    if (season == null || season == 0) return@flow
+                    // Without a date only the first entry's own numbers can be trusted.
+                    val byNumber = AnimePicker.sameNumbers(all, show.base)
+                    val entries = aired.ifEmpty { if (byNumber) listOf(show.base) else emptyList() }
+                    val known = LinkedHashMap<Int, List<MalEpisode>>()
+                    entries.forEach { entry ->
+                        animeLookup.episodes(entry).collect { some ->
+                            known[entry.id] = some
+                            emit(shown.copy(marks = AnimePicker.marks(listed, known.values.flatten(), byNumber && entries == listOf(show.base))))
+                        }
+                    }
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnimeSeason())
 
     /** Episodes as stills two a row or as rows — the setting the TV's series page writes too. */
     val episodeViewMode: StateFlow<SettingsRepository.VodViewMode> = settings.episodeViewMode

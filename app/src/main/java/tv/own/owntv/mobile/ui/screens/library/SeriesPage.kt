@@ -78,6 +78,8 @@ import tv.own.owntv.core.model.ContentMenu
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.trending.ProviderVariantParser
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.anime.AnimeMark
+import tv.own.owntv.mobile.anime.MalAnime
 import tv.own.owntv.mobile.ui.components.ContentMenuSheet
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
@@ -110,6 +112,8 @@ import tv.own.owntv.mobile.ui.stage.StageSettingRow
 import tv.own.owntv.mobile.ui.stage.StageSheetHeader
 import tv.own.owntv.mobile.ui.stage.StageStill
 import tv.own.owntv.mobile.ui.stage.StageSwitch
+import tv.own.owntv.mobile.ui.stage.StageTag
+import tv.own.owntv.mobile.ui.stage.StageTagTone
 import tv.own.owntv.mobile.ui.stage.StageTool
 import tv.own.owntv.mobile.ui.stage.drawOuterRing
 import tv.own.owntv.mobile.ui.stage.stageAccent
@@ -150,6 +154,7 @@ internal fun SeriesPage(
     val episodeProgress by vm.episodeProgress.collectAsStateWithLifecycle()
     val completedIds by vm.completedIds.collectAsStateWithLifecycle()
     val seasonMeta by vm.seasonMeta.collectAsStateWithLifecycle()
+    val animeSeason by vm.animeSeason.collectAsStateWithLifecycle()
     val nextUpId by vm.nextUpId.collectAsStateWithLifecycle()
     val hideWatched by vm.hideWatched.collectAsStateWithLifecycle()
     val order by vm.order.collectAsStateWithLifecycle()
@@ -265,7 +270,7 @@ internal fun SeriesPage(
     ) {
         item(key = "header", contentType = "header") {
             Column(Modifier.padding(start = 18.dp, end = 18.dp, top = topGap)) {
-                SeriesHeader(series, page, seasons)
+                SeriesHeader(series, page, seasons, animeSeason.anime)
                 if (bothLanguages) Row(
                     Modifier.padding(top = 12.dp).fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -369,6 +374,7 @@ internal fun SeriesPage(
                             modifier = Modifier.weight(1f),
                             versions = versionsOf(ep),
                             onVersions = { versionsFor = ep },
+                            mark = animeSeason.marks[ep.id],
                         )
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -392,6 +398,7 @@ internal fun SeriesPage(
                     onLongClick = { optionsFor = ep },
                     versions = versionsOf(ep),
                     onVersions = { versionsFor = ep },
+                    mark = animeSeason.marks[ep.id],
                 )
             }
         }
@@ -467,7 +474,7 @@ internal fun SeriesPage(
 
 /** Crumb, title, meta line and plot — the part of the header above the buttons. */
 @Composable
-private fun SeriesHeader(series: SeriesEntity, page: DetailViewModel.TitlePage, seasons: List<Int>) {
+private fun SeriesHeader(series: SeriesEntity, page: DetailViewModel.TitlePage, seasons: List<Int>, anime: MalAnime?) {
     val palette = LocalStagePalette.current
     val meta = page.meta
     val tmdbWins = page.tmdbWins
@@ -520,6 +527,7 @@ private fun SeriesHeader(series: SeriesEntity, page: DetailViewModel.TitlePage, 
             size = 12.5f,
         )
     }
+    anime?.let { MalScore(it) }
     listOf(meta?.overview, series.plot).let { if (tmdbWins) it else it.reversed() }.firstOrNull { !it.isNullOrBlank() }?.let {
         Text(
             it,
@@ -628,6 +636,7 @@ private fun EpisodeRow(
     onLongClick: () -> Unit,
     versions: List<String> = emptyList(),
     onVersions: () -> Unit = {},
+    mark: AnimeMark? = null,
 ) {
     val palette = LocalStagePalette.current
     StageRow(
@@ -648,7 +657,10 @@ private fun EpisodeRow(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(line, style = stageText(12f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
+                    Row(Modifier.padding(top = 1.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        EpisodeMark(mark)
+                        Text(line, style = stageText(12f, 500), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     plot?.let {
                         Text(it, style = stageText(11f, 500), color = palette.dim, maxLines = if (versions.isEmpty()) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
                     }
@@ -674,6 +686,7 @@ private fun EpisodeTile(
     modifier: Modifier = Modifier,
     versions: List<String> = emptyList(),
     onVersions: () -> Unit = {},
+    mark: AnimeMark? = null,
 ) {
     val palette = LocalStagePalette.current
     val focus = stageAccent.focus
@@ -698,8 +711,36 @@ private fun EpisodeTile(
             if (watched) StageIcon(MobileIcons.Check, 16.dp, Color.White, Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
         Text(title, style = stageText(12.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-        Text(line, style = stageText(10.5f, 500), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+            EpisodeMark(mark)
+            Text(line, style = stageText(10.5f, 500), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         VersionTags(versions, onVersions)
+    }
+}
+
+/** "FILLER" or "RECAP" before an episode's date; nothing on the others. */
+@Composable
+private fun EpisodeMark(mark: AnimeMark?) {
+    when (mark) {
+        AnimeMark.FILLER -> StageTag(stringResource(R.string.rbz_filler), tone = StageTagTone.WARN)
+        AnimeMark.RECAP -> StageTag(stringResource(R.string.rbz_recap))
+        null -> Unit
+    }
+}
+
+/** "No. 42 on MyAnimeList · ★ 8.6", of the season listed below. */
+@Composable
+private fun MalScore(anime: MalAnime) {
+    val score = anime.score ?: return
+    val rank = anime.rank?.let { NumberFormat.getIntegerInstance().format(it) }
+    Box(Modifier.padding(top = 4.dp)) {
+        MovieMeta(
+            parts = listOf(if (rank != null) stringResource(R.string.rbz_mal_rank, rank) else stringResource(R.string.rbz_mal)),
+            rating = formatRating(score),
+            tags = emptyList(),
+            size = 12.5f,
+        )
     }
 }
 
