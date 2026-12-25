@@ -14,7 +14,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.content.AdultCategoryClassifier
@@ -50,7 +53,11 @@ import tv.own.owntv.mobile.cast.CastHandoff
 import tv.own.owntv.mobile.cast.CastRequest
 import tv.own.owntv.mobile.playback.DataSaverGate
 import tv.own.owntv.mobile.playback.PlaybackService
+import tv.own.owntv.mobile.ui.screens.live.FailingSource
 import tv.own.owntv.mobile.ui.screens.live.LiveTuner
+import tv.own.owntv.mobile.ui.screens.live.SourceCandidate
+import tv.own.owntv.mobile.ui.screens.live.SourceFallback
+import tv.own.owntv.mobile.ui.screens.live.asSourceFailure
 import tv.own.owntv.player.MediaMeta
 import tv.own.owntv.player.MpvPlaybackEngine
 import tv.own.owntv.player.OwnTVPlayer
@@ -126,6 +133,8 @@ class VodTuner(
     private val skip: tv.own.owntv.player.SkipSegmentController,
     /** Where a download resumes and which Jellyfin server it reports to: core's rule, as on the TV. */
     private val downloadPlayback: tv.own.owntv.core.download.DownloadPlayback,
+    /** The same title in the other playlists: where to go when a link does not play. */
+    private val copies: VodCopies,
 ) : CastHandoff {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -158,9 +167,78 @@ class VodTuner(
      *  resume position into the new profile's list. */
     private var playingProfileId = -1L
 
+    // --- The next copy when one does not play, as Live TV does ------------------------------------
+
+    private val fallback = SourceFallback()
+
+    /** The copy playing failed and another is being tried: a wait, not an error. */
+    val switchingSource: StateFlow<Boolean> = fallback.switching
+
+    /** The link of the film or episode playing from a playlist; blank for everything that has no copies. */
+    private var playingUrl = ""
+
+    /** Where the picture had got to, for the next copy to carry on from. */
+    private var reachedMs = 0L
+
+    /** Whether the copy playing has shown a picture. */
+    private var hadPicture = false
+
+    /** The copies given up on the way to the one playing: once it plays, History and Continue watching keep only it. */
+    private val givenUp = ArrayList<VodPlayback>()
+
+    private fun picked(itemId: Long) {
+        fallback.picked(itemId)
+        givenUp.clear()
+    }
+
+    init {
+        scope.launch {
+            player.position.collect { at ->
+                if (at > 0 && player.error.value == null && player.isPlaying.value) { reachedMs = at; hadPicture = true }
+            }
+        }
+        val failures = combine(player.error, _playing) { failure, item ->
+            if (failure == null || item?.sourceId == null || playingUrl.isEmpty()) null else item.itemId to failure
+        }.distinctUntilChanged().map { failed ->
+            failed?.let { (id, failure) -> FailingSource(id, playingUrl, failure.asSourceFailure(player.errorInfo.value?.reason)) }
+        }
+        scope.launch { fallback.follow(failures, playing = { player.isPlaying.value }, hop = ::openNextCopy) }
+    }
+
+    /** Opens the next copy of what failed, where it had got to; false when none is left. */
+    private suspend fun openNextCopy(failing: FailingSource): Boolean {
+        val item = _playing.value?.takeIf { it.itemId == failing.channelId } ?: return false
+        if (cast.deviceName.value != null) return false
+        val others = runCatching {
+            if (item.mediaType == MediaType.MOVIE) {
+                val film = withContext(Dispatchers.IO) { movieDao.getById(item.itemId) } ?: return false
+                copies.ofFilm(film).map { SourceCandidate(it.id, it.streamUrl) }
+            } else {
+                val show = item.seriesId?.let { withContext(Dispatchers.IO) { seriesDao.getSeriesById(it) } } ?: return false
+                val shows = listOf(show) + copies.ofShow(show)
+                val all = withContext(Dispatchers.IO) { shows.flatMap { seriesDao.episodesBySeriesOnce(it.id) } }
+                val episode = all.firstOrNull { it.id == item.itemId } ?: return false
+                EpisodeGrouping.otherCopies(all, episode) { id -> shows.firstOrNull { it.id == id }?.name.orEmpty() }
+                    .map { SourceCandidate(it.id, it.streamUrl) }
+            }
+        }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it else emptyList() }
+        val nextId = fallback.next(failing, others) ?: return false
+        // Something else was picked meanwhile: that stands.
+        if (_playing.value?.itemId != item.itemId) return false
+        android.widget.Toast.makeText(context, R.string.rbz_next_source, android.widget.Toast.LENGTH_SHORT).show()
+        val from = reachedMs
+        // Apart from the watch on failures, which the new stream starting begins anew.
+        scope.launch {
+            val opened = if (item.mediaType == MediaType.MOVIE) openMovie(nextId, from) else openEpisode(nextId, from)
+            if (opened) givenUp += item
+        }
+        return true
+    }
+
     /** The season queue handed to the player, kept so a player-driven advance can be followed. */
     private data class PlayingQueue(
-        val show: SeriesEntity,
+        /** Every show an episode of the queue is filed under, by its id: the same one in several playlists. */
+        val shows: Map<Long, SeriesEntity>,
         val episodes: List<EpisodeEntity>,
         val profileId: Long,
         val parentTmdbId: Long?,
@@ -187,21 +265,26 @@ class VodTuner(
             player.queueItemChanged.collect { index ->
                 val q = playingQueue ?: return@collect
                 val episode = q.episodes.getOrNull(index) ?: return@collect
+                val show = q.shows[episode.seriesId] ?: return@collect
+                picked(episode.id)
+                playingUrl = episode.streamUrl
+                reachedMs = 0L
+                hadPicture = false
                 // Deliberately no saveProgress() here: by the time this arrives the player is already
                 // on the new episode at position ~0, so a write would stamp that over the finished
                 // one's real position. The five-second timer saved it while it was still playing.
                 _playing.value = VodPlayback(
                     MediaType.EPISODE,
                     episode.id,
-                    q.show.name,
+                    show.name,
                     episodeLabel(episode),
-                    q.show.posterUrl,
-                    q.show.id,
-                    q.show.sourceId,
-                    q.show.categoryId,
+                    show.posterUrl,
+                    show.id,
+                    show.sourceId,
+                    show.categoryId,
                 )
                 playingProfileId = q.profileId
-                subtitleController.setEpisode(q.profileId, q.show, episode, q.parentTmdbId)
+                subtitleController.setEpisode(q.profileId, show, episode, q.parentTmdbId)
                 recordHistory(q.profileId, MediaType.EPISODE, episode.id)
             }
         }
@@ -230,6 +313,11 @@ class VodTuner(
      * not be resolved — so the caller must not navigate to the player screen.
      */
     suspend fun playMovie(movieId: Long, startPositionMs: Long = 0): Boolean {
+        picked(movieId)
+        return openMovie(movieId, startPositionMs)
+    }
+
+    private suspend fun openMovie(movieId: Long, startPositionMs: Long): Boolean {
         val movie = withContext(Dispatchers.IO) { movieDao.getById(movieId) } ?: return false
         val jellyfin = tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(movie.streamUrl)
         val pid = currentProfileId() ?: return false
@@ -278,7 +366,7 @@ class VodTuner(
                 vodEngineOverride = SourceOverrides.vodEngineOf(source),
             )
         }
-        began(pid, VodPlayback(MediaType.MOVIE, movie.id, movie.name, posterUrl = movie.posterUrl, sourceId = movie.sourceId, categoryId = movie.categoryId), handedOver)
+        began(pid, VodPlayback(MediaType.MOVIE, movie.id, movie.name, posterUrl = movie.posterUrl, sourceId = movie.sourceId, categoryId = movie.categoryId), handedOver, movie.streamUrl.takeUnless { jellyfin }.orEmpty(), startPositionMs)
         playingQueue = null
         // The film's details, after playback has started: its title art for the player bar, and its
         // TMDB id, a precision boost (never a requirement) for the player's "Add subtitles" search.
@@ -296,6 +384,11 @@ class VodTuner(
      * watching episode after episode; stopping dead at the end of each one is not the same feature.
      */
     suspend fun playEpisode(episodeId: Long, startPositionMs: Long = 0): Boolean {
+        picked(episodeId)
+        return openEpisode(episodeId, startPositionMs)
+    }
+
+    private suspend fun openEpisode(episodeId: Long, startPositionMs: Long): Boolean {
         val episode = withContext(Dispatchers.IO) { seriesDao.getEpisodeById(episodeId) } ?: return false
         val jellyfin = tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(episode.streamUrl)
         val show = withContext(Dispatchers.IO) { seriesDao.getSeriesById(episode.seriesId) } ?: return false
@@ -313,9 +406,19 @@ class VodTuner(
         saveProgress()
         liveTuner.stop()
 
-        val episodes = withContext(Dispatchers.IO) { seriesDao.episodesBySeriesOnce(show.id) }
-            .let { EpisodeGrouping.queue(it, episode, show.name) }
-            .ifEmpty { listOf(episode) }
+        // The show in the other playlists, for the episodes this one lacks. The player takes one user agent
+        // and one engine choice for a queue, so a playlist with others stays out of it.
+        val others = if (jellyfin) emptyMap() else withContext(Dispatchers.IO) {
+            runCatching { copies.ofShow(show) }.getOrDefault(emptyList())
+                .associateWith { sourceDao.getById(it.sourceId) }
+                .filterValues { it != null && it.userAgent == source?.userAgent && SourceOverrides.vodEngineOf(it) == SourceOverrides.vodEngineOf(source) }
+        }
+        val shows = (others.keys + show).associateBy { it.id }
+        val sources = others.entries.associate { (s, from) -> s.id to from } + (show.id to source)
+        val episodes = withContext(Dispatchers.IO) {
+            val own = seriesDao.episodesBySeriesOnce(show.id)
+            EpisodeGrouping.queue(own, others.keys.flatMap { seriesDao.episodesBySeriesOnce(it.id) }, episode) { shows[it]?.name.orEmpty() }
+        }.ifEmpty { listOf(episode) }
         val startIndex = episodes.indexOfFirst { it.id == episode.id }.coerceAtLeast(0)
         val needsResolve = streamUrlResolver.needsResolve(source)
         val showKey = enginePinKey(show.sourceId, "SERIES", show.remoteId)
@@ -343,13 +446,14 @@ class VodTuner(
         )
         if (!handedOver) player.playEpisodes(
             items = episodes.map { ep ->
+                val from = sources[ep.seriesId]
                 PlaylistItem(
                     url = ep.streamUrl,
                     meta = MediaMeta(
                         title = title,
                         subtitle = episodeLabel(ep),
                         logoUrl = show.posterUrl,
-                        contentKey = enginePinKey(show.sourceId, "EPISODE", ep.remoteId),
+                        contentKey = enginePinKey(shows[ep.seriesId]?.sourceId ?: show.sourceId, "EPISODE", ep.remoteId),
                         // v44 — audio/subtitle choices are remembered per series.
                         trackKey = showKey,
                         seasonNumber = ep.seasonNumber,
@@ -357,12 +461,12 @@ class VodTuner(
                     ),
                     // Stalker mints a link per episode, and it is short-lived — so it is minted as
                     // that episode loads, not once for the whole queue.
-                    resolveUrl = if (needsResolve && source != null) {
-                        { streamUrlResolver.resolve(source, ep.streamUrl, vod = true, episode = ep.episodeNumber) }
+                    resolveUrl = if (from != null && streamUrlResolver.needsResolve(from)) {
+                        { streamUrlResolver.resolve(from, ep.streamUrl, vod = true, episode = ep.episodeNumber) }
                     } else {
                         null
                     },
-                    httpHeaders = SourceOverrides.headersWithReferer(ep.httpHeaders, source),
+                    httpHeaders = SourceOverrides.headersWithReferer(ep.httpHeaders, from),
                     drmConfig = ep.drmConfig,
                     manifestType = ep.manifestType,
                     jellyfinSourceId = source?.id?.takeIf { jellyfin },
@@ -373,7 +477,7 @@ class VodTuner(
             userAgent = source?.userAgent,
             vodEngineOverride = SourceOverrides.vodEngineOf(source),
         )
-        began(pid, VodPlayback(MediaType.EPISODE, episode.id, title, subtitle, show.posterUrl, show.id, show.sourceId, show.categoryId), handedOver)
+        began(pid, VodPlayback(MediaType.EPISODE, episode.id, title, subtitle, show.posterUrl, show.id, show.sourceId, show.categoryId), handedOver, episode.streamUrl.takeUnless { jellyfin }.orEmpty(), startPositionMs)
         // The show's details, after playback has started: its title art for the player bar (keyed on
         // the show, so it stays for the whole queue) and its TMDB id for the subtitle search.
         val showDetails = runCatching { metadata.resolveSeries(show) }.getOrNull()
@@ -384,7 +488,7 @@ class VodTuner(
         subtitleController.setEpisode(pid, show, episode, parentTmdbId)
         // Nothing follows a cast episode, so there is no queue to follow either — and a queue kept
         // here would have the player's advance callback re-pointing a stream it is not driving.
-        playingQueue = if (handedOver) null else PlayingQueue(show, episodes, pid, parentTmdbId)
+        playingQueue = if (handedOver) null else PlayingQueue(shows, episodes, pid, parentTmdbId)
         return true
     }
 
@@ -653,6 +757,7 @@ class VodTuner(
         val position = remote?.position?.value ?: skip.savedPosition(player.position.value, duration)
         if (position <= 0 || duration <= 0) return
         if (currentProfileId() != playingProfileId) return
+        val replaced = givenUp.filter { it.itemId != current.itemId }
         runCatching {
             withContext(Dispatchers.IO) {
                 progressDao.save(
@@ -664,13 +769,20 @@ class VodTuner(
                         durationMs = duration,
                     ),
                 )
+                if (hadPicture) replaced.forEach {
+                    progressDao.clear(playingProfileId, it.mediaType, it.itemId)
+                    historyDao.remove(playingProfileId, it.mediaType, it.itemId)
+                }
             }
         }
     }
 
     /** [onCast] = the receiver took it, so none of the local engine's housekeeping applies and the
      *  session is already pointed at the remote one. */
-    private suspend fun began(profileId: Long, what: VodPlayback, onCast: Boolean = false) {
+    private suspend fun began(profileId: Long, what: VodPlayback, onCast: Boolean = false, url: String = "", fromMs: Long = 0L) {
+        playingUrl = url
+        reachedMs = fromMs
+        hadPicture = false
         if (!onCast) {
             // A new film starts with its picture on, whatever the last thing playing was doing. The
             // engine holds the sound-only flag across a change of stream, so without this a channel

@@ -85,6 +85,7 @@ import org.koin.compose.koinInject
 import tv.own.owntv.mobile.ui.screens.guide.LiveGuideGrid
 import tv.own.owntv.mobile.ui.screens.guide.LiveGuideTools
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.categorylock.SealedCategoryAction
 import tv.own.owntv.core.live.LiveKey
@@ -222,7 +223,7 @@ fun LiveScreen(
     LaunchedEffect(Unit) {
         val opening = vm.applyOpeningSelection() ?: return@LaunchedEffect
         if (opening.preview && settings.livePreviewEnabled.first()) tuner.preview(opening.channel.id)
-        scrollToChannel(listState, channels, opening.channel.id)
+        scrollToChannel(listState, channels, opening.channel)
     }
 
     // The guide grid of Guide view reads through the TV Guide's own view model (its rows, its order).
@@ -318,14 +319,22 @@ fun LiveScreen(
                     items(count = channels.itemCount, key = channels.itemKey { it.id }) { index ->
                         val channel = channels[index]
                         if (channel != null) {
+                            // Playing from another source, it is still this row's channel.
+                            val sameChannel = remember(channel.id, playing?.id, selected) {
+                                val on = playing
+                                on != null && (channel.id == on.id || (ChannelGrouping.appliesTo(selected) &&
+                                    ChannelGrouping.keyOf(on.matchName).let { it != null && it == ChannelGrouping.keyOf(channel.matchName) }))
+                            }
+                            val isPlaying = showPreview && sameChannel
                             LiveChannelRow(
                                 channel = channel,
                                 showNumber = showNumbers,
                                 now = nowPlaying[channel.id]?.takeIf { it.stopMs > nowMs },
                                 nowMs = nowMs,
-                                mark = marks[channel.sourceId],
+                                // One row for the copies of every playlist belongs to none of them.
+                                mark = marks[channel.sourceId].takeUnless { ChannelGrouping.appliesTo(selected) },
                                 isFavorite = channel.id in favorites,
-                                current = showPreview && channel.id == playing?.id,
+                                current = isPlaying,
                                 // Beside the list the channel opens in the pane; on a phone it is
                                 // a screen of its own, which is the same screen either way.
                                 onClick = {
@@ -342,7 +351,7 @@ fun LiveScreen(
                                             onOpenPlayer()
                                         }
                                         // The second tap on the playing channel is full screen.
-                                        channel.id == playing?.id -> openFullscreen()
+                                        isPlaying -> openFullscreen()
                                         !previewOn -> { tuner.tune(channel.id); openFullscreen() }
                                         else -> tuner.preview(channel.id)
                                     }
@@ -606,11 +615,15 @@ private const val OPENING_ROW_WAIT_MS = 5_000L
  * channel deep in a large category is not in the first pages. Gives up after [OPENING_ROW_WAIT_MS], and
  * at once when the user drags the list: their scroll wins.
  */
-private suspend fun scrollToChannel(listState: LazyListState, channels: LazyPagingItems<ChannelEntity>, channelId: Long) = coroutineScope {
+private suspend fun scrollToChannel(listState: LazyListState, channels: LazyPagingItems<ChannelEntity>, channel: ChannelEntity) = coroutineScope {
+    val key = ChannelGrouping.keyOf(channel.matchName)
     val userScrolled = async { listState.interactionSource.interactions.first { it is DragInteraction.Start } }
     withTimeoutOrNull(OPENING_ROW_WAIT_MS) {
         while (!userScrolled.isCompleted) {
-            val index = channels.itemSnapshotList.items.indexOfFirst { it.id == channelId }
+            val rows = channels.itemSnapshotList.items
+            val index = rows.indexOfFirst { it.id == channel.id }.takeIf { it >= 0 }
+                // Its row may be another copy's.
+                ?: key?.let { k -> rows.indexOfFirst { ChannelGrouping.keyOf(it.matchName) == k } } ?: -1
             if (index >= 0) {
                 listState.scrollToItem(index)
                 break

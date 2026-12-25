@@ -116,5 +116,14 @@ internal class MovieGrouping {
 internal fun shortCategoryName(name: String): String =
     name.replace(SECTION_PREFIX, "").replace(BAR, " · ").trim().ifEmpty { name }
 
+/** What two categories of one name share: "Ação" and "ACAO", "Lançamento 🎬" and "Lançamentos". */
+internal fun categoryNameKey(name: String): String =
+    java.text.Normalizer.normalize(java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFKC).lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(NAME_ACCENTS, "").split(NAME_BREAK).filter { it.isNotEmpty() }
+        .joinToString(" ") { if (it.length > 4) it.removeSuffix("s") else it }
+        .ifEmpty { name.trim().lowercase() }
+
+private val NAME_ACCENTS = Regex("""\p{Mn}+""")
+private val NAME_BREAK = Regex("""[^\p{L}\p{N}]+""")
 private val BAR = Regex("""\s*\|\s*""")
 private val SECTION_PREFIX = Regex("""^\s*(?:filmes?|movies?|vod|s[eé]ries?|tv shows?)\s*[|:»•/\-–—]+\s*""", RegexOption.IGNORE_CASE)

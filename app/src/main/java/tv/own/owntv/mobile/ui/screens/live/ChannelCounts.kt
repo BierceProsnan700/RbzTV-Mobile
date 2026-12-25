@@ -23,7 +23,11 @@ internal class ChannelCounts {
 
     val all: Int get() = alone + everywhere.size
 
-    fun of(categoryId: Long): Int = (aloneIn[categoryId] ?: 0) + (keysIn[categoryId]?.size ?: 0)
+    /** The rows of these categories shown as one: a channel two of them carry is one row. */
+    fun of(categoryIds: List<Long>): Int = categoryIds.sumOf { aloneIn[it] ?: 0 } +
+        (categoryIds.singleOrNull()?.let { keysIn[it]?.size ?: 0 } ?: categoryIds.flatMapTo(HashSet()) { keysIn[it].orEmpty() }.size)
+
+    fun of(categoryId: Long): Int = of(listOf(categoryId))
 
     companion object {
         /** A larger playlist keeps the plain count: reading every name for a number is not worth the wait. */

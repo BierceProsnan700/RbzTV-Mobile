@@ -40,8 +40,22 @@ class EpisodeGroupingTest {
 
     @Test
     fun `the next episode is never the same one`() {
-        assertEquals(listOf(2L, 4L, 5L, 7L, 6L), EpisodeGrouping.queue(show, show[1], "Show 100").map { it.id })
-        assertEquals(listOf(3L, 4L, 5L, 7L, 6L), EpisodeGrouping.queue(show, show[2], "Show 100").map { it.id })
+        assertEquals(listOf(2L, 4L, 5L, 7L, 6L), EpisodeGrouping.queue(show, emptyList(), show[1]) { "Show 100" }.map { it.id })
+        assertEquals(listOf(3L, 4L, 5L, 7L, 6L), EpisodeGrouping.queue(show, emptyList(), show[2]) { "Show 100" }.map { it.id })
+    }
+
+    @Test
+    fun `an episode only another playlist has plays from there`() {
+        val own = listOf(ep(1, 1, 1, "S01E01"), ep(2, 1, 2, "S01E02"))
+        val others = listOf(ep(11, 1, 1, "S01E01", series = 2), ep(12, 1, 2, "S01E02", series = 2), ep(13, 1, 3, "S01E03", series = 2))
+        assertEquals(listOf(1L, 2L, 13L), EpisodeGrouping.queue(own, others, own[0]) { "Show" }.map { it.id })
+        assertEquals(listOf(11L, 12L, 13L), EpisodeGrouping.queue(others, own, others[0]) { "Show" }.map { it.id })
+    }
+
+    @Test
+    fun `the other copies of an episode speak its language`() {
+        assertEquals(listOf(2L), EpisodeGrouping.otherCopies(show, show[0]) { "Show 100" }.map { it.id })
+        assertEquals(emptyList<Long>(), EpisodeGrouping.otherCopies(show, show[2]) { "Show 100" }.map { it.id })
     }
 
     @Test

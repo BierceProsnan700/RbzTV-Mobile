@@ -26,6 +26,13 @@ internal class ChannelGrouping {
         /** Favourites, History and the user's own categories hold what the user chose: nothing is left out there. */
         fun appliesTo(key: LiveKey): Boolean = key is LiveKey.All || key is LiveKey.Folder
 
+        /** [channels] with each one once, the copy [playing] standing for its own, so Channel +/− starts from it. */
+        fun once(channels: List<ChannelEntity>, playing: ChannelEntity?): List<ChannelEntity> {
+            val grouping = ChannelGrouping()
+            val own = playing?.let { keyOf(it.matchName) }
+            return channels.filter(grouping::shows).map { if (own != null && keyOf(it.matchName) == own) playing else it }
+        }
+
         /**
          * What two copies of one channel share, or null for a name that says nothing. Case, accents, spacing,
          * quality ("HD", "(720p)"), a mark of the home country in brackets or after a bar, and "ALT 2" are left
@@ -34,17 +41,23 @@ internal class ChannelGrouping {
          */
         fun keyOf(raw: String): String? {
             val parsed = ProviderTags.parse(raw)
-            val plain = Normalizer.normalize(Normalizer.normalize(parsed.name, Normalizer.Form.NFKC).lowercase(), Normalizer.Form.NFD)
+            val name = wordsOf(parsed.name).joinToString("") { w -> if (w.all { it in '0'..'9' }) w.trimStart('0').ifEmpty { "0" } else w }
+            if (name.isEmpty()) return null
+            return parsed.country.orEmpty().uppercase().takeUnless { it == "BR" }.orEmpty() + "|" + name
+        }
+
+        /** The words of [name] that tell channels apart: no accents, quality or alternative marks. */
+        internal fun wordsOf(name: String): List<String> {
+            val plain = Normalizer.normalize(Normalizer.normalize(name, Normalizer.Form.NFKC).lowercase(), Normalizer.Form.NFD)
                 .replace(ACCENTS, "")
                 .replace(STATUS, " ")
                 .replace(HOME_COUNTRY, " ")
                 .replace(ALTERNATIVE, " ")
+                .replace(CODEC, " ")
                 .replace("+", " plus ")
             val words = plain.split(NOT_WORD).filter { it.isNotEmpty() && it !in QUALITY && !RESOLUTION.matches(it) }.toMutableList()
             if (words.size > 1 && words.last() == "alt") words.removeAt(words.lastIndex)
-            val name = words.joinToString("") { w -> if (w.all { it in '0'..'9' }) w.trimStart('0').ifEmpty { "0" } else w }
-            if (name.isEmpty()) return null
-            return parsed.country.orEmpty().uppercase().takeUnless { it == "BR" }.orEmpty() + "|" + name
+            return words
         }
 
         private val ACCENTS = Regex("""\p{Mn}+""")
@@ -52,7 +65,10 @@ internal class ChannelGrouping {
         private val STATUS = Regex("""\[(?:not 24/7|geo-?blocked)\]""")
         private val HOME_COUNTRY = Regex("""[\[(|]\s*(?:br|brazil|brasil)\s*(?:[\])]|$)""")
         private val ALTERNATIVE = Regex("""[\[(|]\s*(?:alt|link|opcao|fonte|backup|servidor|server)\s*\d*\s*(?:[\])]|$)""")
+
+        /** "H.265", "H 264", "X-265": written apart, it would leave an "h" and a number in the name. */
+        private val CODEC = Regex("""\b[hx][\s.\-_]?26[45]\b""")
         private val RESOLUTION = Regex("""\d{3,4}[pi]|\d{2}fps""")
-        private val QUALITY = setOf("hd", "fhd", "uhd", "qhd", "sd", "4k", "8k", "hq", "fullhd", "hevc", "h264", "h265", "x264", "x265")
+        private val QUALITY = setOf("hd", "fhd", "uhd", "qhd", "sd", "4k", "8k", "hq", "fullhd", "hevc", "avc", "hdr", "hdr10")
     }
 }

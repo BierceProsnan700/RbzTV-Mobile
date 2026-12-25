@@ -18,5 +18,7 @@ class ChannelCountsTest {
         assertEquals(2, counts.of(2))
         assertEquals(0, counts.of(3))
         assertEquals(4, counts.all)
+        // Shown as one category, the channel both carry is one row.
+        assertEquals(3, counts.of(listOf(1L, 2L)))
     }
 }

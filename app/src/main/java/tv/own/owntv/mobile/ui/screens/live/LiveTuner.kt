@@ -732,7 +732,11 @@ class LiveTuner(
         if (channel.id == loadedId) return
         loadedId = channel.id
         fallback.picked(channel.id)
-        live.launch { open(channel) }
+        live.launch {
+            open(channel)
+            // Another source, or a channel of another category: Channel +/− goes on from there.
+            if (loadedId == channel.id && _siblings.value.none { it.id == channel.id }) loadSiblings(channel)
+        }
     }
 
     /**
@@ -930,7 +934,13 @@ class LiveTuner(
      * context — and a flat list of every channel is tens of thousands of rows on a real playlist.
      * Hidden categories are dropped and renames applied, so it matches what is seen everywhere else.
      */
-    suspend fun liveCategoriesForPicker(): List<Pair<LiveKey, String>> {
+    suspend fun liveCategoriesForPicker(): List<Pair<LiveKey, String>> = strip().map { it.key to it.title.orEmpty() }
+
+    /** The entry of [liveCategoriesForPicker] the channel on screen is filed under. */
+    suspend fun pickerKeyOfPlaying(): LiveKey? = _channel.value?.categoryId?.let { strip().showing(LiveKey.Folder(it))?.key }
+
+    /** Live TV's own strip, the folders of one name joined as there. */
+    private suspend fun strip(): List<LiveCategory> {
         val c = ctx.value
         if (c.profileId < 0) return emptyList()
         val cust = custom.value
@@ -943,14 +953,28 @@ class LiveTuner(
         }
         // The Live screen's own folders: custom categories, hides, renames, kids filter and order.
         // A locked category the PIN has not opened is left out: it would list nothing.
-        return cats.railCategories(cust, kids = kids, alphabetical = alpha).filterNot { it.sealed }.map { e ->
-            (e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!)) to e.displayName
+        return CategoryJoin.join(
+            cats.railCategories(cust, kids = kids, alphabetical = alpha).filterNot { it.sealed }.map { e ->
+                LiveCategory(e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!), title = e.displayName, locked = e.locked)
+            },
+        )
+    }
+
+    /** The channels of a provider folder and of the ones shown with it, in their own order. */
+    private suspend fun folderChannels(categoryId: Long, profileId: Long): List<ChannelEntity> {
+        val entry = strip().showing(LiveKey.Folder(categoryId))
+        val alpha = settings.sortLive.first() == SettingsRepository.SortMode.ALPHA
+        val folders = entry?.let { listOf((it.key as LiveKey.Folder).id) + it.also } ?: listOf(categoryId)
+        val all = folders.mapNotNull { categoryDao.getById(it) }.flatMap { category ->
+            channelDao.snapshotByCategoryManual(category.id, profileId, CustomizeKeys.category(category), alpha, SIBLING_LIMIT)
         }
+        return if (alpha && folders.size > 1) all.sortedBy { it.nameKey } else all
     }
 
     /** One category's channels — a provider folder or a custom category — with the same hide/rename
-     *  treatment the Live list applies. */
-    suspend fun channelsInCategoryForPicker(key: LiveKey): List<ChannelEntity> {
+     *  treatment the Live list applies. [once]: a channel's copies as one row; Multiview, which has no
+     *  Sources button, lists them all. */
+    suspend fun channelsInCategoryForPicker(key: LiveKey, once: Boolean = false): List<ChannelEntity> {
         val c = ctx.value
         if (c.profileId < 0) return emptyList()
         val cust = custom.value
@@ -959,22 +983,18 @@ class LiveTuner(
             val cats = categoryDao.observe(ids, MediaType.LIVE).first()
             val hidden = AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, profileDao.getById(c.profileId)?.isKids == true)
             val raw = when (key) {
-                is LiveKey.Folder -> {
-                    val category = categoryDao.getById(key.id) ?: return@withContext emptyList()
-                    channelDao.snapshotByCategoryManual(
-                        categoryId = category.id,
-                        profileId = c.profileId,
-                        contextKey = CustomizeKeys.category(category),
-                        alpha = settings.sortLive.first() == SettingsRepository.SortMode.ALPHA,
-                        limit = SIBLING_LIMIT,
-                    )
-                }
+                is LiveKey.Folder -> folderChannels(key.id, c.profileId)
                 is LiveKey.Custom -> customCategoryDao.snapshotChannels(c.profileId, key.id, ids, settings.sortLive.first() == SettingsRepository.SortMode.ALPHA, SIBLING_LIMIT)
                 else -> emptyList()
             }
             raw.filter { tv.own.owntv.core.live.isChannelVisible(it, cust, hidden, key) }
+                .let { list -> if (once && ChannelGrouping.appliesTo(key)) ChannelGrouping.once(list, playingRow(list)) else list }
         }.map { ch -> cust.itemNames[CustomizeKeys.channel(ch)]?.let { ch.copy(name = it) } ?: ch }
     }
+
+    /** The channel on screen as its playlist has it: [channel] carries the user's name for it. */
+    private suspend fun playingRow(among: List<ChannelEntity>): ChannelEntity? =
+        _channel.value?.let { on -> among.firstOrNull { it.id == on.id } ?: channelDao.getById(on.id) }
 
     private suspend fun loadSiblings(channel: ChannelEntity) {
         val c = ctx.value
@@ -982,13 +1002,7 @@ class LiveTuner(
         val category = channel.categoryId?.let { withContext(Dispatchers.IO) { categoryDao.getById(it) } }
         val list = withContext(Dispatchers.IO) {
             if (category != null) {
-                channelDao.snapshotByCategoryManual(
-                    categoryId = category.id,
-                    profileId = c.profileId,
-                    contextKey = CustomizeKeys.category(category),
-                    alpha = settings.sortLive.first() == SettingsRepository.SortMode.ALPHA,
-                    limit = SIBLING_LIMIT,
-                )
+                folderChannels(category.id, c.profileId)
             } else {
                 // No category of its own: fall back to the profile's whole list, in provider order.
                 channelDao.snapshotAll(c.liveSourceIds.ifEmpty { listOf(-1L) }, SIBLING_LIMIT)
@@ -997,6 +1011,7 @@ class LiveTuner(
         val cust = custom.value
         _siblings.value = list
             .filter { CustomizeKeys.channel(it) !in cust.hiddenItems && !cust.sealsItemIn(it.categoryId) }
+            .let { ChannelGrouping.once(it, channel) }
             .map { ch -> cust.itemNames[CustomizeKeys.channel(ch)]?.let { ch.copy(name = it) } ?: ch }
     }
 

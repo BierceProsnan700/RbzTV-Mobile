@@ -71,10 +71,23 @@ internal object EpisodeGrouping {
     /**
      * What plays from [episode] on: each episode once, in its language where there is one, with the very copy
      * that was picked in its place. Without this, the next episode of E1 was E1's other copy.
+     *
+     * [own] are the show's episodes; one that only the [others], the show's entries in other playlists, have
+     * comes from there, so a season split between playlists plays through.
      */
-    fun queue(episodes: List<EpisodeEntity>, episode: EpisodeEntity, showName: String): List<EpisodeEntity> =
-        group(episodes, isSubtitled(episode) { showName }) { showName }
-            .map { g -> if (episode.id in g.ids) episode else g.copies.first() }
+    fun queue(own: List<EpisodeEntity>, others: List<EpisodeEntity>, episode: EpisodeEntity, showName: (Long) -> String): List<EpisodeEntity> {
+        val subtitled = isSubtitled(episode, showName)
+        return group(own + others, subtitled, showName).map { g ->
+            val spoken = g.copies.filter { isSubtitled(it, showName) == subtitled }.ifEmpty { g.copies }
+            if (episode.id in g.ids) episode else spoken.firstOrNull { it.seriesId == episode.seriesId } ?: spoken.first()
+        }
+    }
+
+    /** The other copies of [episode] among [all], in its language, in the playlists' order. */
+    fun otherCopies(all: List<EpisodeEntity>, episode: EpisodeEntity, showName: (Long) -> String): List<EpisodeEntity> {
+        val subtitled = isSubtitled(episode, showName)
+        return all.filter { it.id != episode.id && keyOf(it) == keyOf(episode) && isSubtitled(it, showName) == subtitled }
+    }
 
     /** The episode's own title from any of [copies], without the show, the code and the marks; null when none has one. */
     fun title(copies: List<EpisodeEntity>, showName: String, plainShow: String): String? =
