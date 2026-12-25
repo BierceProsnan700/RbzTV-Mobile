@@ -2,6 +2,7 @@ package tv.own.owntv.mobile.ui.screens.settings
 
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.style.TextOverflow
+import tv.own.owntv.mobile.ui.screens.live.MainPlaylist
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -175,6 +176,19 @@ fun SettingsPlaylistsPage(
                 minHeight = 48.dp,
                 onClick = { vm.setDefaultSource(if (source.id == defaultId) -1L else source.id) },
             ) { StageSwitch(source.id == defaultId) }
+            val live = sources.filter { it.syncLive }
+            if (live.size > 1 && source.syncLive) {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val chosen by MainPlaylist.chosen.collectAsStateWithLifecycle()
+                val main = MainPlaylist.lead(allSources.filter { it.syncLive }.map { it.id }, chosen).first() == source.id
+                StageSettingRow(
+                    title = stringResource(R.string.rbz_main_playlist),
+                    subtitle = stringResource(R.string.rbz_main_playlist_line),
+                    icon = MobileIcons.LiveTv,
+                    minHeight = 48.dp,
+                    onClick = { MainPlaylist.choose(context, if (source.id == chosen) -1L else source.id) },
+                ) { StageSwitch(main) }
+            }
             StageMenuItem(stringResource(R.string.settings_sources_delete), onClick = { confirmDelete = source; close() }, icon = MobileIcons.Delete, danger = true)
         }
     }

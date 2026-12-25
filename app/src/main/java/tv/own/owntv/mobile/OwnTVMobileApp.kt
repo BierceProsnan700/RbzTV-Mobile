@@ -222,6 +222,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = true) }
         tv.own.owntv.mobile.ui.components.ChannelLogos.start(this)
         tv.own.owntv.mobile.ui.screens.library.MovieLanguage.start(this)
+        tv.own.owntv.mobile.ui.screens.live.MainPlaylist.start(this)
         tv.own.owntv.mobile.ui.screens.library.EpisodeLanguage.start(this)
         // "Use this guide's logos": never started on the phone before, so the toggle did nothing here.
         // Reads no EPG data at all while no guide source has it on.

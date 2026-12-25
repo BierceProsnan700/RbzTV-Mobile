@@ -55,4 +55,6 @@
     <string name="rbz_trending_attempt">Última tentativa às %1$s. Títulos encontrados: %2$d</string>
     <string name="rbz_trending_attempt_failed">A tentativa das %1$s parou em: %2$s</string>
     <string name="rbz_trending_job">Tarefa em segundo plano: %1$s (tentativa %2$d)</string>
+    <string name="rbz_main_playlist">Lista principal da TV ao vivo</string>
+    <string name="rbz_main_playlist_line">As categorias dela vêm primeiro. As outras só trazem os canais que ela não tem</string>
 </resources>

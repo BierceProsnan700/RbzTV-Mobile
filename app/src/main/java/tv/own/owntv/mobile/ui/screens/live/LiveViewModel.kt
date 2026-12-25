@@ -129,6 +129,8 @@ class LiveViewModel(
     epgDao: EpgDao,
     /** The app-wide reader the Guide uses too — one now/next cache, not two. */
     private val epgReader: LiveEpgReader,
+    /** What each playlist adds to the main one. */
+    private val union: PlaylistUnion,
 ) : ViewModel() {
 
 
@@ -218,8 +220,11 @@ class LiveViewModel(
         ) { cats, cust, (sort, builtIns), catchupCount, profile -> c to buildCategories(cats, cust, sort, builtIns, catchupCount, profile) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to emptyList())
 
-    /** Every folder by itself, for the guide, which lists one folder at a time. */
-    val allCategories: StateFlow<List<LiveCategory>> = categoriesFor.map { it.second }
+    /**
+     * Every folder by itself, for the guide, which lists one folder at a time. A folder of another playlist
+     * is there only for a channel the main one lacks (see [Union]).
+     */
+    val allCategories: StateFlow<List<LiveCategory>> = combine(categoriesFor, union.view) { built, u -> built.second.filter(u::shows) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** List or the guide grid — core's "Live TV opens in", remembered from the Guide view tool. */
@@ -297,6 +302,7 @@ class LiveViewModel(
      * lists every copy and keeps the plain ones.
      */
     val listCounts: StateFlow<Map<LiveKey, Int>> = combine(categoryCounts, ctx, customOnceRead.filterNotNull(), hiddenCategoryIds, joinedFolders, ::CountArgs)
+        .combine(union.view) { args, _ -> args }
         .mapLatest { (each, c, cust, hidden, joined) ->
             if (each.isEmpty()) return@mapLatest each
             val plain = each + joined.entries.associate { (id, also) -> LiveKey.Folder(id) as LiveKey to (listOf(id) + also).sumOf { each[LiveKey.Folder(it)] ?: 0 } }
@@ -320,11 +326,12 @@ class LiveViewModel(
             folders != null -> folders.flatMap { channelDao.snapshotByCategoryManual(it, -1L, "", false, ChannelCounts.MAX_ROWS + 1) }
             else -> channelDao.snapshotAll(c.liveSourceIds.ifEmpty { listOf(-1L) }, ChannelCounts.MAX_ROWS + 1)
         }
-        if (rows.size > ChannelCounts.MAX_ROWS) return null
+        val left = union.view.value
+        if (rows.size > ChannelCounts.MAX_ROWS) return left.counts
         val contexts = folderContextKeys.value
         return ChannelCounts().apply {
             rows.forEach { ch ->
-                if (!tv.own.owntv.core.live.isChannelVisible(ch, cust, hidden, key)) return@forEach
+                if (!tv.own.owntv.core.live.isChannelVisible(ch, cust, hidden, key) || ch.id in left.leftOut) return@forEach
                 // Moved to a category of the user's own: gone from its folder, still in All.
                 val moved = ch.categoryId != null && cust.movedFromOrigin[CustomizeKeys.channel(ch)]?.let { it == contexts[ch.categoryId] } == true
                 add(ch.categoryId.takeUnless { moved }, ChannelGrouping.keyOf(ch.matchName))
@@ -461,7 +468,7 @@ class LiveViewModel(
         }
         .flatMapLatest { it.throttleLatest() }
         .combine(combine(_selected, ctx, liveView, ::Triple)) { plain, (key, c, view) -> Triple(plain, key to view, c) }
-        .combine(combine(customOnceRead.filterNotNull(), hiddenCategoryIds, ::Pair), ::Pair)
+        .combine(combine(customOnceRead.filterNotNull(), hiddenCategoryIds, union.view) { cust, hidden, _ -> cust to hidden }, ::Pair)
         .mapLatest { (open, edits) ->
             val (plain, place, c) = open
             val (key, view) = place
@@ -488,6 +495,7 @@ class LiveViewModel(
         val hidden: Set<Long>,
         /** The folders listed: several when the category is one name in more than one playlist. */
         val folders: List<Long>,
+        val union: Union = Union(),
     )
 
     /**
@@ -510,6 +518,7 @@ class LiveViewModel(
         combine(_selected, ctx, customOnceRead.filterNotNull(), hiddenCategoryIds, joinedFolders) { key, c, cust, hidden, joined ->
             Args(key, c, cust, hidden, (key as? LiveKey.Folder)?.let { foldersOf(it, joined) }.orEmpty())
         }
+            .combine(union.view) { args, u -> args.copy(union = u) }
             .distinctUntilChanged()
             // A folder gaining or losing a manual order changes which query is correct, and the
             // cheap one does not observe content_order — so the pager has to be rebuilt. So does the
@@ -549,7 +558,7 @@ class LiveViewModel(
                     }.flow).map { paging ->
                         val listed = paging.applyCustomizations(key, cust, hidden)
                         if (!ChannelGrouping.appliesTo(key)) listed
-                        else ChannelGrouping().let { grouping -> listed.filter { grouping.shows(it) } }
+                        else ChannelGrouping().let { grouping -> listed.filter { it.id !in args.union.leftOut && grouping.shows(it) } }
                     }
                 }
             }
@@ -632,7 +641,11 @@ class LiveViewModel(
         }
         // A folder shown as part of another of its name — the remembered one, or the guide's — opens that one.
         viewModelScope.launch {
-            combine(categories, _selected) { list, current -> list.showing(current)?.key?.takeIf { it != current } }
+            combine(categories.filter { it.isNotEmpty() }, _selected, union.view) { list, current, u ->
+                // One left with nothing new is gone from the strip: Live TV lands as for a hidden one.
+                val shown = list.showing(current)?.key ?: landingKey(list).takeIf { (current as? LiveKey.Folder)?.id in u.emptied }
+                shown?.takeIf { it != current }
+            }
                 .filterNotNull().collect { _selected.value = it }
         }
         // A hidden All or Catch-up — at start, from the remembered category, or switched off in Settings —
@@ -690,7 +703,7 @@ class LiveViewModel(
     /** The category [channel] lives in, or the landing list (All channels while it is shown) when that
      *  category is not in the list (hidden, say) — never a hidden All. */
     suspend fun categoryKeyOf(channel: ChannelEntity, from: StateFlow<List<LiveCategory>> = categories): LiveKey {
-        val folder = channel.categoryId?.let { LiveKey.Folder(it) } ?: return landingKey(from.value)
+        val folder = union.view.value.folderOf(channel)?.let { LiveKey.Folder(it) } ?: return landingKey(from.value)
         val listed = withTimeoutOrNull(CATEGORIES_WAIT_MS) { from.first { list -> list.showing(folder) != null } }
         return listed?.showing(folder)?.key ?: landingKey(from.value)
     }

@@ -113,6 +113,8 @@ class LiveTuner(
     /** The channel's copies, as the Sources button lists them: where to go when the one playing gives up. */
     private val channelVersions: tv.own.owntv.core.live.ChannelVersions,
     private val channelSources: ChannelSources,
+    /** What each playlist adds to the main one: the player's lists show the same as Live TV. */
+    private val union: PlaylistUnion,
 ) : CastHandoff {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -937,7 +939,7 @@ class LiveTuner(
     suspend fun liveCategoriesForPicker(): List<Pair<LiveKey, String>> = strip().map { it.key to it.title.orEmpty() }
 
     /** The entry of [liveCategoriesForPicker] the channel on screen is filed under. */
-    suspend fun pickerKeyOfPlaying(): LiveKey? = _channel.value?.categoryId?.let { strip().showing(LiveKey.Folder(it))?.key }
+    suspend fun pickerKeyOfPlaying(): LiveKey? = _channel.value?.let(union.view.value::folderOf)?.let { strip().showing(LiveKey.Folder(it))?.key }
 
     /** Live TV's own strip, the folders of one name joined as there. */
     private suspend fun strip(): List<LiveCategory> {
@@ -951,12 +953,13 @@ class LiveTuner(
                 settings.sortLive.first() == SettingsRepository.SortMode.ALPHA,
             )
         }
+        val sourceOf = cats.associate { it.id to it.sourceId }
         // The Live screen's own folders: custom categories, hides, renames, kids filter and order.
         // A locked category the PIN has not opened is left out: it would list nothing.
         return CategoryJoin.join(
             cats.railCategories(cust, kids = kids, alphabetical = alpha).filterNot { it.sealed }.map { e ->
-                LiveCategory(e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!), title = e.displayName, locked = e.locked)
-            },
+                LiveCategory(e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!), title = e.displayName, sourceId = e.categoryId?.let(sourceOf::get), locked = e.locked)
+            }.filter(union.view.value::shows),
         )
     }
 
@@ -964,10 +967,11 @@ class LiveTuner(
     private suspend fun folderChannels(categoryId: Long, profileId: Long): List<ChannelEntity> {
         val entry = strip().showing(LiveKey.Folder(categoryId))
         val alpha = settings.sortLive.first() == SettingsRepository.SortMode.ALPHA
+        val leftOut = union.view.value.leftOut
         val folders = entry?.let { listOf((it.key as LiveKey.Folder).id) + it.also } ?: listOf(categoryId)
         val all = folders.mapNotNull { categoryDao.getById(it) }.flatMap { category ->
             channelDao.snapshotByCategoryManual(category.id, profileId, CustomizeKeys.category(category), alpha, SIBLING_LIMIT)
-        }
+        }.filter { it.id !in leftOut }
         return if (alpha && folders.size > 1) all.sortedBy { it.nameKey } else all
     }
 
@@ -999,7 +1003,7 @@ class LiveTuner(
     private suspend fun loadSiblings(channel: ChannelEntity) {
         val c = ctx.value
         if (c.profileId < 0) return
-        val category = channel.categoryId?.let { withContext(Dispatchers.IO) { categoryDao.getById(it) } }
+        val category = union.view.value.folderOf(channel)?.let { withContext(Dispatchers.IO) { categoryDao.getById(it) } }
         val list = withContext(Dispatchers.IO) {
             if (category != null) {
                 folderChannels(category.id, c.profileId)

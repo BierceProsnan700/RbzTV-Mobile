@@ -193,6 +193,7 @@ private fun settingsSearch(query: String, all: Map<SettingsGroup, List<SettingSe
 private val LEAF_ROWS: List<Pair<SettingsLeaf, Int>> = listOf(
     // Set per playlist, in its Names sheet: the hit opens the list of playlists to pick one from.
     SettingsLeaf.PLAYLISTS to R.string.settings_sources_clean_names_toggle,
+    SettingsLeaf.PLAYLISTS to R.string.rbz_main_playlist,
     SettingsLeaf.EPG_SOURCES to R.string.settings_epg_sources_auto_refresh_title,
     SettingsLeaf.EPG_SOURCES to R.string.settings_epg_sources_use_logos,
     SettingsLeaf.FONTS to R.string.settings_font_size,
