@@ -232,9 +232,15 @@ class LiveViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.LiveView.LIST)
 
     /** The strip: folders of one name, from any playlist, are one category in the list. */
-    val categories: StateFlow<List<LiveCategory>> = combine(allCategories, liveView) { all, view ->
-        if (view == SettingsRepository.LiveView.GUIDE) all else CategoryJoin.join(all)
+    val categories: StateFlow<List<LiveCategory>> = combine(allCategories, liveView, CategoryMerges.rules) { all, view, rules ->
+        if (view == SettingsRepository.LiveView.GUIDE) all else CategoryJoin.join(all, rules)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** What the other playlists brought to the main one, and where each new category goes; read while a sheet shows it. */
+    internal val categoryPlan: StateFlow<CategoryPlan> = combine(allCategories, union.view, CategoryMerges.rules, ctx, MainPlaylist.chosen) { all, u, rules, c, chosen ->
+        val live = c.sources.filter { it.syncLive }.map { it.id }
+        if (u.onlySource != null) CategoryPlan() else CategoryOrganizer.plan(all, MainPlaylist.lead(live, chosen).firstOrNull(), rules, u)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryPlan())
 
     /** The other folders shown as each joined one, by its id. */
     private val joinedFolders: StateFlow<Map<Long, List<Long>>> = categories

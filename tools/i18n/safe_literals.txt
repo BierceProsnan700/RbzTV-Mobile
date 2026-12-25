@@ -865,6 +865,21 @@
 1	regex	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	^[^\\p{L}\\p{N}]+
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	s
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	|
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	aberto abertos aberta
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	adulto adult xxx 18
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	documentario docs cultura
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	esporte esportivo sport sports futebol
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	filme movie cinema telecine hbo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	infantil infantis infanti kid kids desenho crianca
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	luta lutas ufc fight combate boxe mma
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	musica musicai musicais music clipe
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	noticia new news jornalismo jornai
+1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	rbztv_categories
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	reality realities bbb fazenda
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	religioso religiao gospel catolico evangelico
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	serie series
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	tv canal canai canais rede de da do das dos e a o os as z live 24h
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	variedade entretenimento
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	+
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	add_to_multiview
@@ -917,6 +932,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCatchupSheet.kt	jump-back
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCategoriesSheet.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCategoriesSheet.kt	heading
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCategoriesSheet.kt	organize
 1	protocol	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LivePreview.kt	Mbps
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveScreen.kt	live
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveScreen.kt	tnum
@@ -924,6 +940,14 @@
 1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveTuner.kt	sources not measured: ${e.javaClass.simpleName}
 5	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	\0
 1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	manual
+1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	accept
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	create
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	h$it
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	none
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	own
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	p${it.sourceId}
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	suggested
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/PlaylistUnion.kt	main_playlist
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/PlaylistUnion.kt	rbztv
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ScheduleRecordingSheet.kt	%02d:%02d

@@ -10,21 +10,43 @@ import tv.own.owntv.core.live.ProviderTags
  */
 internal object CategoryJoin {
 
-    /** The strip with each name once, in its first folder's place. A locked folder stays by itself, so its lock covers what it says. */
-    fun join(categories: List<LiveCategory>): List<LiveCategory> {
-        val keys = categories.map { c -> if (c.key !is LiveKey.Folder || c.locked || c.sealed) null else keyOf(c.title.orEmpty()) }
+    /**
+     * The strip with each name once, in its first folder's place. A locked folder stays by itself, so its lock
+     * covers what it says. [rules] are the user's own ([CategoryMerges]): those folders stand under the category
+     * they were put in, or together under the new name given to them.
+     */
+    fun join(categories: List<LiveCategory>, rules: Map<String, String> = emptyMap()): List<LiveCategory> {
+        val own = categories.map { c -> if (c.key !is LiveKey.Folder || c.locked || c.sealed) null else keyOf(c.title.orEmpty()) }
+        val homes = own.map { key -> key?.let { homeOf(it, rules) } }
+        val keys = homes.map { it?.first }
         val byKey = categories.indices.filter { keys[it] != null }.groupBy { keys[it] }
         return categories.mapIndexedNotNull { i, c ->
             val same = keys[i]?.let(byKey::getValue) ?: return@mapIndexedNotNull c
+            // The category that has the name already keeps its place; the ones put in it follow.
+            val lead = same.firstOrNull { own[it] == keys[it] } ?: same.first()
+            val title = if (own[i] == keys[i]) c.title else homes[i]?.second ?: c.title
             when {
-                same.first() != i -> null
-                same.size == 1 -> c
+                lead != i -> null
+                same.size == 1 -> if (title == c.title) c else c.copy(title = title)
                 else -> c.copy(
-                    also = same.drop(1).map { (categories[it].key as LiveKey.Folder).id },
+                    title = title,
+                    also = (same - lead).map { (categories[it].key as LiveKey.Folder).id },
                     sourceId = c.sourceId.takeIf { s -> same.all { categories[it].sourceId == s } },
                 )
             }
         }
+    }
+
+    /** The key and name [key] ends under, following the rules one after another. A circle leaves it where it is. */
+    private fun homeOf(key: String, rules: Map<String, String>): Pair<String, String?> {
+        val passed = HashSet<String>()
+        var at = key
+        var title: String? = null
+        while (passed.add(at)) {
+            title = rules[at] ?: return at to title
+            at = keyOf(title) ?: return key to null
+        }
+        return key to null
     }
 
     /** What two folders of one name share: words without section, quality, accents, symbols or a plural "s". */

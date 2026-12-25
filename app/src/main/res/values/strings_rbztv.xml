@@ -66,4 +66,15 @@
     <string name="rbz_source_stalls">Stalls</string>
     <string name="rbz_source_offline">Offline</string>
     <string name="rbz_sources_offline">Offline sources</string>
+    <string name="rbz_organize">Organize new categories</string>
+    <string name="rbz_join_category">Join to another category</string>
+    <string name="rbz_added_line">Channels: %1$s · became sources: %2$s · new: %3$s</string>
+    <string name="rbz_home_in">In: %1$s</string>
+    <string name="rbz_home_suggested">Suggested: %1$s</string>
+    <string name="rbz_home_own">Category of its own</string>
+    <string name="rbz_accept_suggestions">Accept suggestions</string>
+    <string name="rbz_home_search">Search or type a new name</string>
+    <string name="rbz_home_create">Create: %1$s</string>
+    <string name="rbz_organize_done">No new categories. The channels of the other playlists went into those you had</string>
+    <string name="rbz_suggestion">Suggestion</string>
 </resources>

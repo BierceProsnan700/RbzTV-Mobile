@@ -1147,6 +1147,7 @@ class LiveTuner(
             cats.railCategories(cust, kids = kids, alphabetical = alpha).filterNot { it.sealed }.map { e ->
                 LiveCategory(e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!), title = e.displayName, sourceId = e.categoryId?.let(sourceOf::get), locked = e.locked)
             }.filter(union.view.value::shows),
+            CategoryMerges.rules.value,
         )
     }
 
