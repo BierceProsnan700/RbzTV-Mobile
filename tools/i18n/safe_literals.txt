@@ -56,6 +56,28 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.SKIP_FORWARD
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.STOP
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.TOGGLE
+6	empty	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	$show $code$gap$rest
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?:epis[oó]dio|episode|cap[ií]tulo|ep)
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?<![\\p{L}\\p{N}])
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)$START(?:$EPISODE\\.?\\s*|E(?=\\d{2}))(\\d{1,4})(?!\\d)
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)$START(?:(?:temporada|season|temp)\\.?\\s*(\\d{1,2})(?!\\d)|(\\d{1,2})\\s*[ªa]?\\s*temporada)
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)$START(?:s[ée]ries?|animes?|novelas?|doramas?|desenhos?|temporadas?)(?!\\p{L})
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)$START(?:temporada|season|temp)\\.?\\s*(\\d{1,4})[^\\p{L}\\p{N}]+$EPISODE\\.?\\s*(\\d{1,4})(?!\\d)
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)$START(\\d{1,2})\\s*[ªa]?\\s*temporada[^\\p{L}\\p{N}]+$EPISODE\\.?\\s*(\\d{1,4})(?!\\d)
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)$START(\\d{1,2})x(\\d{1,3})(?![\\p{L}\\p{N}])
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)$START[ST](\\d{1,4})\\s*[-._:|]?\\s*EP?\\.?\\s*(\\d{1,4})(?!\\d)
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)/live/|\\.ts(?:$|[?#|])|^(?:rtmp|rtsp|rtp|udp):
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)\\b(\\d{1,2})x(\\d{1,3})\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)\\bS(\\d{1,4})\\s*[.\\-_ ]?\\s*E(\\d{1,4})\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)\\bSeason\\s*(\\d{1,4})\\s*[.,:\\-_ ]*\\s*(?:Episode|Ep\\.?)\\s*(\\d{1,4})\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?i)^\\s*(?:s[ée]ries?|animes?|novelas?|doramas?|desenhos?)\\s*[|:\\-–]\\s*
+1	uri	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	/series/
+1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	S${seasonNumber.toString().padStart(2, '0')}E${episode.toString().padStart(2, '0')}
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	[\\s\\-–#]+(\\d{1,3})\\s*$
+1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	\\s+
+1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	live
+4	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	series
 1	technical	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderNotifier.kt	owntv_reminders
 1	empty	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderPrompt.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/BrazilLeagues.kt	BR
