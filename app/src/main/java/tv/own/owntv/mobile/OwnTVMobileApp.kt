@@ -198,6 +198,13 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
                 }.onSuccess { firstRun.edit().putBoolean(key, true).putBoolean(trendingKey, true).apply() }
             }
         }
+        // Core builds Now Trending only after a background sync; a playlist just added has not had one.
+        appScope.launch {
+            runCatching {
+                val koin = GlobalContext.get()
+                tv.own.owntv.mobile.playlist.FirstTrendingBuild(koin.get(), koin.get(), koin.get(), koin.get()).watch()
+            }
+        }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start", or
         // older than the chosen hours) — well after launch, so it never competes with the first screen.
         appScope.launch {
