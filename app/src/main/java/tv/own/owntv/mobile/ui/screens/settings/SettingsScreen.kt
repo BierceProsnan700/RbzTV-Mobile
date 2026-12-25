@@ -208,6 +208,7 @@ private val LEAF_ROWS: List<Pair<SettingsLeaf, Int>> = listOf(
     SettingsLeaf.GLASS_EFFECT to R.string.settings_bg_accent_light,
     SettingsLeaf.GLASS_EFFECT to R.string.settings_glass_opacity,
     SettingsLeaf.HOME to R.string.home_row_now_trending,
+    SettingsLeaf.HOME to R.string.rbz_trending_rebuild,
     SettingsLeaf.HOME to R.string.home_trending_style,
     SettingsLeaf.HOME to R.string.settings_hero_preview,
     SettingsLeaf.HOME to R.string.settings_live_keep_watching,
