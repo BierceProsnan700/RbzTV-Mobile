@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import tv.own.owntv.core.sports.MatchAlertHost
 import tv.own.owntv.core.sports.MinQuality
 import tv.own.owntv.core.sports.StandingsColumn
@@ -59,6 +60,10 @@ import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.mobile.ui.screens.live.LiveTuner
+import tv.own.owntv.mobile.ui.screens.live.MeasureWhen
+import tv.own.owntv.mobile.ui.screens.live.SourceQualities
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
 import tv.own.owntv.mobile.ui.stage.StageButtonStyle
@@ -102,8 +107,30 @@ fun SportsMatchScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val sep = stringResource(R.string.content_epg_bits_separator)
     val shown = state.list.shown
-    val play: (WatchOption) -> Unit = { o -> vm.playedFrom(m, shown, o.channel); onPlayChannel(o.channel.id) }
+    var measuring by remember(m.key) { mutableStateOf(false) }
+    var measured by remember(m.key) { mutableStateOf(false) }
+    val play: (WatchOption) -> Unit = { o -> measuring = false; vm.playedFrom(m, shown, o.channel); onPlayChannel(o.channel.id) }
     val listState = rememberLazyListState()
+
+    // An alert's Watch: straight to the channel, once; with none sure of showing it, the page's own list.
+    LaunchedEffect(state.search, m.key) {
+        if (!vm.watchesOnOpen(m) || state.search !is ChannelSearch.Found && state.search !is ChannelSearch.Closed) return@LaunchedEffect
+        vm.takeWatchOnOpen(m)
+        MatchChannels.certain(shown)?.let(play)
+    }
+    // Measured only when asked: a channel tapped meanwhile could find its account's one connection taken.
+    val qualities = koinInject<SourceQualities>()
+    val tuner = koinInject<LiveTuner>()
+    val known by qualities.known.collectAsStateWithLifecycle()
+    val first = shown.take(MEASURED_ROWS).map { it.channel }
+    val unmeasured = remember(known, first) { first.any { qualities.of(it) == null } }
+    LaunchedEffect(measuring) {
+        if (!measuring) return@LaunchedEffect
+        val plan = qualities.plan(first, tuner.channel.value)
+        qualities.measure(first.filter { plan[it] == MeasureWhen.NOW || plan[it] == MeasureWhen.ASKED })
+        measured = true
+        measuring = false
+    }
 
     val tabs = MatchTab.entries.filter {
         (it != MatchTab.TABLE || state.standings?.groups?.any { g -> g.rows.isNotEmpty() } == true) &&
@@ -159,7 +186,7 @@ fun SportsMatchScreen(
             }
         }
         when (tab) {
-            MatchTab.WATCH -> watchLive(state, sep, play = play, onHold = { rememberFor = it }, onFind = vm::findChannels, onFilters = { filters = true }, onAddPlaylist = onAddPlaylist)
+            MatchTab.WATCH -> watchLive(state, sep, play = play, onHold = { rememberFor = it }, onFind = vm::findChannels, onFilters = { filters = true }, onAddPlaylist = onAddPlaylist, measuring = measuring, onMeasure = { measuring = true }.takeIf { unmeasured && !measured })
             MatchTab.TIMELINE -> items((state.summary?.timeline ?: m.events).asReversed()) { e -> TimelineRow(e, m) }
             MatchTab.STATS -> items(state.summary?.stats.orEmpty()) { s -> StatRow(s.label, s.home, s.away) }
             MatchTab.LINEUPS -> item { Lineups(m, state.summary) }
@@ -204,6 +231,8 @@ private fun LazyListScope.watchLive(
     onFind: () -> Unit,
     onFilters: () -> Unit,
     onAddPlaylist: () -> Unit,
+    measuring: Boolean,
+    onMeasure: (() -> Unit)?,
 ) {
     val m = state.match
     if (!state.hasPlaylist) {
@@ -239,6 +268,12 @@ private fun LazyListScope.watchLive(
         }
     }
     items(state.list.shown, key = { it.channel.id }) { o -> ChannelRow(o, m, onClick = { play(o) }, onHold = { onHold(o) }) }
+    if (onMeasure != null) item(key = "measure") {
+        StageMenuItem(
+            stringResource(if (measuring) R.string.rbz_quality_measuring else R.string.rbz_quality_measure),
+            onClick = onMeasure, icon = MobileIcons.Refresh, enabled = !measuring,
+        )
+    }
     if (state.list.hidden > 0) {
         item(key = "hidden") {
             val names = state.list.hiddenLanguages.map { if (it == WatchFilter.UNKNOWN) stringResource(R.string.sports_unknown) else languageName(it) }
@@ -250,6 +285,9 @@ private fun LazyListScope.watchLive(
         }
     }
 }
+
+/** Channels of a match whose picture "Measure" reads: the ones anybody would pick. */
+private const val MEASURED_ROWS = 8
 
 /** Items [watchLive] draws above its first channel row. */
 private const val WATCH_HEAD_ITEMS = 1
@@ -392,14 +430,17 @@ private fun Side(team: tv.own.owntv.core.sports.model.Team?, m: Match, onOpenTea
 @Composable
 internal fun ChannelRow(o: WatchOption, m: Match, onClick: () -> Unit, onHold: (() -> Unit)?, playing: Boolean = false) {
     val palette = LocalStagePalette.current
+    val qualities = koinInject<SourceQualities>()
+    val known by qualities.known.collectAsStateWithLifecycle()
+    val quality = remember(known, o.channel.streamUrl) { qualities.of(o.channel) }
     StageRow(onClick = onClick, onLongClick = onHold, height = 62.dp, current = playing, modifier = Modifier.padding(horizontal = 2.dp)) {
         Box(Modifier.size(46.dp, 32.dp).clip(RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
             ChannelLogoImage(url = o.channel.shownLogoUrl, orUrl = o.channel.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 16.dp, palette.dim) })
         }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(o.facets.name, style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                qualityTag(o.facets.qualityRank)?.let { StageTag(it) }
+                Text(remember(o.channel.name) { channelTitle(o.channel.name) }, style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                quality?.badges?.forEach { StageTag(it) }
             }
             val (color, text) = when {
                 playing -> palette.muted to stringResource(R.string.sports_playing_now)

@@ -78,13 +78,13 @@ class SourceQualities(
     }
 
     /** Which of [channels] still have no measure and may be read now, or only if the user asks, beside [playing]. */
-    internal suspend fun plan(channels: List<ChannelEntity>, playing: ChannelEntity): Map<ChannelEntity, MeasureWhen> = withContext(Dispatchers.IO) {
-        val inUse = listOf(playing.streamUrl) + runCatching { recordings.observeRunning().first().map { it.streamUrl } }.getOrDefault(emptyList())
+    internal suspend fun plan(channels: List<ChannelEntity>, playing: ChannelEntity?): Map<ChannelEntity, MeasureWhen> = withContext(Dispatchers.IO) {
+        val inUse = listOfNotNull(playing?.streamUrl) + runCatching { recordings.observeRunning().first().map { it.streamUrl } }.getOrDefault(emptyList())
         val sources = channels.map { it.sourceId }.distinct().associateWith { sourceDao.getById(it) }
         // On mobile data nothing is downloaded that was not asked for.
         val metered = dataSaver.isMetered()
         val sparing = metered && settings.dataSaverNow()
-        channels.filter { it.id != playing.id && isDue(it) }.associateWith { ch ->
+        channels.filter { it.id != playing?.id && isDue(it) }.associateWith { ch ->
             val source = sources[ch.sourceId]
             val direct = source != null && !urls.needsResolve(source) && ch.drmConfig == null && ch.streamUrl.startsWith("http", ignoreCase = true)
             val decided = MeasureRules.of(MeasureCandidate(ch.id, ch.streamUrl, source?.maxConnections ?: 0, direct), inUse)

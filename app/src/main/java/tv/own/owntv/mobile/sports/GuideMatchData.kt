@@ -11,9 +11,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import tv.own.owntv.core.sports.SportsBoard
 import tv.own.owntv.core.sports.SportsCatalog
 import tv.own.owntv.core.sports.SportsGate
 import tv.own.owntv.core.sports.SportsSource
+import tv.own.owntv.core.sports.SportsTeams
 import tv.own.owntv.core.sports.model.League
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.Sport
@@ -25,7 +27,7 @@ import tv.own.owntv.core.sports.model.Team
  * one. Crests of matches ESPN does not have now (a repeat) come from its team lists, kept for a week.
  * Nothing runs unless collected.
  */
-class GuideMatchData(private val source: SportsSource, private val gate: SportsGate, private val dir: File) {
+class GuideMatchData(private val source: SportsSource, private val gate: SportsGate, private val schedules: SportsTeams, private val dir: File) {
 
     private class Day(val matches: List<Match>, val at: Long)
 
@@ -41,16 +43,26 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
     fun observe(asks: List<GuideAsk>, board: () -> List<Match>): Flow<Map<String, GuideFact>> = flow {
         if (asks.isEmpty()) { emit(emptyMap()); return@flow }
         val teams = HashMap<String, Listed>()
+        // The match each repeat shows; null once looked for and not found.
+        val played = HashMap<String, Match?>()
+        fun facts(matches: List<Match>) = facts(asks, matches, teams, played)
         while (true) {
-            emit(facts(asks, board() + fetched(), teams))
+            emit(facts(board() + fetched()))
             val open = asks.filter { GuideMatches.matchFor(it, board()) == null && !it.pair.repeat }
             for (league in open.flatMap { GuideMatches.sportsOf(it.sport) }.distinct().flatMap(::dayLeagues)) refresh(league)
-            emit(facts(asks, board() + fetched(), teams))
+            emit(facts(board() + fetched()))
             val matches = board() + fetched()
             for (ask in asks) {
                 if (ask.title in teams || GuideMatches.matchFor(ask, matches) != null) continue
                 teams[ask.title] = teamsOf(ask)
-                emit(facts(asks, matches, teams))
+                emit(facts(matches))
+            }
+            val known = facts(matches)
+            for (ask in asks) {
+                val listed = teams[ask.title] ?: continue
+                if (known[ask.title]?.repeat != true || ask.title in played) continue
+                played[ask.title] = playedOf(ask, listed)
+                emit(facts(matches))
             }
             val live = asks.any { GuideMatches.matchFor(it, matches)?.isLive == true }
             delay(if (live) LIVE_MS else QUIET_MS)
@@ -60,7 +72,7 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
     /** Old answers are left out: an old score is no live score. */
     private fun fetched(): List<Match> = System.currentTimeMillis().let { now -> days.values.filter { now - it.at < STALE_MS }.flatMap { it.matches } }
 
-    private fun facts(asks: List<GuideAsk>, matches: List<Match>, teams: Map<String, Listed>): Map<String, GuideFact> = asks.associate { ask ->
+    private fun facts(asks: List<GuideAsk>, matches: List<Match>, teams: Map<String, Listed>, played: Map<String, Match?>): Map<String, GuideFact> = asks.associate { ask ->
         val match = GuideMatches.matchFor(ask, matches)
         val sides = match?.let { GuideMatches.sidesOf(ask, it) }
         val listed = teams[ask.title]
@@ -71,6 +83,7 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
             sides?.second ?: listed?.right ?: unknown(ask.pair.right),
             sport, match, match?.sport ?: listed?.sport,
             repeat = match == null && (ask.pair.repeat || isRecording(ask, listed)),
+            played = if (match == null) played[ask.title] else null,
         )
     }
 
@@ -84,6 +97,15 @@ class GuideMatchData(private val source: SportsSource, private val gate: SportsG
         if (ask.startMs > now || league.slug.startsWith("bra.")) return false
         val boards = dayLeagues(league.sport)
         return boards.isNotEmpty() && boards.all { b -> days[b.key]?.let { now - it.at < STALE_MS } == true }
+    }
+
+    /** The finished match a repeat shows, from its first side's results. */
+    private suspend fun playedOf(ask: GuideAsk, listed: Listed): Match? {
+        val left = listed.left ?: return null
+        val right = listed.right ?: return null
+        val league = listed.league ?: return null
+        val results = attempt { schedules.schedule(league, left.id, SportsBoard()).results } ?: return null
+        return GuideMatches.lastMeeting(ask, left, right, results)
     }
 
     private fun unknown(name: String) = Team(id = "", name = name)

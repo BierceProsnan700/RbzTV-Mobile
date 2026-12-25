@@ -379,11 +379,73 @@ abstract class TrendingM3uTransform : AsmClassVisitorFactory<InstrumentationPara
     }
 }
 
+// --- "Watch" on a match's alerts ---------------------------------------------------------------
+//
+// Core builds the alerts and the reminder with one action or none, all of them opening the match page.
+// Their build() passes through AlertWatch, which adds Watch, and the live score card's own Watch, the
+// second PendingIntent it asks for, is AlertWatch's. If a new core changes any of it the build stops here.
+abstract class AlertWatchTransform : AsmClassVisitorFactory<InstrumentationParameters.None> {
+
+    override fun isInstrumentable(classData: ClassData): Boolean =
+        classData.className == "tv.own.owntv.core.sports.MatchNotifications"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val hooks = "tv/own/owntv/mobile/sports/AlertWatch"
+        val self = "tv/own/owntv/core/sports/MatchNotifications"
+        val match = "Ltv/own/owntv/core/sports/model/Match;"
+        val pending = "Landroid/app/PendingIntent;"
+        val builder = "androidx/core/app/NotificationCompat\$Builder"
+        val api = instrumentationContext.apiVersion.get()
+        val done = mutableListOf<String>()
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor? {
+                val next = super.visitMethod(access, name, descriptor, signature, exceptions)
+                if (name != "post" && name != "postReminder" && name != "liveCard") return next
+                val card = name == "liveCard"
+                var opened = 0
+                return object : MethodVisitor(api, next) {
+                    override fun visitMethodInsn(opcode: Int, owner: String, called: String, calledDescriptor: String, isInterface: Boolean) {
+                        when {
+                            owner == self && called == "openMatch" && calledDescriptor == "($match)$pending" -> {
+                                opened++
+                                if (card && opened == 2) {
+                                    super.visitMethodInsn(Opcodes.INVOKESTATIC, hooks, "watch", "(L$self;$match)$pending", false)
+                                    done += name
+                                    return
+                                }
+                                if (!card) {
+                                    super.visitInsn(Opcodes.DUP)
+                                    super.visitMethodInsn(Opcodes.INVOKESTATIC, hooks, "about", "($match)V", false)
+                                }
+                                super.visitMethodInsn(opcode, owner, called, calledDescriptor, isInterface)
+                            }
+                            !card && opened == 1 && owner == builder && called == "build" -> {
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, hooks, "build", "(L$builder;)Landroid/app/Notification;", false)
+                                done += name
+                            }
+                            else -> super.visitMethodInsn(opcode, owner, called, calledDescriptor, isInterface)
+                        }
+                    }
+
+                    // COPY_FRAMES keeps core's own sizes, and the match is once more on the stack.
+                    override fun visitMaxs(maxStack: Int, maxLocals: Int) = super.visitMaxs(maxStack + 1, maxLocals)
+                }
+            }
+
+            override fun visitEnd() {
+                check(done.sorted() == listOf("liveCard", "post", "postReminder")) { "MatchNotifications changed: AlertWatch reached only $done" }
+                super.visitEnd()
+            }
+        }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         variant.instrumentation.transformClassesWith(BrazilLeaguesTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(SeriesEntriesTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(TrendingM3uTransform::class.java, InstrumentationScope.ALL) {}
+        variant.instrumentation.transformClassesWith(AlertWatchTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
     }
 }
