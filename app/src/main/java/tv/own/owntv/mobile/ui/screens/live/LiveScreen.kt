@@ -143,6 +143,8 @@ fun LiveScreen(
     val lock = tv.own.owntv.mobile.ui.categorylock.rememberCategoryLock(tv.own.owntv.core.model.MediaType.LIVE)
     var categoryPicker by remember { mutableStateOf(false) }
     var categoryMenuFor by remember { mutableStateOf<LiveCategory?>(null) }
+    var organizing by remember { mutableStateOf(false) }
+    var joinFor by remember { mutableStateOf<LiveCategory?>(null) }
     var restoreFor by remember { mutableStateOf<LiveCategory?>(null) }
     var catchupFor by remember { mutableStateOf<ChannelEntity?>(null) }
     var jumpBackOpen by remember { mutableStateOf(false) }
@@ -282,6 +284,7 @@ fun LiveScreen(
         }
         if (categoryPicker) {
             val counts by (if (guideView) vm.categoryCounts else vm.listCounts).collectAsStateWithLifecycle()
+            val plan by vm.categoryPlan.collectAsStateWithLifecycle()
             val showCounts by vm.sheetCounts.collectAsStateWithLifecycle()
             LiveCategoriesSheet(
                 categories = categories,
@@ -292,6 +295,9 @@ fun LiveScreen(
                 onSelect = vm::select,
                 onHold = { categoryMenuFor = it },
                 onDismiss = { categoryPicker = false },
+                // The guide lists one folder at a time, so nothing is joined there.
+                toOrganize = plan.undecided.takeIf { !guideView && (plan.playlists.isNotEmpty() || plan.categories.isNotEmpty()) },
+                onOrganize = { organizing = true },
             )
         }
         PullToRefreshBox(
@@ -428,6 +434,22 @@ fun LiveScreen(
             onDismiss = { categoryMenuFor = null },
             locked = tv.own.owntv.mobile.ui.categorylock.lockMenuState(category.key, category.locked),
             onToggleLock = { lock.toggleLock(category.key) },
+            onJoin = { joinFor = category }
+                .takeIf { !guideView && category.key is LiveKey.Folder && !category.locked && !category.sealed && CategoryJoin.keyOf(category.title.orEmpty()) != null },
+        )
+    }
+    if (organizing) {
+        val plan by vm.categoryPlan.collectAsStateWithLifecycle()
+        OrganizeCategoriesSheet(plan, providers, onDismiss = { organizing = false })
+    }
+    joinFor?.let { category ->
+        val plan by vm.categoryPlan.collectAsStateWithLifecycle()
+        val key = CategoryJoin.keyOf(category.title.orEmpty()).orEmpty()
+        CategoryHomeSheet(
+            category = plan.categories.firstOrNull { it.key == key } ?: FreshCategory(key, category.title.orEmpty(), 0, null, null),
+            homes = plan.homes,
+            onPick = { home -> CategoryMerges.put(context, mapOf(key to home)) },
+            onDismiss = { joinFor = null },
         )
     }
     catchupFor?.let { channel ->

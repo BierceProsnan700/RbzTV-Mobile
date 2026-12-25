@@ -61,6 +61,9 @@ internal fun LiveCategoriesSheet(
     /** The TV Guide's "Guide category · Same list as Live TV"; Live TV's own by default. */
     title: String = stringResource(R.string.content_category_browser_title),
     extra: String = stringResource(R.string.common_nav_live_tv),
+    /** New categories of the other playlists nobody has placed yet; null hides the way to place them. */
+    toOrganize: Int? = null,
+    onOrganize: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     val fixed = listOf(LiveKey.Favorites, LiveKey.History, LiveKey.Catchup, LiveKey.All)
@@ -97,6 +100,15 @@ internal fun LiveCategoriesSheet(
                     icon = c.icon(),
                     filled = c.key == selected,
                     count = countOf(c.key),
+                )
+            }
+            if (toOrganize != null && q.isEmpty()) item(key = "organize") {
+                StageMenuItem(
+                    label = stringResource(R.string.rbz_organize),
+                    onClick = { onDismiss(); onOrganize() },
+                    icon = MobileIcons.Sort,
+                    count = toOrganize.takeIf { it > 0 }?.let(::formatCount),
+                    chevron = true,
                 )
             }
             if (shownGroups.isNotEmpty()) item(key = "heading") { StageGroupLabel(heading) }
@@ -139,6 +151,8 @@ internal fun LiveCategoryMenu(
     onDismiss: () -> Unit,
     locked: Boolean? = null,
     onToggleLock: () -> Unit = {},
+    /** Join this category to another; null where it cannot be. */
+    onJoin: (() -> Unit)? = null,
 ) {
     // Every entry here organises the list, so each asks for the Settings PIN first when its
     // long-press switch is on.
@@ -152,6 +166,9 @@ internal fun LiveCategoryMenu(
             Triple(R.string.settings_customize_move_bottom, MobileIcons.KeyboardDoubleArrowDown, MoveKind.BOTTOM),
         ).forEach { (label, icon, kind) ->
             StageMenuItem(stringResource(label), onClick = { onDismiss(); gate.run { onMove(kind) } }, icon = icon)
+        }
+        onJoin?.let { join ->
+            StageMenuItem(stringResource(R.string.rbz_join_category), onClick = { onDismiss(); gate.run(join) }, icon = MobileIcons.Sort)
         }
         StageMenuItem(stringResource(R.string.settings_customize_hide), onClick = { onDismiss(); gate.run(onHide) }, icon = MobileIcons.VisibilityOff)
         if (locked != null) {

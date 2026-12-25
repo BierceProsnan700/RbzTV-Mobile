@@ -66,4 +66,15 @@
     <string name="rbz_source_stalls">Trava</string>
     <string name="rbz_source_offline">Offline</string>
     <string name="rbz_sources_offline">Fontes offline</string>
+    <string name="rbz_organize">Organizar categorias novas</string>
+    <string name="rbz_join_category">Juntar a outra categoria</string>
+    <string name="rbz_added_line">Canais: %1$s · viraram fonte: %2$s · novos: %3$s</string>
+    <string name="rbz_home_in">Em: %1$s</string>
+    <string name="rbz_home_suggested">Sugestão: %1$s</string>
+    <string name="rbz_home_own">Categoria própria</string>
+    <string name="rbz_accept_suggestions">Aceitar sugestões</string>
+    <string name="rbz_home_search">Pesquise ou digite um nome novo</string>
+    <string name="rbz_home_create">Criar: %1$s</string>
+    <string name="rbz_organize_done">Nenhuma categoria nova. Os canais das outras listas entraram nas que você já tinha</string>
+    <string name="rbz_suggestion">Sugestão</string>
 </resources>
