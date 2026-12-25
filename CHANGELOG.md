@@ -6,6 +6,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 
 - **Séries organizadas em qualquer lista**: episódios que a lista não marca como série deixam de aparecer como filmes soltos e se juntam por série e temporada, a cada atualização da fonte
 - **Mais jeitos de escrever o episódio**: "T1 EP2", "1x02", "Temporada 1 Episódio 2" e, em listas de séries ou animes, "EP 15"
+- **Em alta na sua lista** é montado logo depois de adicionar uma lista ou de ligar a opção, sem esperar a próxima atualização
 
 ## v1.0.13
 
