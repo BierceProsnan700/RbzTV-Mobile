@@ -44,6 +44,7 @@ import tv.own.owntv.core.sports.model.Score
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.sports.SportKind
 import tv.own.owntv.mobile.sports.TeamCrests
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.stageText
@@ -181,6 +182,29 @@ internal fun guideSportLabel(sport: GuideSport): String = stringResource(
         GuideSport.OTHER -> R.string.sports_sport_other
     },
 )
+
+/** The sport as finely as the guide tells it: "Boxe", "Skate". */
+@Composable
+internal fun sportKindLabel(kind: SportKind): String = when (kind) {
+    SportKind.ESPORTS -> stringResource(R.string.rbz_sport_esports)
+    SportKind.FUTSAL -> stringResource(R.string.rbz_sport_futsal)
+    SportKind.BEACH_SOCCER -> stringResource(R.string.rbz_sport_beach_soccer)
+    SportKind.FOOTVOLLEY -> stringResource(R.string.rbz_sport_footvolley)
+    SportKind.TABLE_TENNIS -> stringResource(R.string.rbz_sport_table_tennis)
+    SportKind.BEACH_TENNIS -> stringResource(R.string.rbz_sport_beach_tennis)
+    SportKind.PADEL -> stringResource(R.string.rbz_sport_padel)
+    SportKind.SKATE -> stringResource(R.string.rbz_sport_skate)
+    SportKind.SURF -> stringResource(R.string.rbz_sport_surf)
+    SportKind.EXTREME -> stringResource(R.string.rbz_sport_extreme)
+    SportKind.WRESTLING -> stringResource(R.string.rbz_sport_wrestling)
+    SportKind.BOXING -> stringResource(R.string.rbz_sport_boxing)
+    SportKind.AQUATICS -> stringResource(R.string.rbz_sport_aquatics)
+    SportKind.GYMNASTICS -> stringResource(R.string.rbz_sport_gymnastics)
+    SportKind.EQUESTRIAN -> stringResource(R.string.rbz_sport_equestrian)
+    SportKind.POKER -> stringResource(R.string.rbz_sport_poker)
+    SportKind.MMA -> stringResource(R.string.sports_sport_mma)
+    else -> guideSportLabel(kind.sport)
+}
 
 /** The competition's brand name from the catalogue ("Bundesliga"), else ESPN's ("German Bundesliga"). */
 internal fun leagueName(m: Match): String = SportsCatalog.league(League.keyOf(m.sport, m.leagueSlug))?.name ?: m.leagueName

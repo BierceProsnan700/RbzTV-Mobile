@@ -12,6 +12,7 @@ import tv.own.owntv.core.sports.model.Team
 import tv.own.owntv.mobile.sports.GuideFact
 import tv.own.owntv.mobile.sports.GuideMatches
 import tv.own.owntv.mobile.sports.GuidePair
+import tv.own.owntv.mobile.sports.SportKind
 import tv.own.owntv.mobile.ui.screens.live.ChannelGrouping
 
 /** One card of "Sport on your channels": the programme and the one channel to open. */
@@ -21,29 +22,32 @@ data class OnNowRow(
     val channel: ChannelEntity,
     /** The competition another guide names for this match, better than this row's own. */
     val heading: String? = null,
+    /** The sport more closely than [sport], when the guide says. */
+    val kind: SportKind? = null,
 ) {
     /** The two sides, when the programme is a match. */
     val pair: GuidePair? = GuideMatches.pairOf(item.title)
+
+    /** ESPN is asked about it: not of a skate final or a futsal match, which it would take for football. */
+    val asksEspn: Boolean get() = pair != null && (kind == null || kind.sport != GuideSport.OTHER)
 }
 
 /**
- * Core reads "sport on your channels" off the words of a guide's titles, in the languages it knows. This
- * tidies its answer for a Brazilian guide: American football is not football, a film about football is no
- * match, and a channel is listed once, whatever two guides call its programme.
+ * The row "Sport on your channels" from what [SportProgrammes] found: a channel is listed once, whatever two
+ * guides call its programme.
  */
 object GuideSports {
 
-    fun rows(items: List<GuideSportItem>, now: Long, limit: Int, passes: (GuideSport) -> Boolean = { true }): List<OnNowRow> {
+    fun rows(items: List<SportProgramme>, now: Long, limit: Int, passes: (GuideSport) -> Boolean = { true }): List<OnNowRow> {
         val shown = HashSet<Any>()
         return items.asSequence()
-            .map { it to sportOf(it) }
-            .filter { (item, sport) -> passes(sport) && isSport(item, sport) }
+            .filter { passes(it.item.sport) }
             // What is on before what is about to start, matches before magazine programmes.
-            .sortedWith(compareBy({ (item, _) -> item.startMs > now }, { (item, _) -> !SportOnChannels.isFixture(item.title) }, { (_, sport) -> sport.ordinal }, { (item, _) -> item.startMs }))
-            .mapNotNull { (item, sport) ->
+            .sortedWith(compareBy({ it.item.startMs > now }, { !SportOnChannels.isFixture(it.item.title) }, { it.item.sport.ordinal }, { it.item.startMs }))
+            .mapNotNull { (item, kind) ->
                 val channel = item.channels.firstOrNull { keyOf(it) !in shown } ?: return@mapNotNull null
                 shown += keyOf(channel)
-                OnNowRow(item, sport, channel)
+                OnNowRow(item, item.sport, channel, kind = kind)
             }
             .take(limit).toList()
     }
@@ -78,15 +82,6 @@ object GuideSports {
     /** Copies of a channel share a key, as in the TV list. */
     private fun keyOf(channel: ChannelEntity): Any = ChannelGrouping.keyOf(channel.matchName) ?: channel.id
 
-    internal fun sportOf(item: GuideSportItem): GuideSport =
-        if ((item.sport == GuideSport.FOOTBALL || item.sport == GuideSport.OTHER) && AMERICAN.containsMatchIn(item.title)) GuideSport.AMERICAN_FOOTBALL else item.sport
-
-    /** On a sports channel; elsewhere only what is plainly an event: two sides, "live", or a Grand Prix. */
-    private fun isSport(item: GuideSportItem, sport: GuideSport): Boolean =
-        item.channels.any { SportOnChannels.isSportsChannel(it.name) || BRAZILIAN.containsMatchIn(it.name) } ||
-            SportOnChannels.isFixture(item.title) || LIVE.containsMatchIn(item.title) ||
-            (sport == GuideSport.MOTORSPORT && GRAND_PRIX.containsMatchIn(item.title))
-
     /** The chip a guide's sport belongs to; null for the ones ESPN does not cover. */
     fun chipOf(sport: GuideSport): Sport? = when (sport) {
         GuideSport.FOOTBALL -> Sport.SOCCER
@@ -103,11 +98,6 @@ object GuideSports {
         GuideSport.VOLLEYBALL -> Sport.VOLLEYBALL
         else -> null
     }
-
-    private val AMERICAN = Regex("""futebol americano|american football|college football|\b(?:nfl|ncaa|ncaaf|bowl|superbowl)\b""", RegexOption.IGNORE_CASE)
-    private val BRAZILIAN = Regex("""premiere|combate|\bfifa\b|\bge ?tv\b|caz[eé] ?tv|\bgoat\b|nosso futebol|golf""", RegexOption.IGNORE_CASE)
-    private val LIVE = Regex("""ao vivo|\blive\b""", RegexOption.IGNORE_CASE)
-    private val GRAND_PRIX = Regex("""\bgp\b|grande pr[eê]mio|grand prix|f[oó]rmula|motogp|stock car""", RegexOption.IGNORE_CASE)
 }
 
 /**

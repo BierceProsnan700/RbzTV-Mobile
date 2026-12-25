@@ -254,6 +254,57 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	\\.(?:us|uk|ca|au|nz|mx|ar|cl|co|pe|uy|pt|es|fr|it|de|nl|tr|in|za)(?:\\d|_\\w+)?$|[\\s(\\[](?:us|usa|uk|latam)[)\\]]?$
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	\\.br\\b|[\\s(\\[_-]br[)\\]]?$|brasil|brazil
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/LocalWatchData.kt	|
+1	empty	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\0
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	(?<![\\p{L}\\p{N}])(?:$words)(?![\\p{L}\\p{N}])
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\b(?:e?sportes?|sports?|deportes?|sportivo|esportivo)\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\b(?:filmes?|films?|movies?|cinema|seriado|series|novelas?|anime|animacao|desenhos?|infantil|kids|comedia|drama|documentarios?|documentary|reality)\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\bcombate\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\bgolf
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\bgp\\b|grande pr[eê]mio|grand prix|f[oó]rmula|motogp|stock car
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\bnba\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\bnfl\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\bpremiere\\b|nosso futebol|\\bfifa\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\btennis\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\bufc\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	\\p{Mn}+
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	ao vivo|\\blive\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	atletismo|athletics|leichtathletik|marathon|sao silvestre|corrida de rua|diamond league|triathlon|triatlo|ironman
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	basquete\\w*|basketball|baloncesto|basketbol|nba|wnba|nbb|lbf|euroliga|euroleague
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	beach soccer|futebol de areia
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	beach tennis
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	beisebol|baseball|beisbol|mlb
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	boxe|boxing|boxen|pugilis(?:mo|ta|tas)|espn knock ?-?out|top rank|matchroom
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	ciclismo|cycling|cyclisme|radsport|tour de france|giro d.?italia|vuelta|mountain bike|mtb
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	cricket|criquete
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	dardos|darts|pdc
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	e-?sports|league of legends|cblol|counter[ -]?strike|cs ?2|valorant|vct|free fire|fifae
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	esqui|ski|skiing|snowboard|biathlon|patinacao|figure skating|bobsled|curling|esportes? de inverno
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	formula (?:1|2|3|4|e|one|truck|indy)|formel 1|f[1-4]|moto ?gp|moto ?[23e]|nascar|indy ?car|indy|stock car|rali|rally|rallye|superbike|wrc|wec|dtm|le mans|automobilismo|motorsport|motociclismo|motocross|supercross|kart|kartismo|copa truck|porsche cup|grande premio|grand prix|gp
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	futebol americano|american football|football americain|futbol americano|college football|nfl|ncaaf|super ?bowl|bowl
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	futebol|futbol|football|soccer|fussball|calcio|brasileirao|campeonato (?:brasileiro|paulista|carioca|mineiro|gaucho|baiano|ingles|espanhol|italiano|alemao|frances|portugues|argentino|turco|saudita)|copa do (?:brasil|mundo|nordeste)|copa (?:america|verde|libertadores|sul ?-?americana)|libertadores|sul-?americana|recopa|paulistao|cariocao|gauchao|copinha|champions league|liga dos campeoes|europa league|conference league|premier league|la ?liga|bundesliga|ligue 1|eredivisie|fifa|uefa|conmebol|mundial de clubes|fa cup|copa del rey|coppa italia|mls
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	futevolei
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	futsal|futebol de salao|lnf
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	ginastica|gymnastics
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	golfe?|pga|lpga|ryder cup
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	handebol|handball|balonmano
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	hipismo|equestre|turfe
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	hoquei|hockey|nhl|eishockey
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	kick ?boxing|muay ?thai|judo|jiu ?-?jitsu|karate|taekwondo|esgrima|glory|artes marciais|lutas
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	natacao|swimming|maratona aquatica|polo aquatico|saltos ornamentais
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	padel
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	poker|poquer|wsop|bsop
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	premiere|combate|\\bfifa\\b|\\bge ?tv\\b|caz[eé] ?tv|\\bgoat\\b|nosso futebol|golf|\\bufc\\b
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	rugby|rugbi|six nations
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	sinuca|snooker|bilhar
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	skate|skateboard\\w*|super crown|street league|sls|stu
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	surfe?|surfing|wsl
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	tenis de mesa|table tennis|wtt
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	tenis|tennis|atp|wta|roland garros|wimbledon|copa davis
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	ufc|mma|bellator|pfl|lfa|jungle fight|one championship|contender series
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	volei|voleibol|volley|volleyball|vnl
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	wwe|aew|wrestling|smackdown|wrestlemania|telecatch
+1	regex	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	x[ -]?games|bmx|esportes? radica(?:l|is)|wakeboard|parkour
+1	technical	app/src/main/java/tv/own/owntv/mobile/sports/SportKinds.kt	|
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	#
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	$name ${wordEn(sport)}
 1	technical	app/src/main/java/tv/own/owntv/mobile/sports/TeamCrests.kt	$name ${wordPt(sport)}
@@ -1526,9 +1577,7 @@
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/settings/customize/CustomizeViewModel.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	NFL
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\\bgp\\b|grande pr[eê]mio|grand prix|f[oó]rmula|motogp|stock car
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	\\s(?:vs?\\.?|at)\\s
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	ao vivo|\\blive\\b
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	college-football
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	da
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	das
@@ -1536,8 +1585,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	do
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	dos
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	e
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	futebol americano|american football|college football|\\b(?:nfl|ncaa|ncaaf|bowl|superbowl)\\b
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/GuideSports.kt	premiere|combate|\\bfifa\\b|\\bge ?tv\\b|caz[eé] ?tv|\\bgoat\\b|nosso futebol|golf
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportProgrammes.kt	ESPN
 3	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	$sep★
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/sports/SportsCalendarTab.kt	${scoreText(m.sport, home?.score)} – ${scoreText(m.sport, away?.score)}
