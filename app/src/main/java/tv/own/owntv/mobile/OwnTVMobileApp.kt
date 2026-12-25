@@ -202,7 +202,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         appScope.launch {
             runCatching {
                 val koin = GlobalContext.get()
-                tv.own.owntv.mobile.playlist.FirstTrendingBuild(koin.get(), koin.get(), koin.get(), koin.get()).watch()
+                tv.own.owntv.mobile.playlist.FirstTrendingBuild(koin.get(), koin.get(), koin.get(), koin.get(), firstRun).watch()
             }
         }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start", or

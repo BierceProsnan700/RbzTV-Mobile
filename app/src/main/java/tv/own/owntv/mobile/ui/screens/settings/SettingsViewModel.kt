@@ -155,6 +155,31 @@ class SettingsViewModel(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrendingAvailability.WaitingForSync)
 
+    /** The newest Now Trending attempt of this profile's playlists, and what its background job is doing. */
+    data class TrendingAttempt(val snapshot: TrendingSnapshotEntity?, val job: androidx.work.WorkInfo?)
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val trendingAttempt: StateFlow<TrendingAttempt> = sources
+        .flatMapLatest { list ->
+            val ids = list.map { it.id }
+            if (ids.isEmpty()) return@flatMapLatest flowOf(TrendingAttempt(null, null))
+            val works = androidx.work.WorkManager.getInstance(context)
+            val jobs = combine(
+                ids.map { works.getWorkInfosForUniqueWorkFlow(tv.own.owntv.core.sync.work.TrendingRefreshWorker.workName(it)) },
+            ) { perSource -> perSource.flatMap { it } }
+            combine(trendingDao.observeStatesForSources(ids), jobs) { states, infos ->
+                TrendingAttempt(
+                    snapshot = states.maxByOrNull { it.lastAttemptAt },
+                    job = infos.firstOrNull { !it.state.isFinished } ?: infos.firstOrNull(),
+                )
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrendingAttempt(null, null))
+
+    /** Asks TMDB again and matches every playlist of this profile, without waiting for core's timer. */
+    fun rebuildTrending() {
+        sources.value.forEach { catalogSync.enqueueTrendingRefresh(it.id, force = true) }
+    }
+
     /** The playlist the rest of the app is filtered to, or -1 when every playlist is shown. */
     val defaultSourceId: StateFlow<Long> = settings.defaultSourceId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), -1L)
