@@ -93,4 +93,8 @@
     <string name="rbz_sport_gymnastics">Gymnastics</string>
     <string name="rbz_sport_equestrian">Equestrian</string>
     <string name="rbz_sport_poker">Poker</string>
+    <string name="rbz_filler">Filler</string>
+    <string name="rbz_recap">Recap</string>
+    <string name="rbz_mal">MyAnimeList</string>
+    <string name="rbz_mal_rank">No. %1$s on MyAnimeList</string>
 </resources>

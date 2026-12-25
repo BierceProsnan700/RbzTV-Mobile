@@ -42,6 +42,7 @@ val libraryModule = module {
             copies = get(),
         )
     }
+    single { tv.own.owntv.mobile.anime.AnimeLookup(androidContext(), get(), get()) }
     viewModelOf(::LibraryViewModel)
     viewModelOf(::DetailViewModel)
 }
