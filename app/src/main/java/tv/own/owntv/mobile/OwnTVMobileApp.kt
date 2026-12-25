@@ -198,7 +198,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
                 }.onSuccess { firstRun.edit().putBoolean(key, true).putBoolean(trendingKey, true).apply() }
             }
         }
-        // Now Trending is built here too: core's own job may never run behind a VPN.
+        // Now Trending is built here too: core never starts it for an M3U playlist.
         appScope.launch {
             runCatching { GlobalContext.get().get<tv.own.owntv.mobile.playlist.TrendingBuild>().watch(firstRun) }
         }

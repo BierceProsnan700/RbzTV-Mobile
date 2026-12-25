@@ -31,9 +31,8 @@ import tv.own.owntv.core.trending.TrendingRepository
 /**
  * Builds Now Trending inside the app whenever a playlist has been synced and core has not built it since.
  *
- * Core leaves the build to a WorkManager job that asks for `CONNECTED`, which waits for a network Android has
- * validated. Behind some VPNs that never comes: the playlist sync asks for any network and runs, and the row
- * stays "waiting for a sync" for good. Adding an M3U playlist, or switching the row on, starts no build at all.
+ * Core starts no build for an M3U playlist, which it takes for channels only (`TrendingM3uTransform`), nor when
+ * the row is switched on. Its job also waits for a network Android has validated, which the playlist sync does not.
  *
  * It also asks TMDB for Brazilian titles, once, where no language was chosen: core's default is English, and
  * a playlist that says "Duna: Parte Dois" never matches "Dune: Part Two".
@@ -72,7 +71,7 @@ class TrendingBuild(
             delay(SETTLE_MS)
             synced.forEach { (id, syncedAt) ->
                 val state = trendingDao.getState(id)
-                if (state == null || state.lastAttemptAt < syncedAt) build(id, newTitles = false)
+                if (state == null || state.lastAttemptAt < syncedAt || state.failureStage != null) build(id, newTitles = false)
             }
         }
     }

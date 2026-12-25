@@ -349,10 +349,41 @@ abstract class SeriesEntriesTransform : AsmClassVisitorFactory<InstrumentationPa
     }
 }
 
+/**
+ * Now Trending looks at every playlist's films and series, M3U included. Core asks `enabledFor`, which calls an
+ * M3U playlist channels-only whatever it holds; `enabledOf` is the same question without that rule.
+ */
+abstract class TrendingM3uTransform : AsmClassVisitorFactory<InstrumentationParameters.None> {
+
+    override fun isInstrumentable(classData: ClassData): Boolean =
+        classData.className == "tv.own.owntv.core.trending.TrendingRepository"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val api = instrumentationContext.apiVersion.get()
+        var done = false
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor =
+                object : MethodVisitor(api, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                    override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
+                        val asksScope = owner == "tv/own/owntv/core/sync/SyncContentTypes\$Companion" && name == "enabledFor"
+                        if (asksScope) done = true
+                        super.visitMethodInsn(opcode, owner, if (asksScope) "enabledOf" else name, descriptor, isInterface)
+                    }
+                }
+
+            override fun visitEnd() {
+                check(done) { "TrendingRepository changed: enabledFor was not reached" }
+                super.visitEnd()
+            }
+        }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         variant.instrumentation.transformClassesWith(BrazilLeaguesTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(SeriesEntriesTransform::class.java, InstrumentationScope.ALL) {}
+        variant.instrumentation.transformClassesWith(TrendingM3uTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
     }
 }
