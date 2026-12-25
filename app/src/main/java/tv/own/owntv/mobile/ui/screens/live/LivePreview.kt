@@ -41,7 +41,6 @@ import java.util.Date
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.EpgNowNext
-import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.parser.EpgDetails
 import tv.own.owntv.core.parser.XtEpgEntry
 import tv.own.owntv.mobile.R
@@ -86,7 +85,7 @@ internal fun LivePreview(
     val chips by (if (previewing) tuner.exoEngine else engine).streamChips.collectAsStateWithLifecycle()
     val failure by (if (previewing) tuner.exoEngine else engine).error.collectAsStateWithLifecycle()
     val switchingSource by tuner.switchingSource.collectAsStateWithLifecycle()
-    val name = remember(channel.name) { ProviderTags.parse(channel.name).name }
+    val name = remember(channel.name) { channelTitle(channel.name) }
     val fullscreen = stringResource(R.string.multiview_tile_fullscreen)
     val shape = RoundedCornerShape(StageRadii.Video)
     val dark = !LocalStagePalette.current.isLight

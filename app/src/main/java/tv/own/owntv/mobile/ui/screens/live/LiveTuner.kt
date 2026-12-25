@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +47,7 @@ import tv.own.owntv.core.repository.ActiveProfileSources
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.settings.SourceOverrides
+import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.stalker.ReconnectUrlProvider
 import tv.own.owntv.core.stalker.StreamUrlResolver
 import tv.own.owntv.mobile.cast.CastController
@@ -113,6 +115,7 @@ class LiveTuner(
     /** The channel's copies, as the Sources button lists them: where to go when the one playing gives up. */
     private val channelVersions: tv.own.owntv.core.live.ChannelVersions,
     private val channelSources: ChannelSources,
+    private val qualities: SourceQualities,
     /** What each playlist adds to the main one: the player's lists show the same as Live TV. */
     private val union: PlaylistUnion,
 ) : CastHandoff {
@@ -605,6 +608,10 @@ class LiveTuner(
         }
     }
 
+    /** [channel] under the name the screens show: the user's own if there is one, without its quality marks. */
+    private fun SectionCustomizations.titled(channel: ChannelEntity): ChannelEntity =
+        channel.copy(name = channelTitle(itemNames[CustomizeKeys.channel(channel)] ?: channel.name), providerName = channel.matchName)
+
     private val fallback = SourceFallback()
 
     /** The channel on screen failed and another copy of it is being tried: a wait, not an error. */
@@ -643,6 +650,21 @@ class LiveTuner(
                 failed?.let { (ch, failure) -> FailingSource(ch.id, ch.streamUrl, failure.asSourceFailure(shownEngine().errorInfo.value?.reason)) }
             }
         scope.launch { fallback.follow(failures, playing = { shownEngine().isPlaying.value }, hop = ::openNextSource) }
+    }
+
+    init {
+        // What the picture turns out to be is what Sources says of the channel, whatever its name claims.
+        scope.launch {
+            combine(_previewing, activeEngine) { previewing, active -> if (previewing) exo else active }
+                .flatMapLatest { engine -> combine(engine.videoRes, engine.isPlaying, _channel) { size, moving, ch -> ch?.takeIf { size != null && moving } } }
+                .distinctUntilChanged()
+                .collectLatest { ch ->
+                    if (ch == null) return@collectLatest
+                    kotlinx.coroutines.delay(PICTURE_SETTLED_MS)
+                    if (_replaying.value || timeshift.isRewound || cast.deviceName.value != null) return@collectLatest
+                    shownEngine().streamInfo().quality()?.let { qualities.watched(ch, it) }
+                }
+        }
     }
 
     private fun shownEngine(): PlaybackEngine = if (_previewing.value) exo else currentEngine
@@ -698,7 +720,7 @@ class LiveTuner(
             }
             previewChannel = channel
             _previewing.value = true
-            _channel.value = custom.value.itemNames[CustomizeKeys.channel(channel)]?.let { channel.copy(name = it) } ?: channel
+            _channel.value = custom.value.titled(channel)
             live.preview(channel, muted = !settings.livePreviewAudio.first())
             loadNowNext(channel)
             loadSiblings(channel)
@@ -726,8 +748,7 @@ class LiveTuner(
      */
     fun selectWithoutPlaying(channel: ChannelEntity) {
         loadedId = channel.id
-        _channel.value = custom.value.itemNames[CustomizeKeys.channel(channel)]
-            ?.let { channel.copy(name = it) } ?: channel
+        _channel.value = custom.value.titled(channel)
     }
 
     fun switchTo(channel: ChannelEntity) {
@@ -791,7 +812,7 @@ class LiveTuner(
         _replaying.value = false
         lastCatchup = null
         // A renamed channel keeps its new name on this screen too — the row the user tapped had it.
-        val named = custom.value.itemNames[CustomizeKeys.channel(channel)]?.let { channel.copy(name = it) } ?: channel
+        val named = custom.value.titled(channel)
         _channel.value = named
         _previewing.value = false
         previewChannel = null
@@ -993,7 +1014,7 @@ class LiveTuner(
             }
             raw.filter { tv.own.owntv.core.live.isChannelVisible(it, cust, hidden, key) }
                 .let { list -> if (once && ChannelGrouping.appliesTo(key)) ChannelGrouping.once(list, playingRow(list)) else list }
-        }.map { ch -> cust.itemNames[CustomizeKeys.channel(ch)]?.let { ch.copy(name = it) } ?: ch }
+        }.map(cust::titled)
     }
 
     /** The channel on screen as its playlist has it: [channel] carries the user's name for it. */
@@ -1016,7 +1037,7 @@ class LiveTuner(
         _siblings.value = list
             .filter { CustomizeKeys.channel(it) !in cust.hiddenItems && !cust.sealsItemIn(it.categoryId) }
             .let { ChannelGrouping.once(it, channel) }
-            .map { ch -> cust.itemNames[CustomizeKeys.channel(ch)]?.let { ch.copy(name = it) } ?: ch }
+            .map(cust::titled)
     }
 
     /** Already-aired programmes this channel's archive still holds, newest first. */
@@ -1339,6 +1360,9 @@ class LiveTuner(
         /** How long Channel +/− waits for the user to stop pressing before it opens a stream — the
          *  television's figure. */
         const val ZAP_TUNE_DELAY_MS = 500L
+
+        /** An adaptive stream opens low and climbs: its size is read once it has had time to. */
+        const val PICTURE_SETTLED_MS = 6_000L
     }
 }
 

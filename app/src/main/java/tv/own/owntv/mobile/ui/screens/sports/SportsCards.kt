@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.sports.FollowedTeam
 import tv.own.owntv.core.sports.MatchNotifications
 import tv.own.owntv.core.sports.SportsConfig
@@ -44,6 +43,7 @@ import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageIcon
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
@@ -170,7 +170,7 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
             Box(Modifier.size(34.dp, 22.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
                 ChannelLogoImage(url = channel.shownLogoUrl, orUrl = channel.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 14.dp, palette.dim) })
             }
-            Text(ProviderTags.parse(channel.name).name, style = stageText(12f, 600), color = palette.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(channelTitle(channel.name), style = stageText(12f, 600), color = palette.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
         val span = (item.stopMs - item.startMs).coerceAtLeast(1)
         StageProgress(((now - item.startMs).toFloat() / span).coerceIn(0f, 1f), Modifier.padding(top = 7.dp).fillMaxWidth(), thin = true)
@@ -276,7 +276,7 @@ internal fun FollowRemindSheet(
             StageMenuItem(
                 label = stringResource(R.string.content_remind_me),
                 icon = MobileIcons.Bell,
-                value = channels.firstOrNull()?.facets?.name,
+                value = channels.firstOrNull()?.channel?.let { channelTitle(it.name) },
                 onClick = { onRemind(); onDismiss() },
             )
         }

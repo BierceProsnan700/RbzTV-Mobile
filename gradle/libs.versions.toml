@@ -28,8 +28,8 @@ coroutines = "1.11.0"
 
 # --- Third party ---
 coil = "3.6.2"
-# Media3 — only the subtitle view. The player itself is core's; this app draws the image
-# subtitles (PGS/VOBSUB/DVB) the engine hands to ExoPlayer, and nothing else from media3.
+# Media3 — the player itself is core's. This app draws the image subtitles (PGS/VOBSUB/DVB) the engine
+# hands to ExoPlayer, and reads the real size and codec of a channel's other sources. Same version as core's.
 media3 = "1.11.1"
 koin = "4.2.2"
 # Google Cast. Phone-only, and deliberately absent from the TV app's catalogue and from core: an
@@ -75,6 +75,9 @@ owntvCore = "1.0.73"
 # settings, strings — comes from here; this repo adds the phone/tablet shell only.
 owntv-core = { group = "tv.own.owntv", name = "core", version.ref = "owntvCore" }
 owntv-player-core = { group = "tv.own.owntv", name = "player-core", version.ref = "owntvCore" }
+androidx-media3-datasource-okhttp = { group = "androidx.media3", name = "media3-datasource-okhttp", version.ref = "media3" }
+androidx-media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exoplayer-hls", version.ref = "media3" }
+androidx-media3-inspector = { group = "androidx.media3", name = "media3-inspector", version.ref = "media3" }
 androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 
 # Core

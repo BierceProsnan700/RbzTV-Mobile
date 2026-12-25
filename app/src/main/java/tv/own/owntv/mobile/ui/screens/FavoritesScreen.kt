@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
-import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
@@ -40,6 +39,7 @@ import tv.own.owntv.mobile.ui.screens.home.formatRating
 import tv.own.owntv.mobile.ui.screens.home.timeLeftText
 import tv.own.owntv.mobile.ui.screens.library.LibraryTab
 import tv.own.owntv.mobile.ui.screens.live.LiveChannelRow
+import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.screens.settings.SettingsViewModel
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
@@ -117,7 +117,7 @@ fun FavoritesScreen(
                     mark = null,
                     isFavorite = true,
                     onClick = { onOpenChannel(ch.id, false) },
-                    onLongClick = { menu = Triple(MediaType.LIVE, ch.id, ch.name) },
+                    onLongClick = { menu = Triple(MediaType.LIVE, ch.id, channelTitle(ch.name)) },
                 )
             }
         }
@@ -283,7 +283,7 @@ private fun HistoryRow(entry: HistoryEntry, line: String, selected: Boolean, onC
         }
         Column(Modifier.weight(1f)) {
             // A channel's name without its provider marks, as its Live TV row writes it.
-            val title = remember(entry.title) { if (entry.channel != null) ProviderTags.parse(entry.title).name else entry.title }
+            val title = remember(entry.title) { if (entry.channel != null) channelTitle(entry.title) else entry.title }
             Text(title, style = stageText(14.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(line, style = stageText(12f, 500), color = palette.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (selected) {

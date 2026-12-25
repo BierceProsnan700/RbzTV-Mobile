@@ -526,6 +526,10 @@ dependencies {
     // Image loading
     // Media3's SubtitleView, for the image subtitles the engine renders through ExoPlayer.
     implementation(libs.androidx.media3.ui)
+    // Reads a source's picture size and codec without playing it, for the player's Sources (SourceProbe).
+    implementation(libs.androidx.media3.inspector)
+    implementation(libs.androidx.media3.exoplayer.hls)
+    implementation(libs.androidx.media3.datasource.okhttp)
 
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)

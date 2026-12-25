@@ -34,7 +34,6 @@ import tv.own.owntv.mobile.ui.stage.StagePlaylistMark
 import tv.own.owntv.mobile.ui.stage.StageProgress
 import tv.own.owntv.mobile.ui.stage.StageRadii
 import tv.own.owntv.mobile.ui.stage.StageRow
-import tv.own.owntv.mobile.ui.stage.StageTag
 import tv.own.owntv.mobile.ui.stage.StageTool
 import tv.own.owntv.mobile.ui.stage.stageAccent
 import tv.own.owntv.mobile.ui.stage.stageText
@@ -521,7 +520,7 @@ internal fun LiveChannelRow(
 ) {
     val palette = LocalStagePalette.current
     val accent = stageAccent.accent
-    val name = remember(channel.name) { ProviderTags.parse(channel.name) }
+    val name = remember(channel.name) { channelTitle(channel.name) }
     StageRow(
         onClick = onClick,
         onLongClick = onLongClick,
@@ -550,7 +549,7 @@ internal fun LiveChannelRow(
             )
         }
         Column(Modifier.weight(1f)) {
-            Text(name.name, style = stageText(16.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = stageText(16.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (now != null) {
                 val left = timeLeftText(((now.stopMs - nowMs).coerceAtLeast(0) + 59_999) / 60_000)
                 Text(
@@ -570,7 +569,6 @@ internal fun LiveChannelRow(
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            name.tags.forEach { StageTag(it) }
             if (channel.catchup) StageIcon(MobileIcons.Catchup, 14.dp, palette.dim)
             if (isFavorite && onFavorite == null) StageIcon(MobileIcons.Favorite, 14.dp, accent)
             mark?.let { StagePlaylistMark(it) }
