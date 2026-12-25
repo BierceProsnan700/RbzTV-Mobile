@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +45,7 @@ import tv.own.owntv.core.sports.model.Score
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.core.sports.model.Team
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.sports.Fighters
 import tv.own.owntv.mobile.sports.SportKind
 import tv.own.owntv.mobile.sports.TeamCrests
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
@@ -87,6 +89,30 @@ internal fun Crest(team: Team?, size: Int, sport: Sport? = null) {
             )
         } else {
             AsyncImage(model = crestRequest(url), contentDescription = null, onError = { broken = true }, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding((size * 0.1f).dp))
+        }
+    }
+}
+
+/** One side of a fight: the fighter's photo, else the flag of the country, else the initials. */
+@Composable
+internal fun FighterFaceMark(name: String, size: Int) {
+    val palette = LocalStagePalette.current
+    val context = LocalContext.current
+    val client = koinInject<OkHttpClient>()
+    LaunchedEffect(name) { Fighters.find(context.applicationContext, client, name) }
+    val face = Fighters.face(name)
+    Box(
+        Modifier.size(size.dp).clip(CircleShape).background(palette.ink.copy(alpha = 0.08f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        // The small copy, then the picture itself, then the flag.
+        var failed by remember(face?.photo) { mutableIntStateOf(0) }
+        val photo = face?.photo?.let { listOf(it + Fighters.SMALL, it).getOrNull(failed) }
+        if (photo != null) {
+            AsyncImage(model = photo, contentDescription = null, onError = { failed++ }, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+        } else {
+            val flag = face?.flag
+            Text(flag ?: initials(name), style = stageText(size * (if (flag != null) 0.55f else 0.3f), 800), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -22,6 +22,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Esportes: qualidade medida** na lista de canais da partida, em vez da que está no nome, com os canais offline fora da lista
 - **Esportes: "Assistir" nos avisos** de gol, início e lembrete, e no placar fixo, que abre o canal
 - **Esportes: a modalidade certa em cada card**: skate, boxe, surfe, futsal, tênis de mesa e outras têm nome próprio, lidas do título, da categoria do guia, do canal e da sinopse; filmes e séries não aparecem mais como esporte
+- **Esportes: escudos dos clubes do NBB e fotos de lutadores**: sem foto, aparece a bandeira do país
 - **Esportes: placar final nas reprises**, com o dia do jogo. Fica sem placar quando não dá para saber qual jogo é, como em clássicos antigos
 - **Organizar categorias novas**: em Categorias, veja quantos canais de cada lista viraram fonte e quantos são novos, e junte as categorias novas às originais ou a uma com o nome que quiser, com sugestões. Segurar uma categoria também oferece "Juntar a outra categoria". A escolha é por nome e continua valendo quando a lista é atualizada. O Guia continua mostrando cada uma
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
