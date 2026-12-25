@@ -186,7 +186,7 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
                 val side = scored?.competitors?.firstOrNull { it.team === team || (it.team.id.isNotEmpty() && it.team.id == team?.id) }
                 val lost = side?.winner == false
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Crest(team ?: Team(id = "", name = name), 28, fact?.sport)
+                    if (row.sport == GuideSport.COMBAT) FighterFaceMark(name, 28) else Crest(team ?: Team(id = "", name = name), 28, fact?.sport)
                     Text(name, style = stageText(14.5f, 700), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (scored != null && side != null && scored.state != MatchState.PRE) {
                         Text(if (spoiler) "–" else scoreText(scored.sport, side.score), style = stageText(18f, 800), color = if (lost) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)

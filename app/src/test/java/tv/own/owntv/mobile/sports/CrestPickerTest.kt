@@ -3,6 +3,7 @@ package tv.own.owntv.mobile.sports
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import tv.own.owntv.core.sports.model.Sport
 
 /** The searches are Wikipedia's own answers of 2026-12-24, titles and file names only. */
 class CrestPickerTest {
@@ -62,5 +63,42 @@ class CrestPickerTest {
         )
         assertEquals("Franca_Basquete.png", CrestPicker.pick("Franca", basketball))
         assertNull(CrestPicker.pick("Bauru", listOf(page("Bauru Basket", "equipe de basquete", "Flag_of_Bauru.svg"))))
+    }
+
+    @Test
+    fun `a club and its basketball section are one club`() {
+        val minas = listOf(
+            page("Minas Tênis Clube", "clube esportivo em Belo Horizonte, Brasil", "Minas.svg"),
+            page("Basquetebol do Minas Tênis Clube", "", "Minas.svg"),
+        )
+        assertEquals("Minas.svg", CrestPicker.pick("Minas", minas, Sport.BASKETBALL))
+        val two = listOf(
+            page("Basquetebol do Clube de Regatas do Flamengo", "", "rj.svg"),
+            page("Esporte Clube Flamengo do Piauí", "clube de futebol", "pi.png"),
+        )
+        assertEquals("rj.svg", CrestPicker.pick("Flamengo", two, Sport.BASKETBALL))
+        assertNull(CrestPicker.pick("Flamengo", two))
+    }
+
+    @Test
+    fun `the league's clubs by the names guides use`() {
+        assertEquals("Basquetebol do Sport Club Corinthians Paulista", BasketballClubs.pageOf("Corinthians"))
+        assertEquals("Basquetebol do Minas Tênis Clube", BasketballClubs.pageOf("KTO Minas"))
+        assertEquals("Franca Basquetebol Clube", BasketballClubs.pageOf("Sesi Franca Basquete"))
+        assertEquals("Caxias do Sul Basquete", BasketballClubs.pageOf("Caxias do Sul"))
+        assertEquals("Associação de Basquete Cearense", BasketballClubs.pageOf("Basquete Cearense"))
+        assertNull(BasketballClubs.pageOf("União Corinthians"))
+        assertNull(BasketballClubs.pageOf("Lakers"))
+    }
+
+    @Test
+    fun `a fighter's photo, or the flag without one`() {
+        val ball = FighterEntry("Nick Ball", "Fighting", "England", "ball.png")
+        val cacace = FighterEntry("Anthony Cacace", "Fighting", "United Kingdom", "")
+        assertEquals(FighterFace("ball.png", "\uD83C\uDDEC\uD83C\uDDE7"), FighterPicker.pick("Nick Ball", listOf(ball)))
+        assertEquals(FighterFace(null, "\uD83C\uDDEC\uD83C\uDDE7"), FighterPicker.pick("ANTHONY CACACE", listOf(cacace)))
+        assertEquals("c.png", FighterPicker.pick("Canelo Alvarez", listOf(FighterEntry("Canelo Álvarez", "Fighting", "Mexico", "c.png")))?.photo)
+        assertNull(FighterPicker.pick("Nick Ball", listOf(ball.copy(sport = "Soccer"))))
+        assertNull(FighterPicker.pick("Nick Ball", listOf(ball.copy(name = "Nick Balls"))))
     }
 }
