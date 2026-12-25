@@ -25,7 +25,9 @@ import tv.own.owntv.core.database.dao.TrendingDao
 import tv.own.owntv.core.model.HomeRow
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sync.TrendingActivityTracker
+import tv.own.owntv.core.sync.TrendingActivityTracker.Stage
 import tv.own.owntv.core.trending.TrendingRefreshOutcome
+import tv.own.owntv.core.trending.TrendingRefreshProgress
 import tv.own.owntv.core.trending.TrendingRepository
 
 /**
@@ -93,22 +95,49 @@ class TrendingBuild(
                 tracker.started(sourceId, source.name)
                 _step.value = null
                 val outcome = try {
-                    repository.refresh(sourceId, force = force) { _step.value = it.toString() }
-                        .also { _step.value = null }
+                    repository.refresh(sourceId, force = force) {
+                        _step.value = it.toString()
+                        report(sourceId, it)
+                    }.also { _step.value = null }
                 } catch (cancelled: CancellationException) {
+                    tracker.dismiss(sourceId)
                     throw cancelled
                 } catch (error: Exception) {
                     _step.value = listOfNotNull(_step.value, error.toString()).joinToString()
                     repository.recordUnexpectedFailure(sourceId)
-                } finally {
-                    tracker.dismiss(sourceId)
                 }
-                val built = outcome as? TrendingRefreshOutcome.Replaced ?: return@withLock
-                if (built.eligible) {
-                    tracker.finished(sourceId, source.name, itemCount = built.itemCount, eligible = true)
-                }
+                val built = outcome as? TrendingRefreshOutcome.Replaced
+                if (built?.eligible == true) tracker.finished(sourceId, source.name, itemCount = built.itemCount, eligible = true)
+                else tracker.dismiss(sourceId)
             }
         }
+    }
+
+    /** The counts the sync notice shows, as core's own job reports them. */
+    private fun report(sourceId: Long, progress: TrendingRefreshProgress) = when (progress) {
+        TrendingRefreshProgress.Fetching -> tracker.progress(sourceId, Stage.STARTING)
+        is TrendingRefreshProgress.CandidatesReceived -> tracker.progress(
+            sourceId, Stage.RECEIVED,
+            candidates = progress.total, movieCandidates = progress.movies, seriesCandidates = progress.series,
+        )
+        is TrendingRefreshProgress.PreparingCatalog -> tracker.progress(
+            sourceId, Stage.PREPARING, preparationProcessed = progress.processed, preparationTotal = progress.total,
+        )
+        // The second page of titles, when one is needed, makes the list longer than first received.
+        is TrendingRefreshProgress.MatchingMovies -> tracker.progress(
+            sourceId, Stage.MATCHING_MOVIES, movieCandidates = progress.candidates,
+            movieChecked = progress.checked, movieTarget = progress.target, movieMatches = progress.matched, matched = progress.matched,
+        )
+        is TrendingRefreshProgress.MatchingSeries -> tracker.progress(
+            sourceId, Stage.MATCHING_SERIES, seriesCandidates = progress.candidates,
+            seriesChecked = progress.checked, seriesTarget = progress.target, seriesMatches = progress.matched,
+            matched = (tracker.active.value[sourceId]?.movieMatches ?: 0) + progress.matched,
+        )
+        is TrendingRefreshProgress.LoadingProviderSeasons -> tracker.progress(
+            sourceId, Stage.LOADING_SEASONS, seasonsProcessed = progress.processed, seasonsTotal = progress.total,
+        )
+        is TrendingRefreshProgress.Enriching -> tracker.progress(sourceId, Stage.ENRICHING, finalItems = progress.itemCount)
+        is TrendingRefreshProgress.Publishing -> tracker.progress(sourceId, Stage.PUBLISHING, finalItems = progress.itemCount)
     }
 
     private companion object {

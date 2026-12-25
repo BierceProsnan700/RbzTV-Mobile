@@ -1,6 +1,17 @@
 package tv.own.owntv.mobile.ui.screens.home
 
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import tv.own.owntv.core.model.HomeTrendingStyle
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -261,7 +272,47 @@ fun HomeScreen(
         rows.forEach { row ->
             item(row.name) {
                 when (row) {
-                    HomeRow.TRENDING -> TrendingPosters(
+                    HomeRow.TRENDING -> if (state.config.trendingStyle == HomeTrendingStyle.HERO) {
+                        var shownIndex by rememberSaveable(trending.size) { mutableIntStateOf(0) }
+                        val index = shownIndex.coerceIn(0, trending.lastIndex)
+                        val item = trending[index]
+                        LaunchedEffect(item) { vm.resolveTrendingExtras(item) }
+                        Column {
+                            RowHeading(stringResource(R.string.home_row_now_trending))
+                            TrendingHero(
+                                items = trending,
+                                activeIndex = index,
+                                onIndexChange = { shownIndex = it },
+                                extras = trendingExtras[item.stableKey] ?: HomeViewModel.TrendingExtras(),
+                                seasonCount = (item as? TrendingHomeItem.Series)?.let { state.trendingSeasonCounts[it.series.id] },
+                                favourite = isFavourite(item),
+                                unavailable = false,
+                                paused = trendingMenu != null || infoFor != null || menuFor != null,
+                                topGap = 0.dp,
+                                onPlay = { activate(item) },
+                                onVersions = { onOpenSearch(item.snapshot.canonicalTitle) },
+                                onInfo = { infoFor = item },
+                                onFavourite = { item.typeAndId().let { (type, id) -> vm.toggleFavorite(type, id) } },
+                                onMenu = { trendingMenu = item },
+                                // The next title comes by itself: a shorter plot must not pull the page up.
+                                modifier = Modifier.heightIn(min = TRENDING_CARD_HEIGHT),
+                                picture = {
+                                    AsyncImage(
+                                        model = trendingBackdrop(item),
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .padding(bottom = 14.dp)
+                                            .widthIn(max = 520.dp)
+                                            .fillMaxWidth()
+                                            .aspectRatio(16f / 9f)
+                                            .clip(RoundedCornerShape(22.dp))
+                                            .background(LocalStagePalette.current.cardSolid),
+                                    )
+                                },
+                            )
+                        }
+                    } else TrendingPosters(
                         items = trending,
                         topGap = 0.dp,
                         withTitle = false,
@@ -371,6 +422,9 @@ fun HomeScreen(
     }
     bulkDownload?.let { tv.own.owntv.mobile.ui.components.BulkDownloadConfirm(it) { bulkDownload = null } }
 }
+
+/** The detailed trending card with a two-line title and three lines of plot, on a phone. */
+private val TRENDING_CARD_HEIGHT = 480.dp
 
 /** A row with nothing in it is not drawn at all — an empty heading is worse than one row fewer. */
 private fun HomeFeed.hasContent(row: HomeRow): Boolean = when (row) {
