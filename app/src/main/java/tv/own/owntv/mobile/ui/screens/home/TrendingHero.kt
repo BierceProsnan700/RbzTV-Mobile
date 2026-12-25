@@ -135,6 +135,8 @@ fun TrendingHero(
     onFavourite: () -> Unit,
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Over the text, for a page that does not draw the backdrop behind it; swiped and held like the rest. */
+    picture: @Composable () -> Unit = {},
 ) {
     val item = items.getOrNull(activeIndex) ?: return
     val snapshot = item.snapshot
@@ -191,6 +193,7 @@ fun TrendingHero(
             .pointerInput(Unit) { detectTapGestures(onLongPress = { onMenu() }) }
             .padding(start = 18.dp, end = 18.dp, top = topGap),
     ) {
+        picture()
         StageEyebrow(trendingRank(item))
         Spacer(Modifier.height(10.dp))
         // The title art when TMDB has it; the 40 / 800 title when it has none or it fails to load.

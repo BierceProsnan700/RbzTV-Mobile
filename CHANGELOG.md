@@ -8,6 +8,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Mais jeitos de escrever o episódio**: "T1 EP2", "1x02", "Temporada 1 Episódio 2" e, em listas de séries ou animes, "EP 15"
 - **Em alta na sua lista** passa a funcionar com listas M3U, que o app tratava como se só tivessem canais. É montado depois de adicionar ou atualizar a lista
 - **Títulos do TMDB em português do Brasil** por padrão, para casar com os nomes da sua lista; outro idioma pode ser escolhido nos ajustes do TMDB
+- **Cartão detalhado** volta a valer para o Em alta na tela inicial, com imagem, sinopse e botões; "Somente pôsteres" mantém a fileira
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
 ## v1.0.13
