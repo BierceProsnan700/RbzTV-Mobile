@@ -31,7 +31,7 @@ import tv.own.owntv.mobile.ui.stage.StageTag
  * The categories sheet of Movies and Series: "Categories · Movies", search, the fixed
  * entries with their icons — Favourites, History, All movies — then PROVIDERS and the provider folders by their
  * parsed names, with tags, counts (Show counts) and playlist marks. The open category is filled. A hold on a
- * folder opens its menu ([onHold]).
+ * folder opens its menu ([onHold]). The playlists' folders come last, behind one entry.
  */
 @Composable
 internal fun VodCategoriesSheet(
@@ -63,6 +63,26 @@ internal fun VodCategoriesSheet(
     }
     fun countOf(key: LiveKey) = counts[key]?.takeIf { showCounts }?.let(::formatCount)
 
+    // The playlists' own folders are one entry until it is tapped, or a search finds some; open if one of them is.
+    val (tucked, open) = shownGroups.partition { it.tucked }
+    var unfolded by remember { mutableStateOf(categories.any { it.tucked && it.key == selected }) }
+
+    @Composable
+    fun Entry(c: VodCategory) {
+        val name = parsed.getValue(c)
+        StageMenuItem(
+            label = ProviderTags.groupLabel(name, headingCountry = null),
+            onClick = { pick(c.key) },
+            onLongClick = { onHold(c) },
+            // A locked group carries the lock; one the PIN has not opened shows no count.
+            icon = if (c.locked) MobileIcons.Lock else null,
+            filled = c.key == selected,
+            count = if (c.sealed) null else countOf(c.key),
+            tags = if (name.tags.isEmpty()) null else { { name.tags.forEach { StageTag(it) } } },
+            mark = c.sourceId?.let(marks::get),
+        )
+    }
+
     val title = stringResource(R.string.content_category_browser_title)
     MobileBottomSheet(onDismissRequest = onDismiss, title = title) {
         StageSheetHeader(
@@ -91,21 +111,17 @@ internal fun VodCategoriesSheet(
                     count = countOf(c.key),
                 )
             }
-            if (shownGroups.isNotEmpty()) item(key = "heading") { StageGroupLabel(stringResource(R.string.content_vod_providers)) }
-            items(shownGroups, key = { it.key.toString() }) { c ->
-                val name = parsed.getValue(c)
+            if (shownGroups.isNotEmpty()) item(key = "heading") { StageGroupLabel(stringResource(if (groups.any { it.tucked }) R.string.content_category_browser_title else R.string.content_vod_providers)) }
+            items(open, key = { it.key.toString() }) { c -> Entry(c) }
+            if (tucked.isNotEmpty()) item(key = "folders") {
                 StageMenuItem(
-                    label = ProviderTags.groupLabel(name, headingCountry = null),
-                    onClick = { pick(c.key) },
-                    onLongClick = { onHold(c) },
-                    // A locked group carries the lock; one the PIN has not opened shows no count.
-                    icon = if (c.locked) MobileIcons.Lock else null,
-                    filled = c.key == selected,
-                    count = if (c.sealed) null else countOf(c.key),
-                    tags = if (name.tags.isEmpty()) null else { { name.tags.forEach { StageTag(it) } } },
-                    mark = c.sourceId?.let(marks::get),
+                    label = stringResource(R.string.rbz_playlist_folders),
+                    onClick = { unfolded = !unfolded },
+                    icon = MobileIcons.Folder,
+                    count = formatCount(tucked.size).takeIf { showCounts },
                 )
             }
+            if (unfolded || q.isNotEmpty()) items(tucked, key = { it.key.toString() }) { c -> Entry(c) }
         }
     }
 }

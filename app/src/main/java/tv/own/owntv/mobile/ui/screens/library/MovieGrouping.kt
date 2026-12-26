@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.mobile.movies.isGenre
+import tv.own.owntv.mobile.titles.TitleIndex
 
 /** Which copies of a film the lists show. A film with no mark counts as dubbed: only subtitled ones say so. */
 enum class MovieLanguage {
@@ -76,23 +77,38 @@ internal object MovieName {
  * Shows a film once per list, however many copies the playlists carry: dubbed, subtitled, 4K. The film's page
  * offers them all ([copiesOf]).
  *
- * Copies share the title without its marks, and their years must not disagree, so a remake stays apart. As in
- * the channel list, the first in order stands for the group, and an answer once given is kept.
+ * Copies share their number on TMDB, whatever each playlist calls them, as far as [index] is certain of it. Without
+ * one they share the title without its marks, and their years must not disagree, so a remake stays apart. As in the
+ * channel list, the first in order stands for the group, and an answer once given is kept.
  */
-internal class MovieGrouping {
-    private class Group(var year: Int?)
+internal class MovieGrouping(private val index: TitleIndex? = null) {
+    private class Group(var year: Int?, var tmdbId: Int)
 
     private val groups = HashMap<String, MutableList<Group>>()
+    private val byNumber = HashMap<Int, Group>()
     private val answers = HashMap<Long, Boolean>()
 
+    fun shows(id: Long, name: String, year: Int?): Boolean = shows(id, MovieName.key(name), TitleIndex.yearOf(name, year), index?.idOf(name, year) ?: 0)
+
+    /** The same of a name whose [key], own year and number are known. */
     @Synchronized
-    fun shows(id: Long, name: String, year: Int?): Boolean = answers.getOrPut(id) {
-        val key = MovieName.key(name)
-        if (key.isEmpty()) return@getOrPut true
-        val own = yearOf(name, year)
+    fun shows(id: Long, key: String, own: Int?, tmdbId: Int): Boolean = answers.getOrPut(id) {
+        val numbered = byNumber[tmdbId]
+        if (key.isEmpty()) return@getOrPut numbered == null
         val list = groups.getOrPut(key) { mutableListOf() }
-        val group = list.firstOrNull { it.year == own } ?: list.firstOrNull { it.year == null || own == null }
-        if (group == null) list += Group(own) else if (group.year == null) group.year = own
+        if (numbered != null) {
+            // This name leads to the group as well, for copies without a number.
+            if (numbered !in list) list += numbered
+            return@getOrPut false
+        }
+        val open = list.filter { it.tmdbId == 0 || tmdbId == 0 }
+        val group = open.firstOrNull { it.year == own } ?: open.firstOrNull { it.year == null || own == null }
+        val shown = group ?: Group(own, tmdbId).also { list += it }
+        if (shown.year == null) shown.year = own
+        if (tmdbId != 0) {
+            shown.tmdbId = tmdbId
+            byNumber[tmdbId] = shown
+        }
         group == null
     }
 
@@ -100,16 +116,17 @@ internal class MovieGrouping {
         /** Everywhere but the user's own lists, which hold the very copies they picked or played. */
         fun appliesTo(key: LiveKey): Boolean = key is LiveKey.All || key is LiveKey.Folder || key.isGenre
 
-        /** The copies of [name] among [found], itself included. */
-        fun <T> copiesOf(name: String, year: Int?, found: List<T>, nameOf: (T) -> String, listedYear: (T) -> Int?): List<T> {
+        /** The copies of [name] among [found], itself included: those of its number on TMDB, else of its name and year. */
+        fun <T> copiesOf(name: String, year: Int?, found: List<T>, nameOf: (T) -> String, listedYear: (T) -> Int?, index: TitleIndex? = null): List<T> {
             val key = MovieName.key(name)
-            val own = yearOf(name, year)
+            val own = TitleIndex.yearOf(name, year)
+            val number = index?.idOf(name, year) ?: 0
             return found.filter { c ->
-                MovieName.key(nameOf(c)) == key && yearOf(nameOf(c), listedYear(c)).let { it == null || own == null || it == own }
+                val other = index?.idOf(nameOf(c), listedYear(c)) ?: 0
+                if (number != 0 && other != 0) number == other
+                else MovieName.key(nameOf(c)) == key && TitleIndex.yearOf(nameOf(c), listedYear(c)).let { it == null || own == null || it == own }
             }
         }
-
-        private fun yearOf(name: String, year: Int?): Int? = MovieName.year(name) ?: year?.takeIf { it > 0 }
     }
 }
 

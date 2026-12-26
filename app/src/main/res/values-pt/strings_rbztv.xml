@@ -124,6 +124,17 @@
     <string name="rbz_genre_war">Guerra</string>
     <string name="rbz_genre_western">Faroeste</string>
     <string name="rbz_genre_other_movies">Outros filmes</string>
+    <string name="rbz_series_genre">Séries · %1$s</string>
+    <string name="rbz_genre_action_adventure">Ação e aventura</string>
+    <string name="rbz_genre_sci_fi_fantasy">Ficção e fantasia</string>
+    <string name="rbz_genre_war_politics">Guerra e política</string>
+    <string name="rbz_genre_kids">Infantil</string>
+    <string name="rbz_genre_reality">Reality</string>
+    <string name="rbz_genre_soaps">Novelas</string>
+    <string name="rbz_genre_turkish">Turcas</string>
+    <string name="rbz_genre_asian_dramas">Doramas</string>
+    <string name="rbz_genre_other_series">Outras séries</string>
+    <string name="rbz_playlist_folders">Pastas das listas</string>
     <plurals name="rbz_copies">
         <item quantity="one">%1$s fonte</item>
         <item quantity="many">%1$s fontes</item>

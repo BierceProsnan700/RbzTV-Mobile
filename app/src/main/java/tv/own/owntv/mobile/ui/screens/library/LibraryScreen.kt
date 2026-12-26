@@ -65,6 +65,7 @@ import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.mobile.anime.AnimeGenre
 import tv.own.owntv.mobile.movies.MovieGenre
 import tv.own.owntv.mobile.movies.isGenre
+import tv.own.owntv.mobile.series.SeriesGenre
 import tv.own.owntv.core.live.hasFixedOrder
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.settings.SettingsRepository
@@ -193,6 +194,7 @@ fun LibraryScreen(
 
     // All opens on shelves, one per category; the whole list as a grid is the sheet's "All movies" or the last button.
     val folders = remember(categories) { categories.filter { it.builtIn == null && !it.sealed } }
+    val shelved = remember(folders) { folders.filter { !it.tucked } }
     var wholeList by rememberSaveable(tab) { mutableStateOf(false) }
     val onShelves = !twoPane && selected == LiveKey.All && !wholeList && query.isBlank() && (folders.isNotEmpty() || categories.isEmpty())
     val shelfState = rememberLazyListState()
@@ -265,9 +267,10 @@ fun LibraryScreen(
             )
         }
         // The categories, always in sight: favourites and history, then the playlist's own; the first button lists them all.
-        val chips = remember(categories) {
+        // The playlists' folders are in that list only, but for the open one.
+        val chips = remember(categories, selected) {
             val order = listOf(LiveKey.All, LiveKey.Favorites, LiveKey.History)
-            order.mapNotNull { key -> categories.firstOrNull { it.key == key } } + categories.filter { it.builtIn == null }
+            order.mapNotNull { key -> categories.firstOrNull { it.key == key } } + categories.filter { it.builtIn == null && (!it.tucked || it.key == selected) }
         }
         CategoryChips(
             items = chips,
@@ -333,7 +336,7 @@ fun LibraryScreen(
         if (onShelves) {
             Shelves(
                 tab = tab,
-                categories = folders,
+                categories = shelved,
                 labels = folderLabels,
                 language = language,
                 state = shelfState,
@@ -714,11 +717,12 @@ internal fun VodCategory.label(tab: LibraryTab): String = when (builtIn) {
     null -> genreTitle(key) ?: remember(title) { shortCategoryName(ProviderTags.parse(title.orEmpty()).name) }
 }
 
-/** The name of a genre's category, "Animes · Ação" or "Filmes · Ação"; null when [key] is not one. */
+/** The name of a genre's category, "Animes · Ação", "Filmes · Ação" or "Séries · Drama"; null when [key] is not one. */
 @Composable
 internal fun genreTitle(key: LiveKey): String? {
     AnimeGenre.of(key)?.let { return if (it == AnimeGenre.OTHERS) stringResource(it.label) else stringResource(R.string.rbz_anime_genre, stringResource(it.label)) }
     MovieGenre.of(key)?.let { return if (it == MovieGenre.OTHERS) stringResource(it.label) else stringResource(R.string.rbz_movie_genre, stringResource(it.label)) }
+    SeriesGenre.of(key)?.let { return if (it.standsAlone) stringResource(it.label) else stringResource(R.string.rbz_series_genre, stringResource(it.label)) }
     return null
 }
 

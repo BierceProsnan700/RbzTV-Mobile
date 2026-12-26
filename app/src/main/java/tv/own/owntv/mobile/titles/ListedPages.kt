@@ -1,4 +1,4 @@
-package tv.own.owntv.mobile.movies
+package tv.own.owntv.mobile.titles
 
 import androidx.paging.PagingSource
 import androidx.paging.PagingState

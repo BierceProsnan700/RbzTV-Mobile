@@ -4,9 +4,11 @@ import androidx.annotation.StringRes
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.anime.AnimeGenre
+import tv.own.owntv.mobile.series.SeriesGenre
+import tv.own.owntv.mobile.titles.TitleGenre
 
 /** TMDB's film genres, by [tmdbId], in the order they are listed. [OTHERS] is what TMDB does not know or gives no genre. */
-enum class MovieGenre(@param:StringRes val label: Int, private val tmdbId: Int) {
+enum class MovieGenre(@param:StringRes val label: Int, private val tmdbId: Int) : TitleGenre {
     ACTION(R.string.rbz_anime_action, 28),
     ADVENTURE(R.string.rbz_anime_adventure, 12),
     ANIMATION(R.string.rbz_genre_animation, 16),
@@ -31,7 +33,7 @@ enum class MovieGenre(@param:StringRes val label: Int, private val tmdbId: Int) 
     /** The category's key: the app's own, never a stored one. */
     val key: LiveKey get() = LiveKey.Custom(PREFIX + name)
 
-    fun isIn(mask: Int): Boolean = if (this == OTHERS) mask == 0 else mask and bit != 0
+    override fun isIn(mask: Int): Boolean = if (this == OTHERS) mask == 0 else mask and bit != 0
 
     private val bit: Int get() = 1 shl ordinal
 
@@ -48,4 +50,4 @@ enum class MovieGenre(@param:StringRes val label: Int, private val tmdbId: Int) 
 }
 
 /** Whether this category is one the app makes itself: there is nothing in it to move, hide or lock. */
-internal val LiveKey.isGenre: Boolean get() = AnimeGenre.of(this) != null || MovieGenre.of(this) != null
+internal val LiveKey.isGenre: Boolean get() = AnimeGenre.of(this) != null || MovieGenre.of(this) != null || SeriesGenre.of(this) != null

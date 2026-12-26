@@ -124,6 +124,17 @@
     <string name="rbz_genre_war">War</string>
     <string name="rbz_genre_western">Western</string>
     <string name="rbz_genre_other_movies">Other movies</string>
+    <string name="rbz_series_genre">Series · %1$s</string>
+    <string name="rbz_genre_action_adventure">Action and adventure</string>
+    <string name="rbz_genre_sci_fi_fantasy">Sci-Fi and fantasy</string>
+    <string name="rbz_genre_war_politics">War and politics</string>
+    <string name="rbz_genre_kids">Kids</string>
+    <string name="rbz_genre_reality">Reality</string>
+    <string name="rbz_genre_soaps">Soap operas</string>
+    <string name="rbz_genre_turkish">Turkish series</string>
+    <string name="rbz_genre_asian_dramas">Asian dramas</string>
+    <string name="rbz_genre_other_series">Other series</string>
+    <string name="rbz_playlist_folders">Playlist folders</string>
     <plurals name="rbz_copies">
         <item quantity="one">%1$s source</item>
         <item quantity="other">%1$s sources</item>

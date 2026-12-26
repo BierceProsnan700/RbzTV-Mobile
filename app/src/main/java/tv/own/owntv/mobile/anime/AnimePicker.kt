@@ -107,6 +107,9 @@ object AnimePicker {
 
     fun fold(title: String): String = words(title).joinToString("")
 
+    /** [fold] with the words still apart. */
+    fun spaced(title: String): String = words(title).joinToString(" ")
+
     private fun words(title: String): List<String> =
         MARKS.replace(Normalizer.normalize(title, Normalizer.Form.NFKD), "").lowercase().split(NOT_A_WORD).filter { it.isNotEmpty() }
 

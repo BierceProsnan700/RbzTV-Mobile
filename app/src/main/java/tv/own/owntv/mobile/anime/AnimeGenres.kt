@@ -16,13 +16,9 @@ import tv.own.owntv.core.metadata.MetadataProvider
 import tv.own.owntv.core.metadata.MetadataSearchResult
 import tv.own.owntv.core.metadata.TitleNormalizer
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.mobile.titles.ListedTitle
+import tv.own.owntv.mobile.titles.TitleShelves
 import tv.own.owntv.mobile.ui.screens.library.MovieName
-
-/** A show of the playlist's anime folders, as listed. */
-data class ListedAnime(val id: Long, val name: String, val year: Int?)
-
-/** The shows of each genre, in the playlist's order, and how many different ones they are. */
-data class GenreShelves(val shows: Map<AnimeGenre, List<Long>> = emptyMap(), val counts: Map<AnimeGenre, Int> = emptyMap())
 
 /**
  * Sorts the playlist's anime by genre without asking anyone: the names and genres come with the app. Only a name
@@ -40,7 +36,7 @@ class AnimeGenres(
     private var kept: HashMap<String, Int>? = null
 
     /** The shelves of [shows]: what is known now, then again as TMDB tells more. */
-    fun shelves(shows: List<ListedAnime>): Flow<GenreShelves> = flow {
+    fun shelves(shows: List<ListedTitle>): Flow<TitleShelves<AnimeGenre>> = flow {
         gate.withLock {
             val answers = kept ?: read().also { kept = it }
             val queries = shows.associate { it.id to TitleNormalizer.normalize(MovieName.clean(it.name)).query }
@@ -48,10 +44,10 @@ class AnimeGenres(
             val known = HashMap<String, Int?>()
             queries.values.forEach { q -> if (q !in known) known[q] = catalogue.find(GenreCatalogue.spellings(q)) }
             fun maskOf(query: String): Int = known[query] ?: answers[folded.getValue(query)]?.takeIf { it >= 0 } ?: 0
-            fun sorted(): GenreShelves {
-                val masks = shows.map { it.id to maskOf(queries.getValue(it.id)) }
+            fun sorted(): TitleShelves<AnimeGenre> {
+                val masks = shows.map { it to maskOf(queries.getValue(it.id)) }
                 val lists = AnimeGenre.entries.associateWith { genre -> masks.filter { genre.isIn(it.second) }.map { it.first } }.filterValues { it.isNotEmpty() }
-                return GenreShelves(lists, lists.mapValues { (_, ids) -> ids.mapTo(HashSet()) { folded.getValue(queries.getValue(it)) }.size })
+                return TitleShelves(lists, lists.mapValues { (_, l) -> l.mapTo(HashSet()) { folded.getValue(queries.getValue(it.id)) }.size }, isSettled = true)
             }
             emit(sorted())
             if (!settings.metadataMode.first().enrich) return@withLock

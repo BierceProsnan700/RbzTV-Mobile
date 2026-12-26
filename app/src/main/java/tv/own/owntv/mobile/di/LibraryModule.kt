@@ -14,7 +14,7 @@ import tv.own.owntv.mobile.ui.screens.library.VodTuner
  * the list it was started from.
  */
 val libraryModule = module {
-    single { tv.own.owntv.mobile.ui.screens.library.VodCopies(get(), get(), get(), get(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.ui.screens.library.VodCopies(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     single {
         VodTuner(
             context = androidContext(),
@@ -45,7 +45,8 @@ val libraryModule = module {
     }
     single { tv.own.owntv.mobile.anime.AnimeLookup(androidContext(), get(), get()) }
     single { tv.own.owntv.mobile.metadata.OwnTmdb(get(), get()) }
-    single { tv.own.owntv.mobile.movies.MovieGenres(androidContext(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.titles.MovieGenres(androidContext(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.titles.SeriesGenres(androidContext(), get(), get(), get()) }
     single { tv.own.owntv.mobile.anime.AnimeGenres(androidContext(), get(), get()) }
     single { tv.own.owntv.mobile.series.SeasonFixer(androidContext(), get(), get(), get()) }
     viewModelOf(::LibraryViewModel)
