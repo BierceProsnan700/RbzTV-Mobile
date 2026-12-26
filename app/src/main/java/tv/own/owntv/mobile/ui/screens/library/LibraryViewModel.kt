@@ -82,6 +82,7 @@ import tv.own.owntv.mobile.anime.AnimeGenres
 import tv.own.owntv.mobile.anime.AnimePicker
 import tv.own.owntv.mobile.anime.GenreShelves
 import tv.own.owntv.mobile.anime.ListedAnime
+import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.mobile.series.EpisodeNumbers
 import tv.own.owntv.mobile.ui.components.ReorderItem
 
@@ -936,7 +937,7 @@ class LibraryViewModel(
             } else {
                 val show = seriesDao.getSeriesById(itemId) ?: return@launch
                 if (!AdultCategoryClassifier.allows(pid, show.categoryId, profileDao, categoryDao)) return@launch
-                seriesDao.episodesBySeriesOnce(show.id).filterNot { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }.forEach { episode ->
+                seriesDao.episodesBySeriesOnce(show.id).filterNot { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }.map { AiredOrders.shown(it) }.forEach { episode ->
                     downloadManager.enqueue(
                         profileId = pid,
                         mediaType = MediaType.EPISODE,

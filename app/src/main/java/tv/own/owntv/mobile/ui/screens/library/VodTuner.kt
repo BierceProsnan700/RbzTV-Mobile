@@ -54,6 +54,7 @@ import tv.own.owntv.mobile.cast.CastHandoff
 import tv.own.owntv.mobile.cast.CastRequest
 import tv.own.owntv.mobile.playback.DataSaverGate
 import tv.own.owntv.mobile.playback.PlaybackService
+import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.mobile.ui.screens.live.FailingSource
 import tv.own.owntv.mobile.ui.screens.live.LiveTuner
 import tv.own.owntv.mobile.ui.screens.live.SourceCandidate
@@ -434,6 +435,7 @@ class VodTuner(
         val episodes = withContext(Dispatchers.IO) {
             val own = seriesDao.episodesBySeriesOnce(show.id)
             EpisodeGrouping.queue(own, others.keys.flatMap { seriesDao.episodesBySeriesOnce(it.id) }, episode) { shows[it]?.name.orEmpty() }
+                .sortedWith(compareBy(tv.own.owntv.core.content.EpisodeOrder.episodes) { AiredOrders.shown(it) })
         }.ifEmpty { listOf(episode) }
         val startIndex = episodes.indexOfFirst { it.id == episode.id }.coerceAtLeast(0)
         val needsResolve = streamUrlResolver.needsResolve(source)
@@ -906,8 +908,9 @@ class VodTuner(
     }
 
     /** "S2 · E4 Title" — core's wording, so the player's second line reads as it does on the TV. */
-    private fun episodeLabel(episode: EpisodeEntity): String =
-        if (episode.name.isBlank()) {
+    private fun episodeLabel(stored: EpisodeEntity): String {
+        val episode = AiredOrders.shown(stored)
+        return if (episode.name.isBlank()) {
             context.getString(R.string.content_season_episode, episode.seasonNumber, episode.episodeNumber)
         } else {
             context.getString(
@@ -917,6 +920,7 @@ class VodTuner(
                 episode.name,
             )
         }
+    }
 
     private companion object {
         const val PROGRESS_INTERVAL_MS = 5_000L

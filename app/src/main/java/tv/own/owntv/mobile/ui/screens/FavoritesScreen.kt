@@ -1,5 +1,6 @@
 package tv.own.owntv.mobile.ui.screens
 
+import tv.own.owntv.mobile.series.AiredOrders
 import android.icu.util.Calendar
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
@@ -234,7 +235,7 @@ fun WatchHistoryScreen(
                 MediaType.LIVE -> listOf(stringResource(R.string.common_nav_live_tv), watchedWhen(e.watchedAt))
                 MediaType.MOVIE -> listOfNotNull(stringResource(R.string.search_movie), e.year?.toString(), watchedWhen(e.watchedAt), left)
                 else -> listOfNotNull(
-                    e.episode?.let { stringResource(R.string.content_season_episode, it.seasonNumber, it.episodeNumber) },
+                    e.episode?.let { AiredOrders.shown(it) }?.let { stringResource(R.string.content_season_episode, it.seasonNumber, it.episodeNumber) },
                     watchedWhen(e.watchedAt), left,
                 )
             }.joinToString(sep)

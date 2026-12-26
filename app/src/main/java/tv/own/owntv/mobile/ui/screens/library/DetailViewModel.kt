@@ -62,6 +62,7 @@ import tv.own.owntv.mobile.anime.AnimeShow
 import tv.own.owntv.mobile.anime.ListedEpisode
 import tv.own.owntv.mobile.anime.MalAnime
 import tv.own.owntv.mobile.anime.MalEpisode
+import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.mobile.series.EpisodeNumbers
 import tv.own.owntv.mobile.series.SeasonFixer
 import tv.own.owntv.mobile.ui.components.jsonList
@@ -212,8 +213,19 @@ class DetailViewModel(
     /** Every copy of every episode, of every copy of the show. */
     private val storedEpisodes: Flow<List<EpisodeEntity>> = showCopies.flatMapLatest { shows ->
         if (shows.isEmpty()) flowOf(emptyList())
-        else combine(shows.map { seriesDao.episodesBySeries(it.id) }) { lists -> lists.toList().flatten() }
+        else combine(combine(shows.map { seriesDao.episodesBySeries(it.id) }) { lists -> lists.toList().flatten() }, AiredOrders.known) { all, orders ->
+            all.map { AiredOrders.shown(it, orders) }
+        }
     }
+
+    /** [listed] with TMDB's own numbers, which its details are kept and asked by, in the playlist's database. */
+    private suspend fun ownNumbers(listed: List<EpisodeEntity>): List<EpisodeEntity> {
+        if (listed.none { it.seriesId in AiredOrders.known.value }) return listed
+        val stored = listed.map { it.seriesId }.distinct().flatMap { seriesDao.episodesBySeriesOnce(it) }.associateBy { it.id }
+        return listed.map { stored[it.id] ?: it }
+    }
+
+    private suspend fun ownNumbers(episode: EpisodeEntity): EpisodeEntity = ownNumbers(listOf(episode)).first()
 
     /** The show's episodes, each once with its copies, the chosen language first. */
     val episodeGroups: StateFlow<List<EpisodeGroup>> = combine(storedEpisodes, EpisodeLanguage.subtitled) { all, subtitled ->
@@ -416,7 +428,9 @@ class DetailViewModel(
         val tmdbId = _titlePage.mapNotNull { it.meta?.tmdbId }.first { it > 0 }
         if (target.value != Target(LibraryTab.SERIES, id)) return
         val shows = showCopies.value.map { it.id }
-        if (!seasonFixer.fix(shows, tmdbId) || target.value != Target(LibraryTab.SERIES, id)) return
+        val page = _titlePage.value
+        val anime = AnimePicker.isAnime(page.meta?.originalLanguage, jsonList(page.meta?.genresJson), page.categoryName)
+        if (!seasonFixer.fix(shows, tmdbId, anime) || target.value != Target(LibraryTab.SERIES, id)) return
         val pid = profileId.value
         val lastWatched = if (pid >= 0) shows.firstNotNullOfOrNull { progressDao.lastWatchedEpisodeId(pid, it) } else null
         _season.value = lastWatched?.let { seasonOf(it) }
@@ -424,7 +438,7 @@ class DetailViewModel(
 
     /** The season of the episode [id]; null when it is not listed. */
     private suspend fun seasonOf(id: Long): Int? =
-        seriesDao.getEpisodeById(id)?.takeUnless { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }?.seasonNumber
+        seriesDao.getEpisodeById(id)?.takeUnless { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }?.let { AiredOrders.shown(it).seasonNumber }
 
     fun selectSeason(seasonNumber: Int) {
         _season.value = seasonNumber
@@ -524,7 +538,7 @@ class DetailViewModel(
     /** One copy of each episode, in the chosen language, read from the database; none of an episode already queued or saved. */
     private suspend fun toDownload(): List<EpisodeEntity> {
         val have = seriesDownloads.first().mapTo(HashSet()) { it.itemId }
-        val stored = showCopies.value.flatMap { seriesDao.episodesBySeriesOnce(it.id) }
+        val stored = showCopies.value.flatMap { seriesDao.episodesBySeriesOnce(it.id) }.map { AiredOrders.shown(it) }
         return EpisodeGrouping.group(stored, EpisodeLanguage.subtitled.value, ::showName)
             .filter { g -> g.ids.none { it in have } }.map { it.copies.first() }
     }
@@ -604,11 +618,16 @@ class DetailViewModel(
                         emit(emptyMap())
                         return@flow
                     }
-                    val cached = runCatching { metadata.cachedSeasonEpisodes(series, listed) }.getOrDefault(emptyMap())
+                    val own = ownNumbers(listed)
+                    val cached = runCatching { metadata.cachedSeasonEpisodes(series, own) }.getOrDefault(emptyMap())
                     emit(cached)
                     if (cached.size >= listed.size) return@flow
                     delay(SEASON_DWELL_MS)
-                    emit(runCatching { metadata.resolveSeasonEpisodes(series, listed) }.getOrDefault(cached))
+                    // A season as it aired may lie in several of TMDB's own, and those are fetched by season.
+                    val found = own.groupBy { it.seasonNumber }.values.map { part ->
+                        runCatching { metadata.resolveSeasonEpisodes(series, part) }.getOrDefault(emptyMap())
+                    }
+                    emit(cached + found.fold(emptyMap<Long, MetadataCacheEntity>()) { all, some -> all + some })
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -659,16 +678,16 @@ class DetailViewModel(
 
     /** The TMDB record for one episode — the still, the plot, the air date. Null when off or unmatched. */
     suspend fun episodeMeta(episode: EpisodeEntity): MetadataCacheEntity? = runCatching {
-        show.value?.let { metadata.resolveEpisode(it, episode) }
+        show.value?.let { metadata.resolveEpisode(it, ownNumbers(episode)) }
     }.getOrNull()
 
     /** Forget what TMDB said about this episode, so the next resolve asks again. */
     suspend fun clearEpisodeMeta(episode: EpisodeEntity) {
-        show.value?.let { metadata.clearEpisode(it, episode) }
+        show.value?.let { metadata.clearEpisode(it, ownNumbers(episode)) }
     }
 
     suspend fun downloadedSubtitles(episode: EpisodeEntity): List<LinkedSubtitle> =
-        show.value?.let { subtitleController.downloadsForEpisode(it, episode) }.orEmpty()
+        show.value?.let { subtitleController.downloadsForEpisode(it, ownNumbers(episode)) }.orEmpty()
 
     fun deleteSubtitle(cacheId: Long) {
         viewModelScope.launch { subtitleController.deleteCached(cacheId) }

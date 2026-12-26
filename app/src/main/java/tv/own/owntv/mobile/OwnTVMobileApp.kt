@@ -225,6 +225,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         tv.own.owntv.mobile.ui.screens.live.MainPlaylist.start(this)
         tv.own.owntv.mobile.ui.screens.live.CategoryMerges.start(this)
         tv.own.owntv.mobile.ui.screens.library.EpisodeLanguage.start(this)
+        tv.own.owntv.mobile.series.AiredOrders.start(this)
         // "Use this guide's logos": never started on the phone before, so the toggle did nothing here.
         // Reads no EPG data at all while no guide source has it on.
         tv.own.owntv.core.epg.EpgLogoStore.start(

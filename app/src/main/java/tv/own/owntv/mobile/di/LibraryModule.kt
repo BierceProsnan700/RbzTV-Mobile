@@ -45,7 +45,7 @@ val libraryModule = module {
     }
     single { tv.own.owntv.mobile.anime.AnimeLookup(androidContext(), get(), get()) }
     single { tv.own.owntv.mobile.anime.AnimeGenres(androidContext(), get(), get()) }
-    single { tv.own.owntv.mobile.series.SeasonFixer(androidContext(), get(), get()) }
+    single { tv.own.owntv.mobile.series.SeasonFixer(androidContext(), get(), get(), get(), get()) }
     viewModelOf(::LibraryViewModel)
     viewModelOf(::DetailViewModel)
 }

@@ -22,6 +22,7 @@ import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.storage.StorageAccess
+import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.mobile.series.EpisodeNumbers
 import tv.own.owntv.mobile.ui.screens.library.MOVIES_DIR
 import tv.own.owntv.mobile.ui.screens.library.episodeDir
@@ -98,7 +99,7 @@ class ContentActions(
         } else {
             val show = seriesDao.getSeriesById(itemId) ?: return
             if (!AdultCategoryClassifier.allows(pid, show.categoryId, profileDao, categoryDao)) return
-            seriesDao.episodesBySeriesOnce(show.id).filterNot { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }.forEach { episode ->
+            seriesDao.episodesBySeriesOnce(show.id).filterNot { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }.map { AiredOrders.shown(it) }.forEach { episode ->
                 downloadManager.enqueue(
                     profileId = pid,
                     mediaType = MediaType.EPISODE,

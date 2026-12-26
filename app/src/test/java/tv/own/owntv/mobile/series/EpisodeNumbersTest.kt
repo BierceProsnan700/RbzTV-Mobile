@@ -28,8 +28,8 @@ class EpisodeNumbersTest {
         val moved = moves(boruto, seasons(293))
         assertEquals(1 to 287, moved[26 to 287])
         assertEquals(1 to 293, moved[26 to 293])
-        val (season, number) = moved.getValue(26 to 28)
-        assertTrue(EpisodeNumbers.isSetAside(season, number))
+        // Says nothing: it stays, and is not hidden.
+        assertFalse(26 to 28 in moved)
         assertTrue(moved.keys.none { it.first == 1 })
     }
 
@@ -62,16 +62,14 @@ class EpisodeNumbersTest {
     }
 
     @Test
-    fun `seasons that do not exist leave a complete show`() {
+    fun `nothing is hidden, and what was comes back`() {
         val right = mapOf(1 to (1..52).toList(), 2 to (53..104).toList(), 3 to (105..158).toList(), 4 to (159..220).toList())
-        val whole = arrayOf<Pair<Int, Iterable<Int>>>(1 to 1..52, 2 to 53..104, 3 to 105..158, 4 to 159..220)
-        // Naruto with 9 episodes more in seasons 5 to 7.
-        val moved = moves(list(*whole, 5 to 14..22, 6 to 1..9, 7 to 1..9), right)
-        assertEquals(27, moved.size)
-        assertTrue(moved.values.all { (s, n) -> EpisodeNumbers.isSetAside(s, n) })
-        // One that TMDB may only not have yet stays, and so does everything of a show with much missing.
-        assertEquals(emptyMap<Any, Any>(), moves(list(*whole, 5 to 1..9), right))
-        assertEquals(emptyMap<Any, Any>(), moves(list(1 to 1..52, 2 to 53..104, 3 to 105..150, 5 to 14..22), right))
+        val list = list(1 to 1..52, 2 to 53..104, 3 to 105..158, 4 to 159..220, 5 to 14..22)
+        assertEquals(emptyMap<Any, Any>(), moves(list, right))
+        val hidden = list.map { if (it.season == 5) it.copy(season = 0, number = 5_000 + it.number) else it }
+        assertEquals((14..22).map { 5 to it }, moves(hidden, right).values.toList())
+        // Even when TMDB turns out to have another show.
+        assertEquals((14..22).map { 5 to it }, moves(hidden, seasons(12)).values.toList())
     }
 
     @Test
