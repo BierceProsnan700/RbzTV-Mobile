@@ -35,8 +35,10 @@ object AnimePicker {
 
     /** Japanese animation, or whatever the playlist itself files under anime. */
     fun isAnime(originalLanguage: String?, genres: List<String>, category: String?): Boolean =
-        category?.let(ANIME_CATEGORY::containsMatchIn) == true ||
+        isAnimeCategory(category) ||
             (originalLanguage == "ja" && genres.any { it.contains("anim", ignoreCase = true) })
+
+    fun isAnimeCategory(name: String?): Boolean = name?.let(ANIME_CATEGORY::containsMatchIn) == true
 
     /** The entry named by one of [names] that started in [year]. */
     fun base(names: List<String>, year: Int?, pool: List<MalAnime>): MalAnime? {

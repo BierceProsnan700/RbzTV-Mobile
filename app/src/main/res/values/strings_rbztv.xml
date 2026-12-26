@@ -97,4 +97,21 @@
     <string name="rbz_recap">Recap</string>
     <string name="rbz_mal">MyAnimeList</string>
     <string name="rbz_mal_rank">No. %1$s on MyAnimeList</string>
+    <string name="rbz_anime_genre">Anime · %1$s</string>
+    <string name="rbz_anime_action">Action</string>
+    <string name="rbz_anime_adventure">Adventure</string>
+    <string name="rbz_anime_comedy">Comedy</string>
+    <string name="rbz_anime_drama">Drama</string>
+    <string name="rbz_anime_fantasy">Fantasy</string>
+    <string name="rbz_anime_horror">Horror</string>
+    <string name="rbz_anime_mystery">Mystery</string>
+    <string name="rbz_anime_romance">Romance</string>
+    <string name="rbz_anime_sci_fi">Sci-Fi</string>
+    <string name="rbz_anime_slice_of_life">Slice of life</string>
+    <string name="rbz_anime_sports">Sports</string>
+    <string name="rbz_anime_supernatural">Supernatural</string>
+    <string name="rbz_anime_suspense">Suspense</string>
+    <string name="rbz_anime_isekai">Isekai</string>
+    <string name="rbz_anime_mecha">Mecha</string>
+    <string name="rbz_anime_others">Other anime and cartoons</string>
 </resources>
