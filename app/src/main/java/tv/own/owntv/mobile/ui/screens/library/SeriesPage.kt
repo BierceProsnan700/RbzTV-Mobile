@@ -53,6 +53,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -71,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.core.content.EpisodeOrder
@@ -276,10 +279,14 @@ internal fun SeriesPage(
     val missingLanguage = bothLanguages && seasonEpisodes.isNotEmpty() &&
         seasonEpisodes.none { ep -> groupOf[ep.id]?.copies.orEmpty().any { vm.isSubtitled(it) == subtitled } }
 
+    val swipe = rememberSeasonSwipe(listState, seasons, activeSeason, vm::selectSeason)
+    val topGapPx = with(density) { topGap.roundToPx() }
+
     LazyColumn(
         state = listState,
         modifier = modifier
             .fillMaxSize()
+            .seasonSwipe(swipe)
             .onGloballyPositioned { coords ->
                 if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
                     contentTop = with(density) { coords.positionInWindow().y.toDp() }
@@ -360,6 +367,10 @@ internal fun SeriesPage(
                     onView = vm::setEpisodeViewMode,
                     orderOpen = orderOpen,
                     onOrder = { orderOpen = true },
+                    modifier = Modifier.onGloballyPositioned { coords ->
+                        val top = topGapPx + coords.positionInParent().y.roundToInt()
+                        swipe.tabsAt(top, top + coords.size.height)
+                    },
                 )
                 if (loading && episodes.isEmpty()) {
                     // A provider hands its episodes over on open: the spinner until the first ones arrive.
@@ -372,7 +383,7 @@ internal fun SeriesPage(
                     Text(
                         if (failure != null) stringResource(R.string.content_episodes_load_failed, failure)
                         else stringResource(R.string.content_no_episodes),
-                        style = stageText(13f, 500), color = palette.muted, modifier = Modifier.padding(vertical = 24.dp),
+                        style = stageText(13f, 500), color = palette.muted, modifier = Modifier.movedBy(swipe).fillMaxWidth().padding(vertical = 24.dp),
                     )
                 }
             }
@@ -380,7 +391,7 @@ internal fun SeriesPage(
         if (grid) {
             items(shown.chunked(2), key = { row -> "g_" + row.first().id }, contentType = { "grid" }) { row ->
                 Row(
-                    Modifier.padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp),
+                    Modifier.movedBy(swipe).padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     row.forEach { ep ->
@@ -410,6 +421,7 @@ internal fun SeriesPage(
                 val epMeta = seasonMeta[ep.id]
                 val watched = ep.id in completedIds
                 EpisodeRow(
+                    modifier = Modifier.movedBy(swipe),
                     number = episodeNumber(ep.episodeNumber),
                     title = titleOf(ep, epMeta),
                     line = episodeLine(rememberAirDateLabel(ep, epMeta), durationSecs(ep), secondsLeft(ep), watched),
@@ -573,11 +585,18 @@ private fun SeasonBar(
     onView: (SettingsRepository.VodViewMode) -> Unit,
     orderOpen: Boolean,
     onOrder: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalStagePalette.current
     val accent = stageAccent.accent
+    // The chosen tab is kept in sight: a season can be changed without touching the tabs.
+    val scroll = rememberScrollState()
+    val centres = remember { HashMap<Int, Int>() }
+    LaunchedEffect(selected, seasons, scroll.maxValue) {
+        selected?.let { centres[it] }?.let { scroll.animateScrollTo(it - scroll.viewportSize / 2) }
+    }
     Box(
-        Modifier
+        modifier
             .padding(top = 20.dp)
             .fillMaxWidth()
             .drawWithContent {
@@ -587,7 +606,7 @@ private fun SeasonBar(
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                Modifier.weight(1f).horizontalScroll(scroll),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
@@ -596,6 +615,7 @@ private fun SeasonBar(
                     val interaction = remember { MutableInteractionSource() }
                     Column(
                         Modifier
+                            .onPlaced { centres[number] = it.positionInParent().x.roundToInt() + it.size.width / 2 }
                             .stageClickable(interaction, { onSelect(number) }, null, Role.Tab)
                             .width(androidx.compose.foundation.layout.IntrinsicSize.Max),
                     ) {
@@ -656,10 +676,11 @@ private fun EpisodeRow(
     versions: List<String> = emptyList(),
     onVersions: () -> Unit = {},
     mark: AnimeMark? = null,
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalStagePalette.current
     StageRow(
-        modifier = Modifier.padding(horizontal = 12.dp),
+        modifier = modifier.padding(horizontal = 12.dp),
         onClick = onClick,
         onLongClick = onLongClick,
         current = current,
