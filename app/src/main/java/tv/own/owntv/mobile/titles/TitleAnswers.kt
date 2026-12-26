@@ -10,14 +10,14 @@ internal object TitleAnswers {
     private const val MIN_START = 8
 
     /**
-     * The one of [hits] that is the title [folded]. Its genres are used on a fair guess, but its number only when a
-     * single result has the very name, and the year if one is known.
+     * The one of [hits] that is the title [folded]. Its genres are used on a fair guess, but its number only when it
+     * has the very name, and the year if one is known, and no other result is as likely.
      */
     fun pick(folded: String, year: Int?, hits: List<KnownTitle>): TitleAnswer {
         val inYear = hits.filter { year != null && it.year != 0 && abs(it.year - year) <= TitleCatalogue.YEARS_APART }
         val called = { hit: KnownTitle -> hit.names.any { it.replace(" ", "") == folded } }
         val certain = (if (year != null) inYear else hits).filter(called)
-        certain.singleOrNull()?.let { return TitleAnswer(TitleMatch(it.mask, it.id), it.names) }
+        TitleCatalogue.certainOf(certain)?.let { return answerOf(it) }
         // "Minha Mãe é uma Peça" is "Minha Mãe é uma Peça: O Filme" there.
         val begunBy = { hit: KnownTitle -> folded.length >= MIN_START && hit.names.any { it.replace(" ", "").startsWith(folded) } }
         val guess = certain.firstOrNull() ?: hits.firstOrNull(called)
@@ -25,11 +25,13 @@ internal object TitleAnswers {
         return guess?.let { TitleAnswer(TitleMatch(it.mask, 0), emptyList()) } ?: TitleAnswer.MISSING
     }
 
-    /** [answers] as text: [genres, number, names...] by name, nothing for a title TMDB does not have. */
+    fun answerOf(title: KnownTitle) = TitleAnswer(TitleMatch(title.mask, title.id), title.names, title.poster)
+
+    /** [answers] as text: [genres, number, poster, names...] by name, nothing for a title TMDB does not have. */
     fun write(answers: Map<String, TitleAnswer>, since: Long): String {
         val names = JSONObject()
         answers.forEach { (key, a) ->
-            names.put(key, JSONArray().also { if (a != TitleAnswer.MISSING) { it.put(a.match.mask).put(a.match.id); a.names.forEach(it::put) } })
+            names.put(key, JSONArray().also { if (a != TitleAnswer.MISSING) { it.put(a.match.mask).put(a.match.id).put(a.poster); a.names.forEach(it::put) } })
         }
         return JSONObject().put("t", since).put("n", names).toString()
     }
@@ -42,7 +44,7 @@ internal object TitleAnswers {
         return names.keys().asSequence().mapNotNull { key ->
             val a = names.optJSONArray(key) ?: return@mapNotNull null
             if (a.length() == 0) return@mapNotNull if (old) null else key to TitleAnswer.MISSING
-            key to TitleAnswer(TitleMatch(a.optInt(0), a.optInt(1)), (2 until a.length()).map { a.optString(it) })
+            key to TitleAnswer(TitleMatch(a.optInt(0), a.optInt(1)), (3 until a.length()).map { a.optString(it) }, a.optString(2))
         }.toMap()
     }
 }

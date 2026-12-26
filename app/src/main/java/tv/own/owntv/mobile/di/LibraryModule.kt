@@ -14,7 +14,8 @@ import tv.own.owntv.mobile.ui.screens.library.VodTuner
  * the list it was started from.
  */
 val libraryModule = module {
-    single { tv.own.owntv.mobile.ui.screens.library.VodCopies(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.ui.screens.library.VodCopies(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.titles.FilmLengths(androidContext(), get()) }
     single {
         VodTuner(
             context = androidContext(),

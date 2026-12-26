@@ -5,6 +5,7 @@ import tv.own.owntv.mobile.ui.nav.windowHeightDp
 import androidx.compose.foundation.layout.heightIn
 import org.koin.compose.koinInject
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.mobile.ui.screens.live.RetrySources
 import tv.own.owntv.mobile.ui.screens.live.SourceMeasuring
 import tv.own.owntv.mobile.ui.screens.live.SourceQualities
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
@@ -851,13 +852,10 @@ private fun EpisodeCopies(
                     onClick = { onPick(copy) },
                     icon = MobileIcons.PlayArrow,
                     filled = i == 0,
-                    tags = { quality?.badges?.forEach { StageTag(it) } },
-                    count = if (quality != null) null else measuring.textOf(copy.id),
+                    tags = { quality?.badges?.forEach { StageTag(it) }; if (quality == null || measuring.hasNoAnswer(copy.id)) measuring.Mark(copy.id) },
                 )
             }
-            if (measuring.asks) item(key = "measure") {
-                StageMenuItem(stringResource(R.string.rbz_quality_measure), onClick = measuring::request, icon = MobileIcons.Refresh)
-            }
+            item(key = "retry") { RetrySources(measuring) }
         }
     }
 }

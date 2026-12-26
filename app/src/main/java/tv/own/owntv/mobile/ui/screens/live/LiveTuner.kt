@@ -56,6 +56,7 @@ import tv.own.owntv.mobile.cast.CastRequest
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.playback.DataSaverGate
 import tv.own.owntv.mobile.playback.PlaybackService
+import tv.own.owntv.mobile.ui.AdultContent
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import tv.own.owntv.player.LiveProgramme
@@ -1136,7 +1137,7 @@ class LiveTuner(
         val (cats, kids, alpha) = withContext(Dispatchers.IO) {
             Triple(
                 categoryDao.observe(c.liveSourceIds.ifEmpty { listOf(-1L) }, MediaType.LIVE).first(),
-                profileDao.getById(c.profileId)?.isKids == true,
+                AdultContent.hides(profileDao.getById(c.profileId)),
                 settings.sortLive.first() == SettingsRepository.SortMode.ALPHA,
             )
         }
@@ -1173,7 +1174,7 @@ class LiveTuner(
         val ids = c.liveSourceIds.ifEmpty { listOf(-1L) }
         return withContext(Dispatchers.IO) {
             val cats = categoryDao.observe(ids, MediaType.LIVE).first()
-            val hidden = AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, profileDao.getById(c.profileId)?.isKids == true)
+            val hidden = AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, AdultContent.hides(profileDao.getById(c.profileId)))
             val raw = when (key) {
                 is LiveKey.Folder -> folderChannels(key.id, c.profileId)
                 is LiveKey.Custom -> customCategoryDao.snapshotChannels(c.profileId, key.id, ids, settings.sortLive.first() == SettingsRepository.SortMode.ALPHA, SIBLING_LIMIT)

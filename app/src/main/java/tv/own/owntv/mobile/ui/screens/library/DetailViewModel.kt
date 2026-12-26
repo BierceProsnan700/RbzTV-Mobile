@@ -720,7 +720,7 @@ private const val MORE_IN_CATEGORY = 4
 /** How long a season stays listed before its missing TMDB details are fetched — the TV's grid dwell. */
 private const val SEASON_DWELL_MS = 1_000L
 
-private fun LibraryTab.mediaType() =
+internal fun LibraryTab.mediaType() =
     if (this == LibraryTab.MOVIES) MediaType.MOVIE else MediaType.SERIES
 
 /** Finished at 95 %, which is also where the mark-watched marker and the TV app's card sit. */

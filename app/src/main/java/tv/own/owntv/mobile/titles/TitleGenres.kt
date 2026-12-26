@@ -3,6 +3,7 @@ package tv.own.owntv.mobile.titles
 import android.content.Context
 import java.io.File
 import java.time.Year
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -44,7 +46,7 @@ interface TitleGenre {
 }
 
 /** A film or a show of the playlists, as listed: what its genre and its place in a list depend on. */
-data class ListedTitle(val id: Long, val name: String, val year: Int?, val rating: Double?, val addedAt: Long?, val folder: Long? = null)
+data class ListedTitle(val id: Long, val name: String, val year: Int?, val rating: Double?, val addedAt: Long?, val folder: Long? = null, val poster: String? = null)
 
 /** The titles of each genre, in the playlists' order, and how many different ones they are. [isSettled]: read at least once. */
 data class TitleShelves<G>(
@@ -62,13 +64,15 @@ internal class TitleKind<G : TitleGenre>(
     val nameFields: List<String>,
     val dateField: String,
     val laterYears: Boolean,
+    /** Whether TMDB keeps its titles in collections: a film and its sequels. */
+    val collections: Boolean,
     val maskOf: (genres: List<Int>, language: String?) -> Int,
 )
 
 /** The films by [MovieGenre]. */
 class MovieGenres(context: Context, tmdb: OwnTmdb, dataSaver: DataSaverGate, settings: SettingsRepository) : TitleGenres<MovieGenre>(
     context, tmdb, dataSaver, settings,
-    TitleKind("films", MovieGenre.entries, "movie", TitleSlice::movies, listOf("title", "original_title"), "release_date", laterYears = false) { ids, _ -> MovieGenre.maskOf(ids) },
+    TitleKind("films", MovieGenre.entries, "movie", TitleSlice::movies, listOf("title", "original_title"), "release_date", laterYears = false, collections = true) { ids, _ -> MovieGenre.maskOf(ids) },
 ) {
     init {
         // The list of the versions before, which did not keep TMDB's numbers.
@@ -79,7 +83,7 @@ class MovieGenres(context: Context, tmdb: OwnTmdb, dataSaver: DataSaverGate, set
 /** The shows by [SeriesGenre]. */
 class SeriesGenres(context: Context, tmdb: OwnTmdb, dataSaver: DataSaverGate, settings: SettingsRepository) : TitleGenres<SeriesGenre>(
     context, tmdb, dataSaver, settings,
-    TitleKind("shows", SeriesGenre.entries, "tv", TitleSlice::series, listOf("name", "original_name"), "first_air_date", laterYears = true, SeriesGenre::maskOf),
+    TitleKind("shows", SeriesGenre.entries, "tv", TitleSlice::series, listOf("name", "original_name"), "first_air_date", laterYears = true, collections = false, SeriesGenre::maskOf),
 )
 
 /**
@@ -96,12 +100,11 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
     private val kind: TitleKind<G>,
 ) {
     private val dir = File(File(context.filesDir, "tmdb"), kind.folder)
-    private val answersFile = File(dir, "answers.json")
+    private val answersFile = File(dir, "answers2.json")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private class Named(val title: ListedTitle, val folded: String, val year: Int?) {
         val key: String get() = TitleIndex.keyOf(folded, year)
-        val copyKey: String = MovieName.key(title.name)
     }
 
     /** What the genres are read from, replaced as more is learned; null until read from this phone. */
@@ -111,6 +114,11 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
     private var learning: Job? = null
     private var learned: List<ListedTitle> = emptyList()
     private var named: List<Named> = emptyList()
+
+    private val opening = lazy { scope.launch { index() } }
+
+    /** What is known by now, as it changes; null until read from this phone. */
+    fun current(): StateFlow<TitleIndex?> = known.also { opening.value }
 
     /** What is known by now, read from this phone the first time. */
     suspend fun index(): TitleIndex = known.value ?: withContext(Dispatchers.IO) { gate.withLock { opened() } }
@@ -136,8 +144,8 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
 
     /** A title not looked for yet is on no shelf: only one TMDB does not know is among the others. */
     private fun sorted(titles: List<Named>, index: TitleIndex): TitleShelves<G> {
-        val grouping = MovieGrouping()
-        val placed = titles.mapNotNull { t -> index.match(t.folded, t.year)?.let { Triple(t.title, it.mask, grouping.shows(t.title.id, t.copyKey, t.year, it.id)) } }
+        val grouping = MovieGrouping(index, isFilm = kind.collections)
+        val placed = titles.mapNotNull { t -> index.match(t.folded, t.year)?.let { Triple(t.title, it.mask, grouping.shows(t.title.id, t.title.name, t.title.year, t.title.poster)) } }
         val lists = kind.genres.associateWith { genre -> placed.filter { genre.isIn(it.second) } }.filterValues { it.isNotEmpty() }
         return TitleShelves(lists.mapValues { (_, l) -> l.map { it.first } }, lists.mapValues { (_, l) -> l.count { it.third } }, isSettled = true)
     }
@@ -150,7 +158,12 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
     /** Brings the parts of TMDB's list that are missing or old. False when TMDB does not answer. */
     private suspend fun download(): Boolean = coroutineScope {
         val now = System.currentTimeMillis()
-        val due = kind.slices(Year.now().value).filter { now - fileOf(it).lastModified() > if (it.isRecent) KEEP_RECENT_MS else KEEP_MS }
+        // The answers of the versions before, which did not keep the posters.
+        File(dir, "answers.json").delete()
+        val due = kind.slices(Year.now().value).filter { slice ->
+            val file = fileOf(slice)
+            now - file.lastModified() > (if (slice.isRecent) KEEP_RECENT_MS else KEEP_MS) || runCatching { !TitleCatalogue.isCurrent(file.inputStream()) }.getOrDefault(true)
+        }
         val requests = Semaphore(AT_ONCE)
         val silent = AtomicInteger()
         val done = AtomicInteger()
@@ -180,9 +193,7 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
         val first = page(1) ?: return@coroutineScope null
         val rest = (2..first.optInt("total_pages").coerceAtMost(MAX_PAGES)).map { async { page(it) } }.awaitAll()
         if (null in rest) return@coroutineScope null
-        (listOf(first) + rest.filterNotNull()).flatMap { it.optJSONArray("results").objects() }.map { hit ->
-            KnownTitle(hit.optInt("id"), yearOf(hit) ?: 0, maskOf(hit), hit.optInt("vote_count"), namesIn(hit))
-        }
+        (listOf(first) + rest.filterNotNull()).flatMap { it.optJSONArray("results").objects() }.map(::titleOf)
     }
 
     /** Looks for the names the list does not have, a few at a time, each asked once. */
@@ -215,10 +226,31 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
         // "BR | Duna 4K": what is before and after the title goes only here, where a few names are read.
         val query = TitleNormalizer.normalize(MovieName.clean(title.title.name)).query.ifBlank { return TitleAnswer.MISSING }
         val folded = TitleCatalogue.fold(query)
-        index.catalogue.find(folded, title.year, kind.laterYears)?.let { return TitleAnswer(it, index.catalogue.namesOf(it.id)) }
+        index.catalogue.find(folded, title.year, kind.laterYears)?.let { return TitleAnswer(it, index.catalogue.namesOf(it.id), index.catalogue.posterOf(it.id).orEmpty()) }
+        if (kind.collections) Sequels.split(query)?.let { (base, number) ->
+            val parts = partsOf(base) ?: return null
+            Sequels.pick(base, number, title.year, parts)?.let { return TitleAnswers.answerOf(it) }
+        }
         val hits = ask("search/${kind.path}", mapOf("query" to query, "language" to LANGUAGE))?.let { it.optJSONArray("results").objects() } ?: return null
-        val found = hits.map { KnownTitle(it.optInt("id"), yearOf(it) ?: 0, maskOf(it), it.optInt("vote_count"), namesIn(it)) }
-        return TitleAnswers.pick(folded, title.year, found)
+        return TitleAnswers.pick(folded, title.year, hits.map(::titleOf))
+    }
+
+    private val collections = ConcurrentHashMap<String, List<KnownTitle>>()
+
+    /** The films of the collection called [base] in the order they came out, none without one; null when TMDB did not answer. */
+    private suspend fun partsOf(base: String): List<KnownTitle>? {
+        val key = TitleCatalogue.fold(base)
+        collections[key]?.let { return it }
+        // "Velozes e Furiosos" is "Velozes & Furiosos" there, and a search does not take one for the other.
+        val id = listOf(base, base.replace(AND, " & ")).distinct().firstNotNullOfOrNull { query ->
+            val hits = (ask("search/collection", mapOf("query" to query, "language" to LANGUAGE)) ?: return null).optJSONArray("results").objects()
+            hits.firstOrNull { hit -> listOf("name", "original_name").any { Sequels.isCollection(hit.optString(it), base) } }?.optInt("id")
+        }
+        val parts = if (id == null) emptyList() else {
+            (ask("collection/$id", mapOf("language" to LANGUAGE)) ?: return null).optJSONArray("parts").objects()
+                .filter { yearOf(it) != null }.sortedBy { it.optString(kind.dateField) }.map(::titleOf)
+        }
+        return parts.also { collections[key] = it }
     }
 
     private suspend fun ask(path: String, query: Map<String, String>): JSONObject? = try {
@@ -228,6 +260,11 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
     } catch (_: Exception) {
         null
     }
+
+    private fun titleOf(hit: JSONObject) = KnownTitle(
+        hit.optInt("id"), yearOf(hit) ?: 0, maskOf(hit), hit.optInt("vote_count"), namesIn(hit),
+        if (hit.isNull(POSTER)) "" else hit.optString(POSTER),
+    )
 
     private fun namesIn(hit: JSONObject): List<String> =
         kind.nameFields.map { TitleCatalogue.spaced(hit.optString(it)) }.filter { it.isNotEmpty() }.distinct()
@@ -270,6 +307,8 @@ abstract class TitleGenres<G : TitleGenre> internal constructor(
 
     private companion object {
         const val LANGUAGE = "pt-BR"
+        const val POSTER = "poster_path"
+        val AND = Regex(" e ", RegexOption.IGNORE_CASE)
         const val SLICE_FILE = ".bin"
         const val MAX_PAGES = 500
 

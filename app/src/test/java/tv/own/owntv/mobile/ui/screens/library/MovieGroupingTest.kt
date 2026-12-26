@@ -64,7 +64,24 @@ class MovieGroupingTest {
     @Test
     fun `the page offers every copy, not the remake`() {
         val found = listOf("A Viagem (2010) [DUB]", "A Viagem [LEG]", "A Viagem (1980)", "A Viagem de Chihiro")
-        assertEquals(found.take(2), MovieGrouping.copiesOf("A Viagem (2010) [DUB]", null, found, { it }, { null }))
+        val copies = MovieGrouping.copiesOf(found[0], found, { it }, { null })
+        assertEquals(found.take(1), copies.same)
+        assertEquals("with two years about, one without is not placed by guess", listOf("A Viagem [LEG]"), copies.unsure)
+        val alone = found - "A Viagem (1980)"
+        assertEquals(TitleCopies(alone.take(2)), MovieGrouping.copiesOf(alone[0], alone, { it }, { null }))
+        val open = MovieGrouping.copiesOf(found[1], found, { it }, { null })
+        assertEquals("its own page does not mix the two either", TitleCopies(listOf(found[1]), isDoubtful = true), open)
+        val told = MovieGrouping.copiesOf(found[0], found, { it }, { null }, numberOf = { if ("1980" in it) 1 else if ("Chihiro" in it) 3 else 2 })
+        assertEquals("its number places it", TitleCopies(found.take(2)), told)
+    }
+
+    @Test
+    fun `sources by language, those without an answer last`() {
+        val copies = TitleCopies(listOf("a [L]", "b", "c", "d"), listOf("e"))
+        val groups = sourceGroups(copies, MovieName::isSubtitled, best = { if (it == "c") 3 else 1 }, without = { it == "b" })
+        assertEquals(listOf("c", "d", "b"), groups[SourceGroup.DUBBED])
+        assertEquals(listOf(SourceGroup.DUBBED, SourceGroup.SUBTITLED, SourceGroup.NO_YEAR), groups.keys.toList())
+        assertEquals(setOf(SourceGroup.DUBBED), sourceGroups(TitleCopies(listOf("b")), MovieName::isSubtitled, { 1 }, { false }).keys)
     }
 
     @Test

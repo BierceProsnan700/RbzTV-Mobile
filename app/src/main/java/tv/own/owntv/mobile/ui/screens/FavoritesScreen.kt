@@ -53,6 +53,7 @@ import tv.own.owntv.mobile.ui.stage.StageStill
 import tv.own.owntv.mobile.ui.stage.StageTool
 import tv.own.owntv.mobile.ui.stage.stageText
 import java.text.SimpleDateFormat
+import tv.own.owntv.mobile.ui.components.titlePoster
 
 private enum class FavFilter { ALL, LIVE, MOVIES, SERIES }
 
@@ -77,10 +78,10 @@ fun FavoritesScreen(
 
     val showLive = (filter == FavFilter.ALL || filter == FavFilter.LIVE) && lists.live.isNotEmpty()
     val vod = when (filter) {
-        FavFilter.ALL -> lists.movies.map { VodFav(MediaType.MOVIE, it.id, it.name, it.posterUrl, it.rating) } +
-            lists.series.map { VodFav(MediaType.SERIES, it.id, it.name, it.posterUrl, it.rating) }
-        FavFilter.MOVIES -> lists.movies.map { VodFav(MediaType.MOVIE, it.id, it.name, it.posterUrl, it.rating) }
-        FavFilter.SERIES -> lists.series.map { VodFav(MediaType.SERIES, it.id, it.name, it.posterUrl, it.rating) }
+        FavFilter.ALL -> lists.movies.map { VodFav(MediaType.MOVIE, it.id, it.name, it.posterUrl, it.rating, it.year) } +
+            lists.series.map { VodFav(MediaType.SERIES, it.id, it.name, it.posterUrl, it.rating, it.year) }
+        FavFilter.MOVIES -> lists.movies.map { VodFav(MediaType.MOVIE, it.id, it.name, it.posterUrl, it.rating, it.year) }
+        FavFilter.SERIES -> lists.series.map { VodFav(MediaType.SERIES, it.id, it.name, it.posterUrl, it.rating, it.year) }
         FavFilter.LIVE -> emptyList()
     }
 
@@ -135,7 +136,8 @@ fun FavoritesScreen(
                 Row(Modifier.padding(horizontal = 8.dp).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { item ->
                         StagePoster(
-                            imageUrl = item.poster,
+                            imageUrl = titlePoster(item.type, item.name, item.year, item.poster),
+                            fallbackUrl = item.poster,
                             title = item.name,
                             subtitle = stringResource(if (item.type == MediaType.MOVIE) R.string.search_movie else R.string.search_series),
                             rating = item.rating?.takeIf { it > 0 }?.let(::formatRating),
@@ -162,7 +164,7 @@ fun FavoritesScreen(
     }
 }
 
-private data class VodFav(val type: MediaType, val id: Long, val name: String, val poster: String?, val rating: Double?)
+private data class VodFav(val type: MediaType, val id: Long, val name: String, val poster: String?, val rating: Double?, val year: Int?)
 
 private enum class HistTab(val type: MediaType) { LIVE(MediaType.LIVE), MOVIES(MediaType.MOVIE), SERIES(MediaType.SERIES) }
 

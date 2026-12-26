@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.inspector.MetadataRetriever
 import android.content.Context
+import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
@@ -31,10 +32,11 @@ import tv.own.owntv.core.network.StreamingHttpClient
 
 /** What reading the start of a stream told. */
 internal sealed interface ProbeAnswer {
-    data class Picture(val quality: StreamQuality) : ProbeAnswer
+    /** [seconds]: how long the video is, when it has an end. */
+    data class Picture(val quality: StreamQuality, val seconds: Int? = null) : ProbeAnswer
 
-    /** The server answered with a refusal: asking it again now would only make things worse. */
-    data object Refused : ProbeAnswer
+    /** The server answered with a refusal. [isBusy]: it takes no more from this account for now, whatever is asked. */
+    data class Refused(val isBusy: Boolean) : ProbeAnswer
 
     /** It answers, with something that has no picture to measure: a radio, or a format not read here. */
     data object Unreadable : ProbeAnswer
@@ -70,9 +72,9 @@ internal class SourceProbe(private val context: Context, private val http: Strea
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Refusal) {
-                ProbeAnswer.Refused
+                ProbeAnswer.Refused(e.code in BUSY)
             } catch (e: Exception) {
-                if (e.refusal() in REFUSALS) ProbeAnswer.Refused else ProbeAnswer.Nothing
+                e.refusal()?.takeIf { it in REFUSALS }?.let { ProbeAnswer.Refused(it in BUSY) } ?: ProbeAnswer.Nothing
             }
         } ?: ProbeAnswer.Nothing
     }
@@ -82,7 +84,7 @@ internal class SourceProbe(private val context: Context, private val http: Strea
         headers.forEach { (name, value) -> request.header(name, value) }
         val media = runInterruptible {
             http.client.newCall(request.build()).execute().use { response ->
-                if (response.code in REFUSALS) throw Refusal()
+                if (response.code in REFUSALS) throw Refusal(response.code)
                 if (!response.isSuccessful) return@use null
                 val source = response.body?.source() ?: return@use null
                 source.request(PLAYLIST_MAX)
@@ -105,15 +107,22 @@ internal class SourceProbe(private val context: Context, private val http: Strea
         } else {
             DefaultMediaSourceFactory(data).setLoadErrorHandlingPolicy(once)
         }
-        val picture = tracks(MetadataRetriever.Builder(context, item.build()).setMediaSourceFactory(sources).build()).picture()
-        return picture?.let { ProbeAnswer.Picture(it) } ?: ProbeAnswer.Unreadable
+        // Closed whatever happens, so the connection is given back before the next source is asked.
+        return MetadataRetriever.Builder(context, item.build()).setMediaSourceFactory(sources).build().use { retriever ->
+            val picture = answerOf(retriever.retrieveTrackGroups()).picture() ?: return@use ProbeAnswer.Unreadable
+            // The same reading tells it; a live stream has none.
+            val length = try {
+                answerOf(retriever.retrieveDurationUs())
+            } catch (_: ExecutionException) {
+                C.TIME_UNSET
+            }
+            ProbeAnswer.Picture(picture, (length / C.MICROS_PER_SECOND).toInt().takeIf { length != C.TIME_UNSET && it > 0 })
+        }
     }
 
-    /** Closed whatever happens, so the connection is given back before the next source is asked. */
-    private suspend fun tracks(retriever: MetadataRetriever): TrackGroupArray = retriever.use {
-        val future = it.retrieveTrackGroups()
+    private suspend fun <T> answerOf(future: ListenableFuture<T>): T {
         suspendCancellableCoroutine { wait -> future.addListener({ if (wait.isActive) wait.resume(Unit) }, Executor(Runnable::run)) }
-        future.get()
+        return future.get()
     }
 
     private fun TrackGroupArray.picture(): StreamQuality? {
@@ -130,7 +139,7 @@ internal class SourceProbe(private val context: Context, private val http: Strea
         return StreamQuality.of(f.width, f.height, f.frameRate.toDouble(), f.sampleMimeType, hdr)
     }
 
-    private class Refusal : Exception()
+    private class Refusal(val code: Int) : Exception()
 
     private fun Throwable.refusal(): Int? =
         generateSequence(this) { it.cause }.take(8).filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
@@ -142,6 +151,7 @@ internal class SourceProbe(private val context: Context, private val http: Strea
         const val PLAYLIST_MAX = 256L * 1024
 
         /** Not allowed, too many, and Xtream's own "busy" answers. */
-        val REFUSALS = setOf(401, 403, 429, 456, 458, 459, 509)
+        val BUSY = setOf(429, 456, 458, 459, 509)
+        val REFUSALS = BUSY + setOf(401, 403)
     }
 }

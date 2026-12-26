@@ -38,6 +38,7 @@ import tv.own.owntv.mobile.di.searchModule
 import tv.own.owntv.mobile.di.settingsModule
 import tv.own.owntv.mobile.di.shellModule
 import tv.own.owntv.mobile.di.sportsModule
+import tv.own.owntv.mobile.ui.AdultContent
 import tv.own.owntv.mobile.ui.theme.subtitleFontResource
 
 /**
@@ -222,6 +223,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = true) }
         tv.own.owntv.mobile.ui.components.ChannelLogos.start(this)
         tv.own.owntv.mobile.ui.screens.library.MovieLanguage.start(this)
+        tv.own.owntv.mobile.ui.AdultContent.start(this)
         tv.own.owntv.mobile.ui.screens.live.MainPlaylist.start(this)
         tv.own.owntv.mobile.ui.screens.live.CategoryMerges.start(this)
         tv.own.owntv.mobile.ui.screens.library.EpisodeLanguage.start(this)

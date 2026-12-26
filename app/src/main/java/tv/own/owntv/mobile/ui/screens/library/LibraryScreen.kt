@@ -60,6 +60,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.androidx.compose.koinViewModel
+import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.customize.CategoryRestorePlan
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.mobile.anime.AnimeGenre
@@ -99,6 +100,7 @@ import tv.own.owntv.mobile.ui.stage.StageSegmented
 import org.koin.compose.koinInject
 import tv.own.owntv.core.nav.MainSection
 import tv.own.owntv.core.nav.NavVisibility
+import tv.own.owntv.mobile.ui.components.titlePoster
 import tv.own.owntv.mobile.ui.stage.StageSheetHeader
 import tv.own.owntv.mobile.ui.stage.StageSizeBar
 import tv.own.owntv.mobile.ui.stage.StageTool
@@ -363,6 +365,7 @@ fun LibraryScreen(
                     items[index]?.let { item ->
                         VodListRow(
                             item = item,
+                            type = tab.mediaType(),
                             seasons = seasonCounts[item.id]?.takeIf { !movies && it > 0 },
                             progress = progressOf(item.id),
                             watched = item.id in watched,
@@ -387,7 +390,8 @@ fun LibraryScreen(
                 items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                     items[index]?.let { item ->
                         StagePoster(
-                            imageUrl = item.posterUrl,
+                            imageUrl = titlePoster(tab.mediaType(), item.name, item.year, item.posterUrl),
+                            fallbackUrl = item.posterUrl,
                             title = item.name,
                             // Tells a remake from the film it remakes.
                             subtitle = item.year?.takeIf { it > 0 }?.let(::formatYear),
@@ -557,7 +561,8 @@ private fun Shelves(
                     items(count = shown?.size ?: 0, key = { shown!![it].id }) { i ->
                         val item = shown!![i]
                         StagePoster(
-                            imageUrl = item.posterUrl,
+                            imageUrl = titlePoster(tab.mediaType(), item.name, item.year, item.posterUrl),
+                            fallbackUrl = item.posterUrl,
                             title = item.name,
                             subtitle = item.year?.takeIf { it > 0 }?.let(::formatYear),
                             rating = item.rating?.takeIf { it > 0 }?.let(::formatRating),
@@ -595,6 +600,7 @@ private val SHELF_HEIGHT = 194.dp
 @Composable
 private fun VodListRow(
     item: VodItem,
+    type: MediaType,
     seasons: Int?,
     progress: Float?,
     watched: Boolean,
@@ -619,7 +625,7 @@ private fun VodListRow(
     }
     StageRow(onClick = onClick, onLongClick = onLongClick, selected = selected, height = 92.dp) {
         AsyncImage(
-            item.posterUrl,
+            titlePoster(type, item.name, item.year, item.posterUrl),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(52.dp, 78.dp).clip(RoundedCornerShape(9.dp)).background(palette.cardSolid),

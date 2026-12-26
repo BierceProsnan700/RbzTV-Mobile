@@ -59,12 +59,10 @@
     <string name="rbz_main_playlist_line">Its categories lead. The others add only the channels it lacks</string>
     <string name="rbz_quality_measuring">Checking…</string>
     <string name="rbz_quality_no_answer">No answer</string>
-    <string name="rbz_quality_unknown">Not checked</string>
     <string name="rbz_quality_measure">Check quality of the rest</string>
     <string name="rbz_quality_measure_line">The picture may stop for a moment</string>
     <string name="rbz_source_best">Best source</string>
     <string name="rbz_source_stalls">Stalls</string>
-    <string name="rbz_source_offline">Offline</string>
     <string name="rbz_sources_offline">Offline sources</string>
     <string name="rbz_organize">Organize new categories</string>
     <string name="rbz_join_category">Join to another category</string>
@@ -141,4 +139,8 @@
     </plurals>
     <string name="rbz_season_only_subtitled">This season only has subtitled episodes</string>
     <string name="rbz_season_only_dubbed">This season only has dubbed episodes</string>
+    <string name="rbz_source_number">Source %1$s</string>
+    <string name="rbz_sources_no_year">No year</string>
+    <string name="rbz_sources_retry">Try again</string>
+    <string name="rbz_adult_content">Show adult content</string>
 </resources>

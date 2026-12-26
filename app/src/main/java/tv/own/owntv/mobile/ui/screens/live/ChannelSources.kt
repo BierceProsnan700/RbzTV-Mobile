@@ -20,6 +20,7 @@ import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sports.ChannelFacets
+import tv.own.owntv.mobile.ui.AdultContent
 
 /**
  * Adds to core's versions of a channel the copies [ChannelGrouping] left out of the lists, in every playlist
@@ -43,7 +44,7 @@ class ChannelSources(
         val ids = active.liveSourceIds.ifEmpty { return@withContext versions }
         val cust = customize.observeVisible(active.profileId, MediaType.LIVE).first()
         val categories = categoryDao.observe(ids, MediaType.LIVE).first()
-        val hidden = AdultCategoryClassifier.hiddenCategoryIds(categories, cust.hiddenCategories, profileDao.getById(active.profileId)?.isKids == true)
+        val hidden = AdultCategoryClassifier.hiddenCategoryIds(categories, cust.hiddenCategories, AdultContent.hides(profileDao.getById(active.profileId)))
         val names = categories.associate { it.id to ProviderTags.parse(it.name).name }
         val playlists = active.sources.associate { it.id to it.name }
 

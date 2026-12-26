@@ -111,6 +111,12 @@ object MobileIcons {
     }
     val Search: ImageVector by lazy { stage(StageGlyph.SEARCH) }
     val Refresh: ImageVector by lazy { stage(StageGlyph.REFRESH) }
+    val WifiOff: ImageVector by lazy {
+        glyph() {
+            arc(12f, 18f, 11.5f, -135f, 90f); arc(12f, 18f, 6.5f, -135f, 90f)
+            dot(12f, 18f, 1.4f); line(4f, 3.5f, 20f, 19.5f)
+        }
+    }
     val Sync: ImageVector by lazy {
         glyph() {
             arc(12f, 12f, 8.5f, -160f, 130f)

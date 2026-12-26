@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.mobile.movies.isGenre
+import tv.own.owntv.mobile.titles.TitleCatalogue
 import tv.own.owntv.mobile.titles.TitleIndex
 
 /** Which copies of a film the lists show. A film with no mark counts as dubbed: only subtitled ones say so. */
@@ -73,26 +74,36 @@ internal object MovieName {
     private val QUALITY = setOf("4k", "uhd", "fhd", "hd", "hdr", "1080p", "720p", "2160p")
 }
 
+/** The copies of a title: the [same] one for certain, and those [unsure] of which of its namesakes they are. */
+data class TitleCopies<T>(
+    val same: List<T>,
+    val unsure: List<T> = emptyList(),
+    /** The title itself is one of the unsure, and [same] are the others like it. */
+    val isDoubtful: Boolean = false,
+)
+
 /**
  * Shows a film once per list, however many copies the playlists carry: dubbed, subtitled, 4K. The film's page
  * offers them all ([copiesOf]).
  *
  * Copies share their number on TMDB, whatever each playlist calls them, as far as [index] is certain of it. Without
- * one they share the title without its marks, and their years must not disagree, so a remake stays apart. As in the
- * channel list, the first in order stands for the group, and an answer once given is kept.
+ * one they share the title without its marks, and their years must not disagree, so a remake stays apart. A copy
+ * without a year that may be the film or its remake belongs to neither: the film's page lists it apart, so a list
+ * leaves it out once it has shown one of them. A show's page has no such list, and there ([isFilm] false) it is
+ * shown on its own. As in the channel list, the first in order stands for the group, and an answer once given is kept.
  */
-internal class MovieGrouping(private val index: TitleIndex? = null) {
-    private class Group(var year: Int?, var tmdbId: Int)
+internal class MovieGrouping(private val index: TitleIndex? = null, private val isFilm: Boolean = true) {
+    private class Group(var year: Int?, var tmdbId: Int, val unsure: Boolean = false)
 
     private val groups = HashMap<String, MutableList<Group>>()
     private val byNumber = HashMap<Int, Group>()
     private val answers = HashMap<Long, Boolean>()
 
-    fun shows(id: Long, name: String, year: Int?): Boolean = shows(id, MovieName.key(name), TitleIndex.yearOf(name, year), index?.idOf(name, year) ?: 0)
-
-    /** The same of a name whose [key], own year and number are known. */
     @Synchronized
-    fun shows(id: Long, key: String, own: Int?, tmdbId: Int): Boolean = answers.getOrPut(id) {
+    fun shows(id: Long, name: String, year: Int?, poster: String? = null): Boolean = answers.getOrPut(id) {
+        val key = MovieName.key(name)
+        val own = TitleIndex.yearOf(name, year)
+        val tmdbId = index?.idOf(name, year, poster) ?: 0
         val numbered = byNumber[tmdbId]
         if (key.isEmpty()) return@getOrPut numbered == null
         val list = groups.getOrPut(key) { mutableListOf() }
@@ -101,7 +112,12 @@ internal class MovieGrouping(private val index: TitleIndex? = null) {
             if (numbered !in list) list += numbered
             return@getOrPut false
         }
-        val open = list.filter { it.tmdbId == 0 || tmdbId == 0 }
+        if (tmdbId == 0 && index?.namesakesOf(name, year).orEmpty().isNotEmpty()) {
+            val shown = if (isFilm) list.isEmpty() else list.none { it.unsure }
+            if (shown) list += Group(null, 0, unsure = true)
+            return@getOrPut shown
+        }
+        val open = list.filter { !it.unsure && (it.tmdbId == 0 || tmdbId == 0) }
         val group = open.firstOrNull { it.year == own } ?: open.firstOrNull { it.year == null || own == null }
         val shown = group ?: Group(own, tmdbId).also { list += it }
         if (shown.year == null) shown.year = own
@@ -116,16 +132,34 @@ internal class MovieGrouping(private val index: TitleIndex? = null) {
         /** Everywhere but the user's own lists, which hold the very copies they picked or played. */
         fun appliesTo(key: LiveKey): Boolean = key is LiveKey.All || key is LiveKey.Folder || key.isGenre
 
-        /** The copies of [name] among [found], itself included: those of its number on TMDB, else of its name and year. */
-        fun <T> copiesOf(name: String, year: Int?, found: List<T>, nameOf: (T) -> String, listedYear: (T) -> Int?, index: TitleIndex? = null): List<T> {
-            val key = MovieName.key(name)
-            val own = TitleIndex.yearOf(name, year)
-            val number = index?.idOf(name, year) ?: 0
-            return found.filter { c ->
-                val other = index?.idOf(nameOf(c), listedYear(c)) ?: 0
+        /**
+         * The copies of [title] among [found], itself included: those of its number on TMDB ([numberOf], 0 when not
+         * certain), else of its name and year. Where the name is of several films, by TMDB ([hasNamesakes]) or by the
+         * years the playlists give it, a copy that tells neither is unsure.
+         */
+        fun <T> copiesOf(
+            title: T,
+            found: List<T>,
+            nameOf: (T) -> String,
+            yearOf: (T) -> Int?,
+            numberOf: (T) -> Int = { 0 },
+            hasNamesakes: (T) -> Boolean = { false },
+        ): TitleCopies<T> {
+            val key = MovieName.key(nameOf(title))
+            fun ownYear(c: T) = TitleIndex.yearOf(nameOf(c), yearOf(c))
+            val named = found.filter { MovieName.key(nameOf(it)) == key }
+            val years = (named + title).mapNotNull(::ownYear)
+            val remade = years.isNotEmpty() && years.max() - years.min() > TitleCatalogue.YEARS_APART
+            fun isUnsure(c: T) = numberOf(c) == 0 && ownYear(c) == null && (remade || hasNamesakes(c))
+            val number = numberOf(title)
+            val year = ownYear(title)
+            val doubtful = isUnsure(title)
+            val same = found.filter { c ->
+                val other = numberOf(c)
                 if (number != 0 && other != 0) number == other
-                else MovieName.key(nameOf(c)) == key && TitleIndex.yearOf(nameOf(c), listedYear(c)).let { it == null || own == null || it == own }
+                else MovieName.key(nameOf(c)) == key && isUnsure(c) == doubtful && ownYear(c).let { it == null || year == null || it == year }
             }
+            return TitleCopies(same, if (doubtful) emptyList() else named.filter(::isUnsure), doubtful)
         }
     }
 }

@@ -72,6 +72,7 @@ class TitleCatalogueTest {
         val bytes = ByteArrayOutputStream().also { TitleCatalogue.write(listOf(title("Velozes & Furiosos", 2001, 2, 13000, "The Fast and the Furious")), it) }.toByteArray()
         val read = TitleCatalogue.read(ByteArrayInputStream(bytes)).single()
         assertEquals(listOf(last, 2001, 2, 13000), listOf(read.id, read.year, read.mask, read.votes))
+        assertTrue(TitleCatalogue.isCurrent(ByteArrayInputStream(bytes)))
         assertEquals(listOf("velozes e furiosos", "the fast and the furious"), read.names)
     }
 
@@ -80,7 +81,7 @@ class TitleCatalogueTest {
         assertEquals(listOf("F9 (2021)"), shown("F9 (2021)", "Velozes & Furiosos 9 [DUB]", "Velozes e Furiosos 9 (2021) 4K"))
         assertEquals(listOf("Duna (1984)", "Duna (2021)"), shown("Duna (1984)", "Duna (2021)", "Duna (2021) [LEG]"))
         val found = listOf("F9", "Velozes & Furiosos 9 [L]", "Velozes & Furiosos 8")
-        assertEquals(found.take(2), MovieGrouping.copiesOf("Velozes e Furiosos 9", null, found, { it }, { null }, index))
+        assertEquals(found.take(2), MovieGrouping.copiesOf(found[0], found, { it }, { null }, { index.idOf(it, null) }).same)
         assertEquals("the names to look for, without the word the playlist may write as &", listOf("velozes furiosos 9", "f9"), index.searchesFor(4))
     }
 
@@ -134,5 +135,95 @@ class TitleCatalogueTest {
         assertEquals("2026-12-31", shows.mapNotNull { it.query["first_air_date.lte"] }.max())
         assertEquals(listOf("pt-2020", "world-2026", "world-2025"), films.filter { it.isRecent }.map { it.name })
         assertEquals(listOf("pt-2020", "tr-2020", "ko-2020", "soap-2020", "world-2026", "world-2025"), shows.filter { it.isRecent }.map { it.name })
+    }
+
+    @Test
+    fun aSliceOfTheVersionBeforeIsStillRead() {
+        val bytes = ByteArrayOutputStream().also { out ->
+            java.io.DataOutputStream(out).run { writeInt(1); writeInt(7); writeShort(1994); writeInt(4); writeInt(20616); writeByte(1); writeUTF("o rei leao") }
+        }.toByteArray()
+        assertFalse(TitleCatalogue.isCurrent(ByteArrayInputStream(bytes)))
+        assertEquals(listOf("o rei leao"), TitleCatalogue.read(ByteArrayInputStream(bytes)).single().names)
+    }
+
+    private val remade = TitleCatalogue(
+        listOf(
+            KnownTitle(812, 1992, 1, 12509, listOf("aladdin"), "/cartoon.jpg"), KnownTitle(420817, 2019, 2, 11001, listOf("aladdin"), "/live.jpg"),
+            KnownTitle(343693, 1992, 4, 71, listOf("aladdin")), KnownTitle(597, 1997, 8, 26000, listOf("titanic"), "/ship.jpg"), KnownTitle(16535, 1953, 8, 200, listOf("titanic")),
+        ),
+    ).let { TitleIndex(it, emptyMap()) }
+
+    @Test
+    fun aTitleHardlyAnybodyKnowsDoesNotCloudTheOneMeant() {
+        assertEquals(812, remade.idOf("Aladdin (1992)", null))
+        assertEquals(597, remade.idOf("Titanic", null))
+        assertEquals(16535, remade.idOf("Titanic (1953)", null))
+        assertTrue(remade.namesakesOf("Titanic", null).isEmpty())
+        assertTrue(remade.namesakesOf("Aladdin", 1992).isEmpty())
+        assertEquals(listOf(812, 420817, 343693), remade.namesakesOf("Aladdin [L]", null).map { it.id })
+    }
+
+    @Test
+    fun thePosterTellsWhichOfTwoFilmsItIs() {
+        assertEquals(420817, remade.idOf("Aladdin", null, "https://image.tmdb.org/t/p/w600_and_h900_bestv2/live.jpg"))
+        assertEquals(0, remade.idOf("Aladdin", null, "http://server/live.jpg"))
+        assertEquals(0, remade.idOf("Aladdin", null, "https://image.tmdb.org/t/p/w500/other.jpg"))
+        assertEquals("/ship.jpg", remade.posterOf(597))
+        assertNull(remade.posterOf(343693))
+    }
+
+    @Test
+    fun aRemakeAndItsOriginalAreNeverJoinedByACopyWithoutAYear() {
+        val names = listOf("Aladdin", "Aladdin [L]", "Aladdin (1992)", "Aladdin (2019)", "Aladdin (2019) [L]")
+        fun shown(list: List<String>, isFilm: Boolean) = MovieGrouping(remade, isFilm).let { g -> list.filterIndexed { i, n -> g.shows(i.toLong(), n, null) } }
+        assertEquals(listOf("Aladdin", "Aladdin (1992)", "Aladdin (2019)"), shown(names, isFilm = true))
+        assertEquals("it is on the pages of the others", listOf("Aladdin (2019)", "Aladdin (1992)"), shown(listOf(names[3], names[0], names[2]), isFilm = true))
+        assertEquals("a show's page has nowhere to put it", listOf("Aladdin (2019)", "Aladdin", "Aladdin (1992)"), shown(listOf(names[3], names[0], names[1], names[2]), isFilm = false))
+        fun copies(of: String) = MovieGrouping.copiesOf(of, names, { it }, { null }, { remade.idOf(it, null) }, { remade.namesakesOf(it, null).isNotEmpty() })
+        assertEquals(listOf("Aladdin (2019)", "Aladdin (2019) [L]"), copies("Aladdin (2019)").same)
+        assertEquals(listOf("Aladdin", "Aladdin [L]"), copies("Aladdin (1992)").unsure)
+        assertEquals(listOf("Aladdin", "Aladdin [L]"), copies("Aladdin").same)
+    }
+
+    @Test
+    fun theLengthTellsWhichOfTwoFilmsItIs() {
+        val minutes = mapOf(812 to 90, 420817 to 128, 343693 to null)
+        assertEquals(812, FilmLengths.pick(88 * 60, minutes))
+        assertEquals(420817, FilmLengths.pick(127 * 60 + 40, minutes))
+        assertEquals(0, FilmLengths.pick(105 * 60, minutes))
+        assertEquals("two of nearly one length", 0, FilmLengths.pick(90 * 60, mapOf(1 to 90, 2 to 93)))
+        assertEquals(0, FilmLengths.pick(90 * 60, emptyMap()))
+    }
+
+    private fun parts(vararg films: Pair<String, Int>) = films.map { (name, year) -> title(name.substringBefore('|'), year, 1, original = name.substringAfter('|')) }
+
+    @Test
+    fun aNumberedFilmIsFoundInItsCollection() {
+        val lion = parts("O Rei Leão|The Lion King" to 1994, "O Rei Leão II: O Reino de Simba|The Lion King II: Simba's Pride" to 1998, "O Rei Leão 3: Hakuna Matata|The Lion King 1½" to 2004)
+        assertEquals(lion.map { it.id }, (1..3).map { Sequels.pick("O Rei Leao", it, null, lion)?.id })
+        assertNull(Sequels.pick("O Rei Leao", 4, null, lion))
+        assertNull("the year says otherwise", Sequels.pick("O Rei Leao", 1, 2019, lion))
+        val shrek = parts("Shrek" to 2001, "Shrek 2" to 2004, "Shrek Terceiro" to 2007, "Shrek Para Sempre" to 2010, "Shrek 5" to 2027)
+        assertEquals(shrek[2].id, Sequels.pick("Shrek", 3, null, shrek)?.id)
+        val wars = parts("Guerra nas Estrelas" to 1977, "O Império Contra-Ataca" to 1980, "O Retorno de Jedi" to 1983, "Star Wars: Episódio I - A Ameaça Fantasma" to 1999)
+        assertEquals(wars[3].id, Sequels.pick("Star Wars", 1, null, wars)?.id)
+        assertNull("they did not come out in the order of their numbers", Sequels.pick("Star Wars", 2, null, wars))
+        val potter = parts("Harry Potter e a Pedra Filosofal" to 2001, "Harry Potter e a Câmara Secreta" to 2002, "Harry Potter e as Relíquias da Morte: Parte 1" to 2010)
+        assertEquals(potter[0].id, Sequels.pick("Harry Potter", 1, null, potter)?.id)
+        val mob = parts("O Poderoso Chefão" to 1972, "O Poderoso Chefão: Parte II" to 1974)
+        assertEquals(mob[1].id, Sequels.pick("O Poderoso Chefao", 2, null, mob)?.id)
+        val men = parts("X-Men" to 2000, "X-Men 2" to 2003, "X-Men: O Confronto Final" to 2006)
+        assertEquals(men.map { it.id }, (1..3).map { Sequels.pick("X-Men", it, null, men)?.id })
+    }
+
+    @Test
+    fun aNumberedNameAndItsCollection() {
+        assertEquals("O Rei Leao" to 1, Sequels.split("O Rei Leao 1"))
+        assertEquals("Rocky" to 5, Sequels.split("Rocky V"))
+        assertNull(Sequels.split("1917"))
+        assertNull(Sequels.split("Blade Runner 2049"))
+        assertNull(Sequels.split("Aladdin"))
+        assertTrue(Sequels.isCollection("O Rei Leão: Coleção", "O Rei Leao") && Sequels.isCollection("Velozes & Furiosos: Coleção", "Velozes e Furiosos"))
+        assertFalse(Sequels.isCollection("O Rei Leão (Reboot): Coleção", "O Rei Leao") || Sequels.isCollection("Lego Star Wars", "Star Wars"))
     }
 }

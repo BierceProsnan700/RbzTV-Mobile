@@ -394,10 +394,7 @@ fun TrendingPosters(
         ) {
             itemsIndexed(items, key = { _, it -> it.stableKey }) { i, poster ->
                 StagePoster(
-                    imageUrl = when (poster) {
-                        is TrendingHomeItem.Movie -> poster.movie.posterUrl
-                        is TrendingHomeItem.Series -> poster.series.posterUrl
-                    } ?: trendingPoster(poster),
+                    imageUrl = trendingPoster(poster),
                     title = poster.snapshot.localizedTitle,
                     rating = poster.snapshot.rating?.takeIf { it > 0 }?.let { formatRating(it) },
                     selected = withTitle && i == shown,

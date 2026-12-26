@@ -51,10 +51,12 @@ import tv.own.owntv.core.content.SearchResults
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.live.ProviderTags
+import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.ui.stage.PlaylistMark
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
+import tv.own.owntv.mobile.ui.components.titlePoster
 import tv.own.owntv.mobile.ui.screens.home.formatRating
 import tv.own.owntv.mobile.ui.screens.home.groupedCountText
 import tv.own.owntv.mobile.ui.screens.live.channelTitle
@@ -229,13 +231,13 @@ private fun LazyListScope.results(
     if (shown.movies.isNotEmpty()) {
         if (headings) item(key = "h-movies") { GroupHeading(R.string.common_nav_movies, shown.movies.size, first = shown.channels.isEmpty() && shown.programmes.isEmpty()) }
         items(shown.movies, key = { "m" + it.id }) { m ->
-            VodResult(m.posterUrl, m.name, m.year ?: m.parsedYear, m.rating, m.categoryId?.let { categories[it] }, marks[m.sourceId]) { onMovie(m.id) }
+            VodResult(titlePoster(MediaType.MOVIE, m.name, m.year, m.posterUrl), m.name, m.year ?: m.parsedYear, m.rating, m.categoryId?.let { categories[it] }, marks[m.sourceId]) { onMovie(m.id) }
         }
     }
     if (shown.series.isNotEmpty()) {
         if (headings) item(key = "h-series") { GroupHeading(R.string.common_nav_series, shown.series.size, first = shown.channels.isEmpty() && shown.programmes.isEmpty() && shown.movies.isEmpty()) }
         items(shown.series, key = { "s" + it.id }) { s ->
-            VodResult(s.posterUrl, s.name, s.year ?: s.parsedYear, s.rating, s.categoryId?.let { categories[it] }, marks[s.sourceId]) { onSeries(s.id) }
+            VodResult(titlePoster(MediaType.SERIES, s.name, s.year, s.posterUrl), s.name, s.year ?: s.parsedYear, s.rating, s.categoryId?.let { categories[it] }, marks[s.sourceId]) { onSeries(s.id) }
         }
     }
 }

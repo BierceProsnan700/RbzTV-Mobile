@@ -440,8 +440,47 @@ abstract class AlertWatchTransform : AsmClassVisitorFactory<InstrumentationParam
     }
 }
 
+// --- adult folders ------------------------------------------------------------------------------
+//
+// Core hides them from a kids profile alone. Its search, its Home, the copies of a channel, the channels of a match
+// and the order of the categories ask AdultContent instead, which hides them until the user has them shown.
+abstract class AdultContentTransform : AsmClassVisitorFactory<InstrumentationParameters.None> {
+
+    override fun isInstrumentable(classData: ClassData): Boolean = classData.className in setOf(
+        "tv.own.owntv.core.content.SearchReader",
+        "tv.own.owntv.core.home.HomeFeedReader",
+        "tv.own.owntv.core.live.ChannelVersions\$of\$2",
+        "tv.own.owntv.core.sports.RoomWatchData",
+        "tv.own.owntv.core.customize.CategoryRailEditor",
+    )
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val api = instrumentationContext.apiVersion.get()
+        val profile = "tv/own/owntv/core/database/entity/ProfileEntity"
+        val self = classContext.currentClassData.className
+        var done = false
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor =
+                object : MethodVisitor(api, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                    override fun visitMethodInsn(opcode: Int, owner: String, name: String, descriptor: String, isInterface: Boolean) {
+                        if (owner == profile && name == "isKids") {
+                            done = true
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "tv/own/owntv/mobile/ui/AdultContent", "hides", "(L$profile;)Z", false)
+                        } else super.visitMethodInsn(opcode, owner, name, descriptor, isInterface)
+                    }
+                }
+
+            override fun visitEnd() {
+                check(done) { "$self changed: isKids was not reached" }
+                super.visitEnd()
+            }
+        }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
+        variant.instrumentation.transformClassesWith(AdultContentTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(BrazilLeaguesTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(SeriesEntriesTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(TrendingM3uTransform::class.java, InstrumentationScope.ALL) {}

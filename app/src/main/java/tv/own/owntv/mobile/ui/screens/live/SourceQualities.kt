@@ -44,6 +44,9 @@ class SourceQualities(
     private val health: SourceHealthStore,
 ) {
     private val prefs = context.getSharedPreferences("rbztv_quality", Context.MODE_PRIVATE)
+
+    /** How many seconds the films measured have, under the same key. */
+    private val lengths = context.getSharedPreferences("rbztv_length", Context.MODE_PRIVATE)
     private val probe = SourceProbe(context, http)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _known = MutableStateFlow<Map<String, StreamQuality>>(emptyMap())
@@ -67,6 +70,12 @@ class SourceQualities(
 
     fun of(channel: ChannelEntity): StreamQuality? = _known.value[keyOf(channel.streamUrl)]
 
+    /** How many seconds the video of this link has; null until measured. */
+    fun lengthOf(url: String): Int? = lengths.getInt(keyOf(url), 0).takeIf { it > 0 }
+
+    /** Did not answer the last time, and is not asked again yet. */
+    fun isOffline(channel: ChannelEntity): Boolean = health.isOffline(channel.streamUrl)
+
     /** What the player shows of [channel]. A stream that adapts to the network is remembered at its best. */
     fun watched(channel: ChannelEntity, quality: StreamQuality) {
         health.works(channel.streamUrl)
@@ -87,14 +96,15 @@ class SourceQualities(
     /**
      * Which of [channels] still have no measure and may be read now, or only if the user asks, beside [playing].
      * [opened]: the user is looking at these sources, which asks for them on mobile data too. Many VPNs count as that.
+     * [again] and [lengthOf]: see [measure].
      */
-    internal suspend fun plan(channels: List<ChannelEntity>, playing: ChannelEntity?, opened: Boolean = false): Map<ChannelEntity, MeasureWhen> = withContext(Dispatchers.IO) {
+    internal suspend fun plan(channels: List<ChannelEntity>, playing: ChannelEntity?, opened: Boolean = false, again: Boolean = false, lengthOf: Set<Long> = emptySet()): Map<ChannelEntity, MeasureWhen> = withContext(Dispatchers.IO) {
         val inUse = listOfNotNull(playing?.streamUrl) + runCatching { recordings.observeRunning().first().map { it.streamUrl } }.getOrDefault(emptyList())
         val sources = channels.map { it.sourceId }.distinct().associateWith { sourceDao.getById(it) }
         // On mobile data nothing is downloaded that was not asked for.
         val metered = dataSaver.isMetered()
         val sparing = metered && settings.dataSaverNow()
-        channels.filter { it.id != playing?.id && isDue(it) }.associateWith { ch ->
+        channels.filter { it.id != playing?.id && isDue(it, again, it.id in lengthOf) }.associateWith { ch ->
             val source = sources[ch.sourceId]
             val direct = source != null && !urls.needsResolve(source) && ch.drmConfig == null && ch.streamUrl.startsWith("http", ignoreCase = true)
             val decided = MeasureRules.of(MeasureCandidate(ch.id, ch.streamUrl, source?.maxConnections ?: 0, direct), inUse)
@@ -107,21 +117,31 @@ class SourceQualities(
     }
 
     /** Never measured, or failed before and its wait is over. One that is offline is left alone until then. */
-    private fun isDue(channel: ChannelEntity): Boolean =
-        !health.isOffline(channel.streamUrl) && (of(channel) == null || health.of(channel.streamUrl).failures > 0)
+    private fun isDue(channel: ChannelEntity, again: Boolean, asksLength: Boolean): Boolean =
+        (again || !health.isOffline(channel.streamUrl)) &&
+            (of(channel) == null || health.of(channel.streamUrl).failures > 0 || (asksLength && lengthOf(channel.streamUrl) == null))
 
     private val oneAtATime = Mutex()
 
-    /** Reads [channels] one at a time, a server that refuses being left alone from then on. */
-    suspend fun measure(channels: List<ChannelEntity>, onState: (Long, MeasureState?) -> Unit = { _, _ -> }) = withContext(Dispatchers.IO) {
-        oneAtATime.withLock { readAll(channels, onState) }
+    /**
+     * Reads [channels] one at a time, a server that keeps refusing being left alone from then on. [again]: those that
+     * did not answer too, without waiting for their time. [lengthOf]: the ones read for their length alone if need be.
+     */
+    suspend fun measure(
+        channels: List<ChannelEntity>,
+        again: Boolean = false,
+        lengthOf: Set<Long> = emptySet(),
+        onState: (Long, MeasureState?) -> Unit = { _, _ -> },
+    ) = withContext(Dispatchers.IO) {
+        oneAtATime.withLock { readAll(channels, again, lengthOf, onState) }
     }
 
-    private suspend fun readAll(channels: List<ChannelEntity>, onState: (Long, MeasureState?) -> Unit) {
+    private suspend fun readAll(channels: List<ChannelEntity>, again: Boolean, lengthOf: Set<Long>, onState: (Long, MeasureState?) -> Unit) {
         val refusing = HashSet<String>()
+        val refusals = HashMap<String, Int>()
         var last: String? = null
         for (ch in channels) {
-            if (!isDue(ch)) continue
+            if (!isDue(ch, again, ch.id in lengthOf)) continue
             val host = SourceFallback.hostOf(ch.streamUrl)
             if (host in refusing) {
                 onState(ch.id, MeasureState.NO_ANSWER)
@@ -134,8 +154,19 @@ class SourceQualities(
             val source = sourceDao.getById(ch.sourceId)
             val headers = StreamHeaders.decode(SourceOverrides.headersWithReferer(ch.httpHeaders, source))
             when (val answer = probe.read(ch.streamUrl, source?.userAgent, headers)) {
-                is ProbeAnswer.Picture -> { health.works(ch.streamUrl); keep(ch.streamUrl, answer.quality); onState(ch.id, null) }
-                ProbeAnswer.Refused -> { refusing += host; onState(ch.id, MeasureState.NO_ANSWER) }
+                is ProbeAnswer.Picture -> {
+                    health.works(ch.streamUrl)
+                    answer.seconds?.let { lengths.edit().putInt(keyOf(ch.streamUrl), it).apply() }
+                    keep(ch.streamUrl, answer.quality)
+                    onState(ch.id, null)
+                }
+                is ProbeAnswer.Refused -> {
+                    // One video refused says little of the others there; two in a row do.
+                    val times = (refusals[host] ?: 0) + 1
+                    refusals[host] = times
+                    if (answer.isBusy || times >= REFUSALS_TAKEN) refusing += host
+                    onState(ch.id, MeasureState.NO_ANSWER)
+                }
                 ProbeAnswer.Unreadable -> { health.works(ch.streamUrl); onState(ch.id, null) }
                 ProbeAnswer.Nothing -> {
                     // Without internet nothing answers, and that says nothing of the source.
@@ -169,6 +200,7 @@ class SourceQualities(
 
         private const val KEEP_MS = 14L * 24 * 60 * 60 * 1000
         private const val SAME_SERVER_MS = 1_500L
+        private const val REFUSALS_TAKEN = 2
 
         private const val KEY_BYTES = 12
         private const val HEX = "0123456789abcdef"

@@ -73,6 +73,7 @@ import tv.own.owntv.mobile.ui.components.ContentActionsMenu
 import tv.own.owntv.mobile.ui.components.ContentTarget
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.rememberClockTick
+import tv.own.owntv.mobile.ui.components.titlePoster
 import tv.own.owntv.mobile.ui.player.rememberResumeGate
 import tv.own.owntv.mobile.ui.screens.ObeyScrollToTop
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
@@ -335,7 +336,7 @@ fun HomeScreen(
                     HomeRow.FAVORITE_MOVIES -> PosterRow(
                         title = stringResource(R.string.home_row_favorite_movies),
                         posters = state.favoriteMovies.map { m ->
-                            HomePoster(ContentTarget(MediaType.MOVIE, m.id, m.name, m.posterUrl), m.posterUrl, m.rating, progress = movieProgress[m.id])
+                            HomePoster(ContentTarget(MediaType.MOVIE, m.id, m.name, m.posterUrl), m.posterUrl, m.rating, m.year, progress = movieProgress[m.id])
                         },
                         onOpen = { onOpenMovie(it.id) },
                         onMenu = { menuFor = it },
@@ -343,7 +344,7 @@ fun HomeScreen(
                     HomeRow.FAVORITE_SERIES -> PosterRow(
                         title = stringResource(R.string.home_row_favorite_series),
                         posters = state.favoriteSeries.map { s ->
-                            HomePoster(ContentTarget(MediaType.SERIES, s.id, s.name, s.posterUrl), s.posterUrl, s.rating, progress = seriesProgress[s.id])
+                            HomePoster(ContentTarget(MediaType.SERIES, s.id, s.name, s.posterUrl), s.posterUrl, s.rating, s.year, progress = seriesProgress[s.id])
                         },
                         onOpen = { onOpenSeries(it.id) },
                         onMenu = { menuFor = it },
@@ -556,7 +557,7 @@ private fun KeepWatchingRow(
 }
 
 /** A poster on a Home row: what it is, its picture and rating, and how far in (0..1) it has been watched. */
-private data class HomePoster(val target: ContentTarget, val posterUrl: String?, val rating: Double?, val progress: Float?)
+private data class HomePoster(val target: ContentTarget, val posterUrl: String?, val rating: Double?, val year: Int?, val progress: Float?)
 
 /**
  * Favourite films or shows: 104 dp posters with the rating, the watch progress and ✓ once watched
@@ -575,7 +576,8 @@ private fun PosterRow(
             items(posters, key = { it.target.id }) { poster ->
                 val watched = (poster.progress ?: 0f) >= WATCHED_FRACTION
                 StagePoster(
-                    imageUrl = poster.posterUrl,
+                    imageUrl = titlePoster(poster.target.type, poster.target.title, poster.year, poster.posterUrl),
+                    fallbackUrl = poster.posterUrl,
                     title = poster.target.title,
                     rating = poster.rating?.takeIf { it > 0 }?.let { formatRating(it) },
                     watched = watched,
@@ -603,7 +605,8 @@ private fun ContinueRow(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 18.dp)) {
             items(items, key = { it.stableKey }) { item ->
                 StagePoster(
-                    imageUrl = item.posterUrl,
+                    imageUrl = titlePoster(type, item.containerTitle ?: item.title, null, item.posterUrl),
+                    fallbackUrl = item.posterUrl,
                     title = item.title,
                     subtitle = item.subtitle,
                     progress = item.durationMs.takeIf { it > 0 && item.positionMs > 0 }?.let { item.positionMs.toFloat() / it },

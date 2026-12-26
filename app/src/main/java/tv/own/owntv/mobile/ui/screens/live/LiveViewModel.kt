@@ -79,6 +79,7 @@ import tv.own.owntv.core.stalker.StreamUrlResolver
 import tv.own.owntv.core.sync.work.CatalogSyncScheduler
 import tv.own.owntv.core.ui.stage.PlaylistMark
 import tv.own.owntv.core.util.throttleLatest
+import tv.own.owntv.mobile.ui.AdultContent
 import tv.own.owntv.mobile.ui.components.ReorderItem
 import tv.own.owntv.mobile.ui.shell.StartupLiveSelection
 
@@ -170,13 +171,13 @@ class LiveViewModel(
 
     /**
      * Category DB ids this profile does not see — its hidden categories, plus every adult category
-     * when the profile is a kids one. Resolved to ids so All / History / Catch-up can drop those
+     * unless the user has them shown. Resolved to ids so All / History / Catch-up can drop those
      * channels too, exactly as the TV app does: hiding a group has to hide its channels everywhere,
      * not just remove its chip.
      */
     private val hiddenCategoryIds: StateFlow<Set<Long>> =
-        combine(liveCategories, custom, ctx.flatMapLatest { profileDao.observeById(it.profileId) }) { cats, cust, profile ->
-            AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, profile?.isKids == true)
+        combine(liveCategories, custom, ctx.flatMapLatest { AdultContent.hiddenFor(profileDao.observeById(it.profileId)) }) { cats, cust, noAdults ->
+            AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, noAdults)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     private val folderContextKeys: StateFlow<Map<Long, String>> = liveCategories
@@ -216,8 +217,8 @@ class LiveViewModel(
             customize.visibleOnceRead(c.profileId, MediaType.LIVE).filterNotNull(),
             combine(sortMode, shownLiveBuiltIns(settings.liveBuiltIns, channelDao, c.liveSourceIds)) { sort, builtIns -> sort to builtIns },
             channelDao.lockAwareCatchupCount(c.liveSourceIds.ifEmpty { listOf(-1L) }, sealedCategoryIds).distinctUntilChanged(),
-            profileDao.observeById(c.profileId),
-        ) { cats, cust, (sort, builtIns), catchupCount, profile -> c to buildCategories(cats, cust, sort, builtIns, catchupCount, profile) }
+            AdultContent.hiddenFor(profileDao.observeById(c.profileId)),
+        ) { cats, cust, (sort, builtIns), catchupCount, noAdults -> c to buildCategories(cats, cust, sort, builtIns, catchupCount, noAdults) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to emptyList())
 
     /**
@@ -258,11 +259,11 @@ class LiveViewModel(
         sort: SettingsRepository.SortMode,
         builtIns: tv.own.owntv.core.live.LiveBuiltIns,
         catchupCount: Int,
-        profile: tv.own.owntv.core.database.entity.ProfileEntity?,
+        noAdults: Boolean,
     ): List<LiveCategory> = run {
         val folders = cats.railCategories(
             cust,
-            kids = profile?.isKids == true,
+            kids = noAdults,
             alphabetical = sort == SettingsRepository.SortMode.ALPHA,
         )
         buildList {

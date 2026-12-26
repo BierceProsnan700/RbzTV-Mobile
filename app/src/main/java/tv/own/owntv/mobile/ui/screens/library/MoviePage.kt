@@ -23,7 +23,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -34,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -48,12 +48,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import tv.own.owntv.mobile.ui.stage.StageTool
-import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.metadata.HeadlineTitle
 import tv.own.owntv.core.metadata.MetadataCast
 import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.metadata.TrailerKeys
+import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.downloadActionFor
@@ -61,6 +61,7 @@ import tv.own.owntv.mobile.ui.components.icon
 import tv.own.owntv.mobile.ui.components.jsonList
 import tv.own.owntv.mobile.ui.components.label
 import tv.own.owntv.mobile.ui.components.onTap
+import tv.own.owntv.mobile.ui.components.titlePoster
 import tv.own.owntv.mobile.ui.player.rememberResumeGate
 import tv.own.owntv.mobile.ui.screens.home.durationText
 import tv.own.owntv.mobile.ui.screens.home.formatCount
@@ -69,7 +70,6 @@ import tv.own.owntv.mobile.ui.screens.home.formatYear
 import tv.own.owntv.mobile.ui.screens.live.LiveTuner
 import tv.own.owntv.mobile.ui.screens.live.SourceMeasuring
 import tv.own.owntv.mobile.ui.screens.live.SourceQualities
-import tv.own.owntv.mobile.ui.screens.live.StreamQuality
 import tv.own.owntv.mobile.ui.shell.LocalTitleChrome
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
@@ -150,7 +150,10 @@ internal fun MoviePage(
     val resumeGate = rememberResumeGate()
 
     val title = HeadlineTitle.of(MovieName.clean(film.name))
-    val copies by produceState(emptyList<MovieEntity>(), film.id) { value = library.copiesOf(film) }
+    val versions = koinInject<VodCopies>()
+    var copies by remember(film.id) { mutableStateOf(TitleCopies(listOf(film))) }
+    LaunchedEffect(film.id) { copies = versions.allOf(film) }
+    var sourcesOpen by remember(film.id) { mutableStateOf(false) }
     // Read from the videos themselves, whatever the names claim. It ends with the page.
     val qualities = koinInject<SourceQualities>()
     val known by qualities.known.collectAsStateWithLifecycle()
@@ -158,7 +161,12 @@ internal fun MoviePage(
     val mayMeasure by vm.mayMeasure.collectAsStateWithLifecycle(false)
     val live by koinInject<LiveTuner>().channel.collectAsStateWithLifecycle()
     LaunchedEffect(measuring, copies, measuring.requested, mayMeasure) {
-        if (mayMeasure && copies.isNotEmpty()) measuring.read(copies.map { SourceQualities.sourceOf(it) }, playing = live)
+        if (!mayMeasure) return@LaunchedEffect
+        val all = (listOf(film) + copies.same + copies.unsure).distinctBy { it.id }
+        // Of two films with one name, how long the video is may tell which one a copy is.
+        val unplaced = if (copies.isDoubtful) copies.same else copies.unsure
+        measuring.read(all.map { SourceQualities.sourceOf(it) }, playing = live, lengthOf = unplaced.mapTo(HashSet()) { it.id })
+        if (unplaced.isNotEmpty()) copies = versions.allOf(film)
     }
     val tmdbWins = page.tmdbWins
     val plot = listOf(meta?.overview, film.plot).let { if (tmdbWins) it else it.reversed() }.firstOrNull { !it.isNullOrBlank() }
@@ -211,12 +219,25 @@ internal fun MoviePage(
                 film.durationSecs?.takeIf { it >= 60 }?.let { durationText(it / 60L) },
             ),
             rating = rating?.let(::formatRating),
-            tags = known[remember(film.streamUrl) { SourceQualities.keyOf(film.streamUrl) }]?.badges.orEmpty(),
+            tags = listOfNotNull(
+                when {
+                    MovieName.isSubtitled(film.name) -> stringResource(R.string.rbz_subtitled_tag)
+                    MovieName.isDubbed(film.name) || copies.same.any { MovieName.isSubtitled(it.name) } -> stringResource(R.string.rbz_dubbed_tag)
+                    else -> null
+                },
+            ) + known[remember(film.streamUrl) { SourceQualities.keyOf(film.streamUrl) }]?.badges.orEmpty(),
         )
         plot?.let {
             Text(it, style = stageText(13f, 500, lineHeight = 1.5f), color = palette.body, modifier = Modifier.padding(top = 10.dp))
         }
-        if (copies.size > 1) MovieCopies(copies, film.id, known, measuring, onCopy)
+        val sources = copies.same.size + copies.unsure.size
+        if (sources > 1) StageTool(
+            onClick = { sourcesOpen = true },
+            label = pluralStringResource(R.plurals.rbz_copies, sources, formatCount(sources)),
+            icon = MobileIcons.Layers,
+            trailingIcon = MobileIcons.KeyboardArrowDown,
+            modifier = Modifier.padding(top = 16.dp),
+        )
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StageButton(
                 onClick = { resumeGate(progress?.takeIf { it.durationMs > 1L }?.positionMs ?: 0L) { vm.play(it, onPlay) } },
@@ -266,7 +287,8 @@ internal fun MoviePage(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 page.more.forEach { other ->
                     StagePoster(
-                        imageUrl = other.posterUrl,
+                        imageUrl = titlePoster(MediaType.MOVIE, other.name, other.year, other.posterUrl),
+                        fallbackUrl = other.posterUrl,
                         title = MovieName.clean(other.name),
                         rating = other.rating?.takeIf { it > 0 }?.let(::formatRating),
                         onClick = { onOpenItem(LibraryTab.MOVIES, other.id) },
@@ -279,6 +301,7 @@ internal fun MoviePage(
         }
     }
 
+    if (sourcesOpen) FilmSourcesSheet(copies, film.id, known, measuring, onPick = onCopy, onDismiss = { sourcesOpen = false })
     if (menuOpen) {
         VodMenu(
             item = VodItem(
@@ -299,47 +322,6 @@ internal fun MoviePage(
             vm = library,
             onDismiss = { menuOpen = false },
         )
-    }
-}
-
-/** What tells copies apart by their names: "Dublado", "Legendado", "Dublado 2". One without a mark is dubbed where others are subtitled. */
-@Composable
-private fun languageLabels(names: List<String>): List<String> {
-    val dubbed = stringResource(R.string.rbz_dubbed)
-    val subtitled = stringResource(R.string.rbz_subtitled)
-    val other = stringResource(R.string.rbz_version)
-    val anySubtitled = names.any(MovieName::isSubtitled)
-    val labels = names.map { name ->
-        when {
-            MovieName.isSubtitled(name) -> subtitled
-            anySubtitled || MovieName.isDubbed(name) -> dubbed
-            else -> other
-        }
-    }
-    return labels.mapIndexed { i, label -> labels.take(i + 1).count { it == label }.let { n -> if (n == 1) label else label + " " + formatCount(n) } }
-}
-
-/** The film's copies as chips over Play, each with the quality [known] of its video; [measuring] says what is known of the rest. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MovieCopies(copies: List<MovieEntity>, open: Long, known: Map<String, StreamQuality>, measuring: SourceMeasuring, onCopy: (Long) -> Unit) {
-    val labels = languageLabels(copies.map { it.name })
-    val sep = stringResource(R.string.content_epg_bits_separator)
-    FlowRow(
-        Modifier.padding(top = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        copies.forEachIndexed { i, c ->
-            val quality = known[remember(c.streamUrl) { SourceQualities.keyOf(c.streamUrl) }]
-            StageTool(
-                onClick = { onCopy(c.id) },
-                label = labels[i],
-                value = quality?.badges?.joinToString(sep) ?: measuring.textOf(c.id),
-                on = c.id == open,
-            )
-        }
-        if (measuring.asks) StageTool(onClick = measuring::request, label = stringResource(R.string.rbz_quality_measure), icon = MobileIcons.Refresh)
     }
 }
 

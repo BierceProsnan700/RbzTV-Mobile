@@ -58,6 +58,7 @@ import tv.own.owntv.core.repository.ActiveProfileSources
 import tv.own.owntv.core.epg.GuideMatches
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.mobile.ui.AdultContent
 import tv.own.owntv.mobile.ui.screens.live.LiveTuner
 import java.util.Calendar
 
@@ -158,8 +159,8 @@ class GuideViewModel(
 
     /** Categories this profile does not see — hidden ones, and every adult one for a kids profile. */
     private val hiddenCategoryIds: StateFlow<Set<Long>> =
-        combine(liveCategories, custom, ctx.flatMapLatest { profileDao.observeById(it.profileId) }) { cats, cust, profile ->
-            AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, profile?.isKids == true)
+        combine(liveCategories, custom, ctx.flatMapLatest { AdultContent.hiddenFor(profileDao.observeById(it.profileId)) }) { cats, cust, noAdults ->
+            AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, noAdults)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     private val folderContextKeys: StateFlow<Map<Long, String>> = liveCategories

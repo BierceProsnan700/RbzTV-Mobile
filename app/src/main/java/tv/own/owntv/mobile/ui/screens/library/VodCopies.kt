@@ -17,9 +17,13 @@ import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.mobile.titles.FilmLengths
+import tv.own.owntv.mobile.titles.KnownTitle
 import tv.own.owntv.mobile.titles.MovieGenres
 import tv.own.owntv.mobile.titles.SeriesGenres
 import tv.own.owntv.mobile.titles.TitleIndex
+import tv.own.owntv.mobile.ui.AdultContent
+import tv.own.owntv.mobile.ui.screens.live.SourceQualities
 
 /** The other copies of a film or a show, in every playlist in use, that the profile may see. */
 class VodCopies(
@@ -32,22 +36,38 @@ class VodCopies(
     private val customize: CustomizationStore,
     private val movieGenres: MovieGenres,
     private val seriesGenres: SeriesGenres,
+    private val qualities: SourceQualities,
+    private val lengths: FilmLengths,
 ) {
-    /** The other copies of [film] in its language, best picture first. */
+    /** The other copies of [film] in its language, best picture first. One that may be another film is none. */
     suspend fun ofFilm(film: MovieEntity): List<MovieEntity> {
         val subtitled = MovieName.isSubtitled(film.name)
+        return allOf(film).same.filter { it.id != film.id && MovieName.isSubtitled(it.name) == subtitled }.sortedByDescending { it.qualityRank }
+    }
+
+    /** Every copy of [film], itself included. */
+    suspend fun allOf(film: MovieEntity): TitleCopies<MovieEntity> {
         val index = movieGenres.index()
-        return find(MediaType.MOVIE, film.name, film.year, index, { words, ids -> movieDao.searchListFts(words, ids, LOOKED_AT) }, { it.id }, { CustomizeKeys.movie(it) }, { it.categoryId })
-            .let { MovieGrouping.copiesOf(film.name, film.year, it, { m -> m.name }, { m -> m.year }, index) }
-            .filter { it.id != film.id && MovieName.isSubtitled(it.name) == subtitled }
-            .sortedByDescending { it.qualityRank }
+        val found = find(MediaType.MOVIE, film.name, film.year, index, { words, ids -> movieDao.searchListFts(words, ids, LOOKED_AT) }, { it.id }, { CustomizeKeys.movie(it) }, { it.categoryId })
+            .let { list -> if (list.any { it.id == film.id }) list else list + film }
+        val namesakes = found.associate { it.id to index.namesakesOf(it.name, it.year) }
+        val numbers = found.associate { it.id to (index.idOf(it.name, it.year, it.posterUrl).takeIf { id -> id != 0 } ?: byLength(it, namesakes.getValue(it.id))) }
+        return MovieGrouping.copiesOf(film, found, { it.name }, { it.year }, { numbers[it.id] ?: 0 }, { namesakes[it.id].orEmpty().isNotEmpty() })
+    }
+
+    private suspend fun byLength(film: MovieEntity, namesakes: List<KnownTitle>): Int {
+        if (namesakes.isEmpty()) return 0
+        val seconds = film.durationSecs?.takeIf { it > 0 } ?: qualities.lengthOf(film.streamUrl) ?: return 0
+        return lengths.idOf(seconds, namesakes)
     }
 
     /** The other entries of [show] ("Show" and "Show [L]"), in any language. */
     suspend fun ofShow(show: SeriesEntity): List<SeriesEntity> {
         val index = seriesGenres.index()
         return find(MediaType.SERIES, show.name, show.year, index, { words, ids -> seriesDao.searchListFts(words, ids, LOOKED_AT) }, { it.id }, { CustomizeKeys.series(it) }, { it.categoryId })
-            .let { MovieGrouping.copiesOf(show.name, show.year, it, { s -> s.name }, { s -> s.year }, index) }
+            .let { found ->
+                MovieGrouping.copiesOf(show, found, { it.name }, { it.year }, { index.idOf(it.name, it.year, it.posterUrl) }, { index.namesakesOf(it.name, it.year).isNotEmpty() }).same
+            }
             .filter { it.id != show.id }
     }
 
@@ -67,7 +87,7 @@ class VodCopies(
         // A category a lock keeps shut counts as hidden here.
         val cust = customize.observeVisible(active.profileId, type).first()
         val hidden = AdultCategoryClassifier.hiddenCategoryIds(
-            categoryDao.observe(ids, type).first(), cust.hiddenCategories, profileDao.getById(active.profileId)?.isKids == true,
+            categoryDao.observe(ids, type).first(), cust.hiddenCategories, AdultContent.hides(profileDao.getById(active.profileId)),
         )
         searches.flatMap { search(it, ids) }.distinctBy(itemId).filter { itemKey(it) !in cust.hiddenItems && (categoryOf(it) == null || categoryOf(it) !in hidden) }
     }

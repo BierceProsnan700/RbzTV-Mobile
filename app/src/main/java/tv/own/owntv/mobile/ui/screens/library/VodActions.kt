@@ -62,6 +62,7 @@ import tv.own.owntv.mobile.ui.components.TmdbDetailsSheet
 import tv.own.owntv.mobile.ui.components.movieDetails
 import tv.own.owntv.mobile.ui.components.seriesDetails
 import tv.own.owntv.mobile.ui.components.sheetListHeight
+import tv.own.owntv.mobile.ui.components.titlePoster
 
 /** Which follow-up the sheet handed off to. Only ever one at a time. */
 private enum class VodDialog { MOVE, MOVE_TO_CATEGORY, NEW_CATEGORY, DETAILS, TMDB_NAME, SUBTITLES, DOWNLOAD_ALL }
@@ -321,7 +322,7 @@ fun VodMenu(
                 .joinToString(stringResource(R.string.content_epg_bits_separator)).ifBlank { null },
             leading = {
                 AsyncImage(
-                    item.posterUrl,
+                    titlePoster(tab.mediaType(), item.name, item.year, item.posterUrl),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(34.dp, 50.dp).clip(RoundedCornerShape(7.dp)),

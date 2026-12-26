@@ -87,7 +87,9 @@ import tv.own.owntv.mobile.titles.ListedPages
 import tv.own.owntv.mobile.titles.ListedTitle
 import tv.own.owntv.mobile.titles.MovieGenres
 import tv.own.owntv.mobile.titles.SeriesGenres
+import tv.own.owntv.mobile.titles.TitleIndex
 import tv.own.owntv.mobile.titles.TitleShelves
+import tv.own.owntv.mobile.ui.AdultContent
 import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.mobile.ui.components.ReorderItem
 
@@ -213,14 +215,14 @@ class LibraryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Categories this profile does not see — its hidden ones, plus every adult category on a kids
-     *  profile. Resolved to ids so All and History drop those items too, as the TV app does. */
+    /** Categories this profile does not see — its hidden ones, plus every adult category unless
+     *  the user has them shown. Resolved to ids so All and History drop those items too, as the TV app does. */
     private val hiddenCategoryIds: StateFlow<Set<Long>> = combine(
         vodCategories,
         custom,
-        ctx.flatMapLatest { profileDao.observeById(it.profileId) },
-    ) { cats, cust, profile ->
-        AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, profile?.isKids == true)
+        ctx.flatMapLatest { AdultContent.hiddenFor(profileDao.observeById(it.profileId)) },
+    ) { cats, cust, noAdults ->
+        AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, noAdults)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     // Eagerly: nothing collects it, it is only read as `.value` (the pager, Move, restore) — shared
@@ -243,11 +245,11 @@ class LibraryViewModel(
         vodCategories,
         custom,
         sortMode,
-        ctx.flatMapLatest { profileDao.observeById(it.profileId) },
-    ) { cats, cust, sort, profile ->
+        ctx.flatMapLatest { AdultContent.hiddenFor(profileDao.observeById(it.profileId)) },
+    ) { cats, cust, sort, noAdults ->
         val folders = cats.railCategories(
             cust,
-            kids = profile?.isKids == true,
+            kids = noAdults,
             alphabetical = sort == SettingsRepository.SortMode.ALPHA,
         )
         val sourceOf = cats.associateBy({ it.id }, { it.sourceId })
@@ -301,7 +303,7 @@ class LibraryViewModel(
     private val movieShelves: StateFlow<TitleShelves<MovieGenre>> = listed(
         MediaType.MOVIE,
         counts = { ids -> movieDao.observeCountsByCategory(ids).map { rows -> rows.associate { it.categoryId to it.itemCount } } },
-        read = { id, profile, context -> movieDao.snapshotByCategoryManual(id, profile, context, false, Int.MAX_VALUE).map { ListedTitle(it.id, it.name, it.year, it.rating, it.addedAt, id) } },
+        read = { id, profile, context -> movieDao.snapshotByCategoryManual(id, profile, context, false, Int.MAX_VALUE).map { ListedTitle(it.id, it.name, it.year, it.rating, it.addedAt, id, it.posterUrl?.takeIf { p -> TitleIndex.TMDB_IMAGES in p }) } },
     )
         .flatMapLatest { if (it.isEmpty()) flowOf(TitleShelves()) else movieGenres.shelves(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TitleShelves())
@@ -309,7 +311,7 @@ class LibraryViewModel(
     private val listedSeries: StateFlow<List<ListedTitle>> = listed(
         MediaType.SERIES,
         counts = { ids -> seriesDao.observeCountsByCategory(ids).map { rows -> rows.associate { it.categoryId to it.itemCount } } },
-        read = { id, profile, context -> seriesDao.snapshotByCategoryManual(id, profile, context, false, Int.MAX_VALUE).map { ListedTitle(it.id, it.name, it.year, it.rating, it.addedAt, id) } },
+        read = { id, profile, context -> seriesDao.snapshotByCategoryManual(id, profile, context, false, Int.MAX_VALUE).map { ListedTitle(it.id, it.name, it.year, it.rating, it.addedAt, id, it.posterUrl?.takeIf { p -> TitleIndex.TMDB_IMAGES in p }) } },
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The shows by genre, the anime under a mark of their own. */
@@ -564,7 +566,7 @@ class LibraryViewModel(
                         if (!MovieGrouping.appliesTo(key)) return@map listed.map { m -> m.asItem(cust) }
                         // Once each, by its title alone: the film's page offers its copies.
                         val grouping = MovieGrouping(index)
-                        listed.filter { language.passes(it.name) && grouping.shows(it.id, it.name, it.year) }.map { m -> m.asTitle(cust) }
+                        listed.filter { language.passes(it.name) && grouping.shows(it.id, it.name, it.year, it.posterUrl) }.map { m -> m.asTitle(cust) }
                     }
                 }
             }
@@ -604,8 +606,8 @@ class LibraryViewModel(
                         val listed = paging.customized(key, cust, hidden, { CustomizeKeys.series(it) }, { it.categoryId })
                         if (!MovieGrouping.appliesTo(key)) return@map listed.map { s -> s.asItem(cust) }
                         // Once each: the show's page joins the episodes of its copies.
-                        val grouping = MovieGrouping(index)
-                        listed.filter { grouping.shows(it.id, it.name, it.year) }.map { s -> s.asTitle(cust) }
+                        val grouping = MovieGrouping(index, isFilm = false)
+                        listed.filter { grouping.shows(it.id, it.name, it.year, it.posterUrl) }.map { s -> s.asTitle(cust) }
                     }
                 }
             }
@@ -652,21 +654,6 @@ class LibraryViewModel(
         else item.copy(name = MovieName.clean(name), year = year?.takeIf { it > 0 } ?: MovieName.year(name))
     }
 
-    /** Every copy of [film] this profile may see, dubbed first; itself alone when there is no other. */
-    suspend fun copiesOf(film: MovieEntity): List<MovieEntity> {
-        val c = ctx.first { it.profileId >= 0 }
-        val index = movieGenres.index()
-        val searches = VodCopies.searchesFor(film.name, film.year, index).ifEmpty { return listOf(film) }
-        val ids = c.sourceIdsFor(MediaType.MOVIE).ifEmpty { listOf(-1L) }
-        val cust = customize.observeVisible(c.profileId, MediaType.MOVIE).first()
-        val hidden = hiddenCategoryIds.value
-        val found = searches.flatMap { movieDao.searchListFts(it, ids, COPIES_LOOKED_AT) }.distinctBy { it.id }
-            .filter { it.id == film.id || (CustomizeKeys.movie(it) !in cust.hiddenItems && !cust.sealsItemIn(it.categoryId) && it.categoryId !in hidden) }
-        return MovieGrouping.copiesOf(film.name, film.year, found, { it.name }, { it.year }, index)
-            .let { list -> if (list.any { it.id == film.id }) list else list + film }
-            .sortedWith(compareBy({ MovieName.isSubtitled(it.name) }, { -it.qualityRank }))
-    }
-
     private val shelves = HashMap<String, List<VodItem>>()
 
     private fun shelfKey(tab: LibraryTab, key: LiveKey, language: MovieLanguage) = "$tab|$key|$language"
@@ -687,7 +674,7 @@ class LibraryViewModel(
         val limit = if (movies && language == MovieLanguage.SUBTITLED) SHELF_SIZE * 25 else SHELF_SIZE * 4
         fun stays(itemKey: String, categoryId: Long?) = itemKey !in cust.hiddenItems && !cust.sealsItemIn(categoryId) &&
             (key !is LiveKey.Folder || cust.movedFromOrigin[itemKey].let { it == null || it != contexts[categoryId] })
-        val grouping = MovieGrouping(if (movies) movieGenres.index() else seriesGenres.index())
+        val grouping = MovieGrouping(if (movies) movieGenres.index() else seriesGenres.index(), isFilm = movies)
         val items = if (movies) {
             val genre = MovieGenre.of(key)
             if (genre != null) return movieShelf(genre, language, limit) { stays(CustomizeKeys.movie(it), it.categoryId) }.map { it.asTitle(cust) }
@@ -696,7 +683,7 @@ class LibraryViewModel(
                 is LiveKey.Folder -> foldersOf(key).flatMap { movieDao.snapshotByCategoryManual(it, c.profileId, contexts[it].orEmpty(), false, limit) }
                 is LiveKey.Custom -> customCategoryDao.snapshotMovies(c.profileId, key.id, ids, false, limit)
                 else -> emptyList<MovieEntity>()
-            }.filter { stays(CustomizeKeys.movie(it), it.categoryId) && language.passes(it.name) && grouping.shows(it.id, it.name, it.year) }
+            }.filter { stays(CustomizeKeys.movie(it), it.categoryId) && language.passes(it.name) && grouping.shows(it.id, it.name, it.year, it.posterUrl) }
                 .take(SHELF_SIZE).map { it.asTitle(cust) }
         } else {
             when {
@@ -704,7 +691,7 @@ class LibraryViewModel(
                 key is LiveKey.Folder -> foldersOf(key).flatMap { seriesDao.snapshotByCategoryManual(it, c.profileId, contexts[it].orEmpty(), false, limit) }
                 key is LiveKey.Custom -> customCategoryDao.snapshotSeries(c.profileId, key.id, ids, false, limit)
                 else -> emptyList<SeriesEntity>()
-            }.filter { stays(CustomizeKeys.series(it), it.categoryId) && grouping.shows(it.id, it.name, it.year) }.take(SHELF_SIZE).map { it.asTitle(cust) }
+            }.filter { stays(CustomizeKeys.series(it), it.categoryId) && grouping.shows(it.id, it.name, it.year, it.posterUrl) }.take(SHELF_SIZE).map { it.asTitle(cust) }
         }
         shelves[shelfKey(tab, key, language)] = items
         return items
@@ -719,7 +706,7 @@ class LibraryViewModel(
         val ids = movieShelves.value.titles[genre].orEmpty().asSequence().filter { language.passes(it.name) }.take(limit).map { it.id }.toList()
         val rows = movieDao.getByIds(ids).associateBy { it.id }
         val grouping = MovieGrouping(movieGenres.index())
-        return ids.mapNotNull(rows::get).filter { stays(it) && grouping.shows(it.id, it.name, it.year) }.take(SHELF_SIZE)
+        return ids.mapNotNull(rows::get).filter { stays(it) && grouping.shows(it.id, it.name, it.year, it.posterUrl) }.take(SHELF_SIZE)
     }
 
     private fun SeriesEntity.asTitle(cust: SectionCustomizations) = asItem(cust).let { item ->
@@ -1233,9 +1220,6 @@ class LibraryViewModel(
 
         /** Titles on a category's shelf. */
         const val SHELF_SIZE = 15
-
-        /** Names starting with the film's words that are read to find its copies. */
-        const val COPIES_LOOKED_AT = 400
 
         /** The Move sheet holds its list in memory, so a huge folder is cut off — the live list's limit. */
         const val MOVE_LIST_LIMIT = 5_000

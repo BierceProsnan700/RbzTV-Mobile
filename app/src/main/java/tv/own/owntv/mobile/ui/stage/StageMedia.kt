@@ -27,7 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +71,8 @@ fun StagePoster(
     imageUrl: String?,
     title: String,
     modifier: Modifier = Modifier,
+    /** Shown when [imageUrl] does not load. */
+    fallbackUrl: String? = null,
     subtitle: String? = null,
     rating: String? = null,
     mark: PlaylistMark? = null,
@@ -104,7 +109,14 @@ fun StagePoster(
                 .clip(shape)
                 .background(palette.cardSolid),
         ) {
-            AsyncImage(imageUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            var failed by remember(imageUrl) { mutableStateOf(false) }
+            AsyncImage(
+                if (failed) fallbackUrl else imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onError = { if (fallbackUrl != null) failed = true },
+                modifier = Modifier.fillMaxSize(),
+            )
             // The rating chip top left, ✓ or the playlist mark top right — the right one left out when the two
             // would touch (four posters a row, a large font), never drawn over the rating.
             Layout(

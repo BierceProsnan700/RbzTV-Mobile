@@ -50,6 +50,7 @@ import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeSourceIds
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sync.LibraryLoading
+import tv.own.owntv.mobile.ui.AdultContent
 import tv.own.owntv.mobile.ui.components.jsonList
 import tv.own.owntv.mobile.ui.screens.ContentActions
 import tv.own.owntv.mobile.ui.screens.library.VodTuner
@@ -144,6 +145,7 @@ class HomeViewModel(
         viewModelScope.launch {
             customize.sealedCategoryKeys(settings.activeProfileId).drop(1).collect { reloads.tryEmit(Unit) }
         }
+        viewModelScope.launch { AdultContent.shown.drop(1).collect { reloads.tryEmit(Unit) } }
         // A film or show gaining or losing a resume point — one watched on another device and brought
         // over by a local sync above all — changes Keep watching while Home is on screen. Keyed on
         // which titles have one, not on positions (the bars already follow those live). A profile

@@ -57,6 +57,7 @@ import tv.own.owntv.core.theme.ThemeMode
 import tv.own.owntv.core.theme.UiZoom
 import tv.own.owntv.core.theme.roles
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.ui.AdultContent
 import tv.own.owntv.mobile.ui.components.ColorPickerSheet
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
@@ -622,6 +623,7 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
 
     val lockVm: tv.own.owntv.mobile.ui.categorylock.SettingsPinViewModel = org.koin.androidx.compose.koinViewModel()
     val settingsLock by lockVm.lock.collectAsStateWithLifecycle()
+    val adults by tv.own.owntv.mobile.ui.AdultContent.shown.collectAsStateWithLifecycle()
     var channelSheet by remember { mutableStateOf(false) }
     if (channelSheet) {
         StartupChannelSheet(vm, onPick = { picked -> vm.setStartupChannel(picked); channelSheet = false }, onDismiss = { channelSheet = false })
@@ -647,6 +649,9 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
                     "channel_logos", MobileIcons.LiveTv, stringResource(R.string.rbz_channel_logos),
                     stringResource(R.string.rbz_channel_logos_line), tv.own.owntv.mobile.ui.components.ChannelLogos.enabled,
                 ) { tv.own.owntv.mobile.ui.components.ChannelLogos.setEnabled(context, it) },
+                switchItem(
+                    "adult_content", MobileIcons.VisibilityOff, stringResource(R.string.rbz_adult_content), null, adults,
+                ) { tv.own.owntv.mobile.ui.AdultContent.show(context, it) },
                 choiceItem(
                     "app_startup", MobileIcons.Home, g, stringResource(R.string.settings_app_startup),
                     stringResource(R.string.settings_app_startup_description), stringResource(R.string.settings_help_startup),

@@ -95,8 +95,8 @@ fun SourcesSheet(
                         if (v.channel.id == best) StageIcon(MobileIcons.Star, 14.dp, stageAccent.accent, Modifier.semantics { contentDescription = bestText })
                         if (health.of(v.channel.streamUrl).chokes) StageTag(stringResource(R.string.rbz_source_stalls), tone = StageTagTone.WARN)
                         quality?.badges?.forEach { StageTag(it) }
+                        if (quality == null || v.channel.id in offline) measuring.Mark(v.channel.id)
                     },
-                    count = if (v.channel.id in offline) stringResource(R.string.rbz_source_offline) else if (quality != null) null else measuring.textOf(v.channel.id),
                     checked = current,
                 )
             }
@@ -114,7 +114,7 @@ fun SourcesSheet(
             }
             if (measuring.asks) item(key = "measure") {
                 StageMenuItem(
-                    stringResource(R.string.rbz_quality_measure),
+                    stringResource(R.string.rbz_sources_retry),
                     onClick = measuring::request,
                     icon = MobileIcons.Refresh,
                 )
