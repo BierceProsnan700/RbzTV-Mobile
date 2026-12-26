@@ -85,6 +85,7 @@ import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.metadata.TitleNormalizer
 import tv.own.owntv.core.model.ContentMenu
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.core.trending.ProviderVariantParser
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.anime.AnimeMark
 import tv.own.owntv.mobile.anime.MalAnime
