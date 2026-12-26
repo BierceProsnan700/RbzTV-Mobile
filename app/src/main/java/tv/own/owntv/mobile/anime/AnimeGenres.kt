@@ -44,19 +44,20 @@ class AnimeGenres(
         gate.withLock {
             val answers = kept ?: read().also { kept = it }
             val queries = shows.associate { it.id to TitleNormalizer.normalize(MovieName.clean(it.name)).query }
+            val folded = queries.values.distinct().associateWith(AnimePicker::fold)
             val known = HashMap<String, Int?>()
             queries.values.forEach { q -> if (q !in known) known[q] = catalogue.find(GenreCatalogue.spellings(q)) }
-            fun maskOf(query: String): Int = known[query] ?: answers[AnimePicker.fold(query)]?.takeIf { it >= 0 } ?: 0
+            fun maskOf(query: String): Int = known[query] ?: answers[folded.getValue(query)]?.takeIf { it >= 0 } ?: 0
             fun sorted(): GenreShelves {
                 val masks = shows.map { it.id to maskOf(queries.getValue(it.id)) }
                 val lists = AnimeGenre.entries.associateWith { genre -> masks.filter { genre.isIn(it.second) }.map { it.first } }.filterValues { it.isNotEmpty() }
-                return GenreShelves(lists, lists.mapValues { (_, ids) -> ids.mapTo(HashSet()) { AnimePicker.fold(queries.getValue(it)) }.size })
+                return GenreShelves(lists, lists.mapValues { (_, ids) -> ids.mapTo(HashSet()) { folded.getValue(queries.getValue(it)) }.size })
             }
             emit(sorted())
             if (!settings.metadataMode.first().enrich) return@withLock
             val missing = shows.filter { known[queries.getValue(it.id)] == null }
-                .distinctBy { AnimePicker.fold(queries.getValue(it.id)) }
-                .filter { s -> AnimePicker.fold(queries.getValue(s.id)).let { it.isNotEmpty() && it !in answers } }
+                .distinctBy { folded.getValue(queries.getValue(it.id)) }
+                .filter { s -> folded.getValue(queries.getValue(s.id)).let { it.isNotEmpty() && it !in answers } }
             var asked = 0
             var silent = 0
             try {
@@ -69,7 +70,7 @@ class AnimeGenres(
                         continue
                     }
                     silent = 0
-                    answers[AnimePicker.fold(query)] = original(query, hits)?.let { catalogue.find(it) } ?: MISS
+                    answers[folded.getValue(query)] = original(query, hits)?.let { catalogue.find(it) } ?: MISS
                     if (++asked % TELL_EVERY == 0) {
                         write(answers)
                         emit(sorted())

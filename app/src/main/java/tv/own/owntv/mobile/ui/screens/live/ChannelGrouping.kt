@@ -1,6 +1,7 @@
 package tv.own.owntv.mobile.ui.screens.live
 
 import java.text.Normalizer
+import java.util.concurrent.ConcurrentHashMap
 import tv.own.owntv.core.content.SearchResults
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
@@ -41,6 +42,18 @@ internal class ChannelGrouping {
          * channel. Core's own key is made for guides and drops such words.
          */
         fun keyOf(raw: String): String? {
+            val key = keys[raw] ?: readKey(raw).orEmpty().also {
+                if (keys.size >= MAX_KEYS) keys.clear()
+                keys[raw] = it
+            }
+            return key.ifEmpty { null }
+        }
+
+        /** The keys already read, "" for none: every count, page and search asks for the same names again. */
+        private val keys = ConcurrentHashMap<String, String>()
+        private const val MAX_KEYS = 40_000
+
+        private fun readKey(raw: String): String? {
             val parsed = ProviderTags.parse(raw)
             val name = wordsOf(parsed.name).joinToString("") { w -> if (w.all { it in '0'..'9' }) w.trimStart('0').ifEmpty { "0" } else w }
             if (name.isEmpty()) return null

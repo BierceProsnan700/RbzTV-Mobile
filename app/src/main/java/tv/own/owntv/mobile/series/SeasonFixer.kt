@@ -3,7 +3,6 @@ package tv.own.owntv.mobile.series
 import android.content.Context
 import java.io.File
 import java.net.URLEncoder
-import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,6 +14,8 @@ import tv.own.owntv.core.metadata.MetadataProvider
 import tv.own.owntv.core.metadata.TmdbProvider
 import tv.own.owntv.core.network.HttpClient
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.mobile.anime.AnimeLookup
+import tv.own.owntv.mobile.anime.objects
 
 /**
  * Corrects a show's seasons when it is opened, in the app's own database: the playlist can change as often as it
@@ -38,7 +39,7 @@ class SeasonFixer(
         try {
             val copies = seriesIds.map { id ->
                 val rows = seriesDao.episodesBySeriesOnce(id)
-                rows to rows.map { EpisodeNumbers.asListed(NumberedEpisode(it.id, it.seasonNumber, it.episodeNumber)) }.filter { it.season > 0 && it.number > 0 }
+                rows to rows.map { EpisodeNumbers.asListed(EpisodePlace(it.seasonNumber, it.episodeNumber)) }.filter { it.season > 0 && it.number > 0 }
             }
             val strange = copies.filter { (_, listed) -> EpisodeNumbers.isStrange(listed.groupBy({ it.season }, { it.number }).mapValues { it.value.toSet() }) }
             if (strange.isEmpty() && !anime) return@withContext false
@@ -85,7 +86,7 @@ class SeasonFixer(
             }
             episodes.filter { it.seasonNumber > 0 && it.episodeNumber > 0 }.forEach {
                 found.getOrPut(it.seasonNumber) { ArrayList() } += it.episodeNumber
-                dayOf(it.details.airDate)?.let { day -> days[EpisodePlace(it.seasonNumber, it.episodeNumber)] = day }
+                AnimeLookup.dayOf(it.details.airDate)?.let { day -> days[EpisodePlace(it.seasonNumber, it.episodeNumber)] = day }
             }
             if (asked.last() !in found) break
             // The last one again: an answer without any season would look like no answer.
@@ -169,10 +170,6 @@ class SeasonFixer(
         }
         return JSONObject(http.getText(url))
     }
-
-    private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
-
-    private fun dayOf(date: String?): Long? = date?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
 
     private fun read(kept: JSONObject): Pair<Map<Int, List<Int>>, Map<EpisodePlace, Long>>? {
         val seasons = kept.optJSONObject("s") ?: return null

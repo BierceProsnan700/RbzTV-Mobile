@@ -159,7 +159,18 @@ class SourceQualities(
         private const val KEEP_MS = 14L * 24 * 60 * 60 * 1000
         private const val SAME_SERVER_MS = 1_500L
 
-        fun keyOf(url: String): String =
-            MessageDigest.getInstance("SHA-256").digest(url.toByteArray()).take(12).joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+        private const val KEY_BYTES = 12
+        private const val HEX = "0123456789abcdef"
+
+        /** The first [KEY_BYTES] of the link's digest, in hexadecimal. Asked for on every row, so without a formatter. */
+        fun keyOf(url: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+            return buildString(KEY_BYTES * 2) {
+                for (i in 0 until KEY_BYTES) {
+                    val byte = digest[i].toInt()
+                    append(HEX[byte shr 4 and 0xF]).append(HEX[byte and 0xF])
+                }
+            }
+        }
     }
 }

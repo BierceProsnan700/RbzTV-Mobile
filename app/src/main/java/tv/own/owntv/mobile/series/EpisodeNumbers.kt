@@ -32,7 +32,8 @@ object EpisodeNumbers {
     fun moves(episodes: List<NumberedEpisode>, right: Map<Int, List<Int>>, aired: AiredOrder? = null): Map<Long, EpisodePlace> {
         // One an earlier version set aside is listed again.
         val now = episodes.associate { it.id to EpisodePlace(it.season, it.number) }
-        val listed = episodes.map(::asListed).filter { it.season > 0 && it.number > 0 }
+        val listed = episodes.map { e -> asListed(EpisodePlace(e.season, e.number)).let { NumberedEpisode(e.id, it.season, it.number) } }
+            .filter { it.season > 0 && it.number > 0 }
         val run = right.filterKeys { it > 0 }.toSortedMap().flatMap { (s, numbers) -> numbers.sorted().map { EpisodePlace(s, it) } }
         if (listed.isEmpty() || run.isEmpty()) return emptyMap()
         val numbers = listed.groupBy({ it.season }, { it.number }).mapValues { it.value.toSortedSet() }.toSortedMap()
@@ -59,13 +60,9 @@ object EpisodeNumbers {
         }.toMap()
     }
 
-    /** A copy that dev 9920360 hid because its number said nothing. It is listed again once its show opens. */
-    fun isSetAside(season: Int, number: Int): Boolean = season == 0 && number > SET_ASIDE
-
-    /** [episode] as the playlist numbers it, when it was set aside. */
-    fun asListed(episode: NumberedEpisode): NumberedEpisode =
-        if (!isSetAside(episode.season, episode.number)) episode
-        else episode.copy(season = episode.number / SET_ASIDE, number = episode.number % SET_ASIDE)
+    /** [stored] as the playlist numbers it: dev 9920360 hid an episode whose number said nothing by filing it under specials. */
+    fun asListed(stored: EpisodePlace): EpisodePlace =
+        if (stored.season != 0 || stored.number <= SET_ASIDE) stored else EpisodePlace(stored.number / SET_ASIDE, stored.number % SET_ASIDE)
 
     private fun places(numbers: Map<Int, Set<Int>>, right: Map<Int, List<Int>>, run: List<EpisodePlace>): Map<EpisodePlace, EpisodePlace?> {
         val all = numbers.values.flatten()

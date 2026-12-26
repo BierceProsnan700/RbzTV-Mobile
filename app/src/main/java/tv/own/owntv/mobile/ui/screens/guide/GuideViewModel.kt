@@ -998,7 +998,6 @@ class GuideViewModel(
         // Measured on the television (2026-09-18, same core sync): batches land 2.3-6.1 s apart, so
         // the old 1,500 ms never coalesced them. 10 s clears the longest observed gap.
         const val GUIDE_DATA_SETTLE_MS = 10_000L
-        const val MAX_CHANNELS = 20_000
         const val SHIFT_WRITE_TIMEOUT_MS = 1_000L
         // Accept-all can write a few hundred matches, so it gets longer than a single shift does.
         const val MATCH_WRITE_TIMEOUT_MS = 5_000L

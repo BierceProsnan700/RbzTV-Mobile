@@ -27,7 +27,6 @@ import tv.own.owntv.mobile.sports.GuideFact
 import tv.own.owntv.mobile.sports.GuideMatchData
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.core.database.entity.matchName
 import tv.own.owntv.core.reminder.ReminderManager
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository

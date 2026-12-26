@@ -74,6 +74,9 @@ internal fun List<StreamInfoRow>.quality(): StreamQuality? {
     return StreamQuality.of(video.width, video.height, video.fps, video.codec, hdr)
 }
 
+/** An adaptive stream opens low and climbs: its size is read once it has had time to. */
+internal const val PICTURE_SETTLED_MS = 6_000L
+
 /** One source as far as measuring it goes. [limit] is how many streams its account allows at once, 0 when unknown. */
 internal data class MeasureCandidate(val id: Long, val url: String, val limit: Int, val direct: Boolean)
 
