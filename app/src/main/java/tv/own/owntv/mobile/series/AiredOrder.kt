@@ -24,7 +24,7 @@ class AiredOrder(val places: Map<EpisodePlace, EpisodePlace>) {
     /** Where the episode [own], by TMDB's numbers, is shown. One the group does not have yet goes after its last. */
     fun placeOf(own: EpisodePlace): EpisodePlace {
         places[own]?.let { return it }
-        if (own.number <= 0 || EpisodeNumbers.isSetAside(own.season, own.number)) return own
+        if (own.number <= 0) return own
         if (own.season == 0) return EpisodePlace(0, specials + own.number)
         if (own.season > lastOwnSeason) return EpisodePlace(lastSeason + own.season - lastOwnSeason, own.number)
         val last = ownLast[own.season] ?: return own

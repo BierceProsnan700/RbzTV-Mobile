@@ -133,6 +133,7 @@ class PlaylistUnion(
         MainPlaylist.lead(sources.map { it.id }, chosen).map(byId::getValue)
     }.flatMapLatest { sources ->
         flow {
+            kept.keys.retainAll(sources.mapTo(HashSet()) { it.id })
             if (sources.size < 2) return@flow emit(Union())
             if (sources.any { kept[it.id] == null }) emit(Union(onlySource = sources.first().id))
             emit(Union.of(sources.map { rowsOf(it) }))

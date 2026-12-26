@@ -63,7 +63,6 @@ import tv.own.owntv.mobile.anime.ListedEpisode
 import tv.own.owntv.mobile.anime.MalAnime
 import tv.own.owntv.mobile.anime.MalEpisode
 import tv.own.owntv.mobile.series.AiredOrders
-import tv.own.owntv.mobile.series.EpisodeNumbers
 import tv.own.owntv.mobile.series.SeasonFixer
 import tv.own.owntv.mobile.ui.components.jsonList
 import tv.own.owntv.mobile.ui.screens.live.SourceQualities
@@ -225,7 +224,8 @@ class DetailViewModel(
         return listed.map { stored[it.id] ?: it }
     }
 
-    private suspend fun ownNumbers(episode: EpisodeEntity): EpisodeEntity = ownNumbers(listOf(episode)).first()
+    private suspend fun ownNumbers(episode: EpisodeEntity): EpisodeEntity =
+        if (episode.seriesId in AiredOrders.known.value) seriesDao.getEpisodeById(episode.id) ?: episode else episode
 
     /** The show's episodes, each once with its copies, the chosen language first. */
     val episodeGroups: StateFlow<List<EpisodeGroup>> = combine(storedEpisodes, EpisodeLanguage.subtitled) { all, subtitled ->
@@ -234,9 +234,7 @@ class DetailViewModel(
 
     /** Whether the show has both dubbed and subtitled episodes, so a language can be chosen. */
     val bothLanguages: StateFlow<Boolean> = storedEpisodes
-        .map { all ->
-            all.filterNot { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }.map(::isSubtitled).distinct().size > 1
-        }
+        .map { all -> all.isNotEmpty() && isSubtitled(all.first()).let { first -> all.any { isSubtitled(it) != first } } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** What a copy's marks are read off: its own name and its show's. */
@@ -438,7 +436,7 @@ class DetailViewModel(
 
     /** The season of the episode [id]; null when it is not listed. */
     private suspend fun seasonOf(id: Long): Int? =
-        seriesDao.getEpisodeById(id)?.takeUnless { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }?.let { AiredOrders.shown(it).seasonNumber }
+        seriesDao.getEpisodeById(id)?.let { AiredOrders.shown(it).seasonNumber }
 
     fun selectSeason(seasonNumber: Int) {
         _season.value = seasonNumber

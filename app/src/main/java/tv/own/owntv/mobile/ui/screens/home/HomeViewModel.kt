@@ -258,23 +258,6 @@ class HomeViewModel(
     private suspend fun allows(pid: Long, categoryId: Long?): Boolean =
         AdultCategoryClassifier.allows(pid, categoryId, profileDao, categoryDao) && !customize.sealsCategory(pid, categoryId)
 
-    /** Switch a live row between logo cards and what-is-on-now. Stored where the TV app reads it. */
-    fun toggleLiveMode(row: HomeRow) {
-        val pid = profileId.value.takeIf { it >= 0 } ?: return
-        viewModelScope.launch {
-            settings.updateHomeConfig(pid) { config ->
-                when (row) {
-                    HomeRow.RECENT_CHANNELS -> config.copy(recentLiveMode = config.recentLiveMode.toggled())
-                    HomeRow.FAVORITE_CHANNELS -> config.copy(favoriteLiveMode = config.favoriteLiveMode.toggled())
-                    else -> config
-                }
-            }
-            // The guide slice is only read for a row that is in "on now" mode, so the feed has to be
-            // rebuilt for the row that just switched into it.
-            refresh()
-        }
-    }
-
     fun modeOf(row: HomeRow, state: HomeFeed): HomeLiveRowMode = when (row) {
         HomeRow.FAVORITE_CHANNELS -> state.config.favoriteLiveMode
         else -> state.config.recentLiveMode

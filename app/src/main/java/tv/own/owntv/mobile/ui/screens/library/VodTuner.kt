@@ -57,6 +57,7 @@ import tv.own.owntv.mobile.playback.PlaybackService
 import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.mobile.ui.screens.live.FailingSource
 import tv.own.owntv.mobile.ui.screens.live.LiveTuner
+import tv.own.owntv.mobile.ui.screens.live.PICTURE_SETTLED_MS
 import tv.own.owntv.mobile.ui.screens.live.SourceCandidate
 import tv.own.owntv.mobile.ui.screens.live.SourceFallback
 import tv.own.owntv.mobile.ui.screens.live.SourceQualities
@@ -77,9 +78,6 @@ import tv.own.owntv.player.PlaylistItem
  */
 const val RECORDING_ITEM_ID = -1L
 private const val LOCAL_FILE_ITEM_ID = -2L
-
-/** An adaptive stream opens low and climbs: its size is read once it has had time to. */
-private const val PICTURE_SETTLED_MS = 6_000L
 
 /** A film or an episode, playing. [mediaType] and [itemId] are what the resume position is written for. */
 data class VodPlayback(

@@ -38,6 +38,7 @@ object SeriesEntries {
     private val seriesGroup = Regex("""(?i)$START(?:s[ée]ries?|animes?|novelas?|doramas?|desenhos?|temporadas?)(?!\p{L})""")
     private val seriesPrefix = Regex("""(?i)^\s*(?:s[ée]ries?|animes?|novelas?|doramas?|desenhos?)\s*[|:\-–]\s*""")
     private val liveUrl = Regex("""(?i)/live/|\.ts(?:$|[?#|])|^(?:rtmp|rtsp|rtp|udp):""")
+    private val spaces = Regex("""\s+""")
     private val edges = charArrayOf(' ', '\t', '-', '–', '—', '_', '|', ':', '.', ',', '•', '(', '[')
 
     /** The name and the `tvg-type` the entry should have, in this order: its own when it is no episode. */
@@ -89,5 +90,5 @@ object SeriesEntries {
     }
 
     private fun showOf(text: String): String =
-        text.replace(season, " ").trim(*edges).replace(Regex("""\s+"""), " ")
+        text.replace(season, " ").trim(*edges).replace(spaces, " ")
 }

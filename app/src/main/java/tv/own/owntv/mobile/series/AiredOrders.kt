@@ -53,9 +53,10 @@ object AiredOrders {
 
     /** [episode] with the season and number it is shown under. Never written to the database or asked of TMDB. */
     fun shown(episode: EpisodeEntity, all: Map<Long, AiredOrder> = state.value): EpisodeEntity {
-        val own = EpisodePlace(episode.seasonNumber, episode.episodeNumber)
-        val place = all[episode.seriesId]?.placeOf(own) ?: return episode
-        return if (place == own) episode else episode.copy(seasonNumber = place.season, episodeNumber = place.number)
+        val stored = EpisodePlace(episode.seasonNumber, episode.episodeNumber)
+        val own = EpisodeNumbers.asListed(stored)
+        val place = all[episode.seriesId]?.placeOf(own) ?: own
+        return if (place == stored) episode else episode.copy(seasonNumber = place.season, episodeNumber = place.number)
     }
 
     private fun write(all: Map<Long, AiredOrder>) {

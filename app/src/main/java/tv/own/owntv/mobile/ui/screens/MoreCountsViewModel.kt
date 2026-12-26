@@ -112,10 +112,6 @@ class MoreCountsViewModel(
     val favorites: StateFlow<TypeCounts> = counts(favorites = true)
     val history: StateFlow<TypeCounts> = counts(favorites = false)
 
-    /** Settings pinned to Quick. */
-    val pinnedCount: StateFlow<Int> = settings.quickPinnedKeys.map { it.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
-
     /** Downloads of the active profile running right now. */
     val runningDownloads: StateFlow<Int> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf(emptyList()) else downloadDao.observeForProfile(pid) }

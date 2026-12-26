@@ -207,7 +207,6 @@ class AnimeLookup(
 
     private fun JSONObject.text(field: String): String = if (isNull(field)) "" else optString(field)
     private fun JSONObject.day(field: String): Long? = if (isNull(field)) null else optLong(field)
-    private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
     companion object {
         /** "1999-10-20T00:00:00+00:00" or "1999-10-20" as an epoch day. */
@@ -223,3 +222,7 @@ class AnimeLookup(
         private const val MAX_PAGES = 30
     }
 }
+
+/** The objects of a JSON list; none when there is no list. */
+internal fun JSONArray?.objects(): List<JSONObject> =
+    if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }

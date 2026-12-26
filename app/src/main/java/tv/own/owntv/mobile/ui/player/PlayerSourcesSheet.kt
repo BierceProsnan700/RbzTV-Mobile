@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,9 +28,8 @@ import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.sheetListHeight
 import tv.own.owntv.mobile.ui.screens.home.formatCount
-import tv.own.owntv.mobile.ui.screens.live.MeasureState
-import tv.own.owntv.mobile.ui.screens.live.MeasureWhen
 import tv.own.owntv.mobile.ui.screens.live.SourceHealthStore
+import tv.own.owntv.mobile.ui.screens.live.SourceMeasuring
 import tv.own.owntv.mobile.ui.screens.live.SourceQualities
 import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
@@ -67,17 +65,10 @@ fun SourcesSheet(
         versions = found
     }
     val known by qualities.known.collectAsStateWithLifecycle()
-    val states = remember { mutableStateMapOf<Long, MeasureState>() }
-    var onRequest by remember { mutableStateOf<List<ChannelEntity>>(emptyList()) }
-    var requested by remember { mutableStateOf(false) }
-    val say: (Long, MeasureState?) -> Unit = { id, state -> if (state == null) states.remove(id) else states[id] = state }
+    val measuring = remember { SourceMeasuring(qualities) }
     // Both end with the sheet: nothing is read once the user has left it.
-    LaunchedEffect(requested) {
-        val channels = refresh().map { it.channel }
-        val plan = qualities.plan(channels, playing, opened = true)
-        fun due(at: MeasureWhen) = channels.filter { plan[it] == at && states[it.id] != MeasureState.NO_ANSWER }
-        onRequest = if (requested) emptyList() else due(MeasureWhen.ASKED)
-        qualities.measure(due(MeasureWhen.NOW) + if (requested) due(MeasureWhen.ASKED) else emptyList(), say)
+    LaunchedEffect(measuring.requested) {
+        measuring.read(refresh().map { it.channel }, playing)
         // What was learned puts them in order, and those that did not answer leave the list.
         refresh()
     }
@@ -105,11 +96,7 @@ fun SourcesSheet(
                         if (health.of(v.channel.streamUrl).chokes) StageTag(stringResource(R.string.rbz_source_stalls), tone = StageTagTone.WARN)
                         quality?.badges?.forEach { StageTag(it) }
                     },
-                    count = if (v.channel.id in offline) stringResource(R.string.rbz_source_offline) else if (quality != null) null else when (states[v.channel.id]) {
-                        MeasureState.MEASURING -> stringResource(R.string.rbz_quality_measuring)
-                        MeasureState.NO_ANSWER -> stringResource(R.string.rbz_quality_no_answer)
-                        null -> stringResource(R.string.rbz_quality_unknown)
-                    },
+                    count = if (v.channel.id in offline) stringResource(R.string.rbz_source_offline) else if (quality != null) null else measuring.textOf(v.channel.id),
                     checked = current,
                 )
             }
@@ -125,10 +112,10 @@ fun SourcesSheet(
                     chevron = true,
                 )
             }
-            if (onRequest.isNotEmpty()) item(key = "measure") {
+            if (measuring.asks) item(key = "measure") {
                 StageMenuItem(
                     stringResource(R.string.rbz_quality_measure),
-                    onClick = { requested = true },
+                    onClick = measuring::request,
                     icon = MobileIcons.Refresh,
                 )
                 Text(

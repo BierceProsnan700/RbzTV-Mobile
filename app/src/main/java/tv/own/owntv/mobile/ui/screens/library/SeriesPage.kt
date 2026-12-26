@@ -3,11 +3,9 @@ package tv.own.owntv.mobile.ui.screens.library
 import tv.own.owntv.mobile.ui.screens.home.formatCount
 import tv.own.owntv.mobile.ui.nav.windowHeightDp
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.runtime.mutableStateMapOf
 import org.koin.compose.koinInject
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.mobile.ui.screens.live.MeasureState
-import tv.own.owntv.mobile.ui.screens.live.MeasureWhen
+import tv.own.owntv.mobile.ui.screens.live.SourceMeasuring
 import tv.own.owntv.mobile.ui.screens.live.SourceQualities
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
 import androidx.compose.foundation.clickable
@@ -812,19 +810,9 @@ private fun EpisodeCopies(
     onDismiss: () -> Unit,
 ) {
     val known by qualities.known.collectAsStateWithLifecycle()
-    val states = remember { mutableStateMapOf<Long, MeasureState>() }
-    var onRequest by remember { mutableStateOf(false) }
-    var requested by remember { mutableStateOf(false) }
+    val measuring = remember { SourceMeasuring(qualities) }
     // It ends with the sheet: nothing is read once the user has left it.
-    LaunchedEffect(requested) {
-        val sources = sourcesOf(copies)
-        val plan = qualities.plan(sources, null, opened = true)
-        fun due(at: MeasureWhen) = sources.filter { plan[it] == at && states[it.id] != MeasureState.NO_ANSWER }
-        onRequest = !requested && due(MeasureWhen.ASKED).isNotEmpty()
-        qualities.measure(due(MeasureWhen.NOW) + if (requested) due(MeasureWhen.ASKED) else emptyList()) { id, state ->
-            if (state == null) states.remove(id) else states[id] = state
-        }
-    }
+    LaunchedEffect(measuring.requested) { measuring.read(sourcesOf(copies), playing = null) }
     val dubbed = stringResource(R.string.rbz_dubbed)
     val subtitled = stringResource(R.string.rbz_subtitled)
     val other = stringResource(R.string.rbz_version)
@@ -843,15 +831,11 @@ private fun EpisodeCopies(
                     icon = MobileIcons.PlayArrow,
                     filled = i == 0,
                     tags = { quality?.badges?.forEach { StageTag(it) } },
-                    count = if (quality != null) null else when (states[copy.id]) {
-                        MeasureState.MEASURING -> stringResource(R.string.rbz_quality_measuring)
-                        MeasureState.NO_ANSWER -> stringResource(R.string.rbz_quality_no_answer)
-                        null -> stringResource(R.string.rbz_quality_unknown)
-                    },
+                    count = if (quality != null) null else measuring.textOf(copy.id),
                 )
             }
-            if (onRequest) item(key = "measure") {
-                StageMenuItem(stringResource(R.string.rbz_quality_measure), onClick = { requested = true }, icon = MobileIcons.Refresh)
+            if (measuring.asks) item(key = "measure") {
+                StageMenuItem(stringResource(R.string.rbz_quality_measure), onClick = measuring::request, icon = MobileIcons.Refresh)
             }
         }
     }

@@ -1529,9 +1529,6 @@ class LiveTuner(
          *  television's figure. */
         const val ZAP_TUNE_DELAY_MS = 500L
 
-        /** An adaptive stream opens low and climbs: its size is read once it has had time to. */
-        const val PICTURE_SETTLED_MS = 6_000L
-
         const val AFTER_PAUSE_SEC = 5
 
         /** Steady watching before the other sources are measured, and before a source picked by hand is kept. */
