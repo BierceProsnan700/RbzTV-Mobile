@@ -38,6 +38,12 @@ class AnimePickerTest {
     }
 
     @Test
+    fun `a Japanese name counts without its reading`() {
+        val saint = anime(1254, "1986-10-11", "1989-04-01", "Saint Seiya", "聖闘士星矢(セイントセイヤ)")
+        assertEquals(1254, AnimePicker.base(listOf("Os Cavaleiros do Zodíaco", "聖闘士星矢"), 1986, listOf(saint))?.id)
+    }
+
+    @Test
     fun `no entry rather than another show's`() {
         assertNull(AnimePicker.base(listOf("Hunter x Hunter"), null, listOf(hunterOld, hunterNew)))
         assertNull(AnimePicker.base(listOf("Naruto"), 2020, listOf(naruto, shippuden)))

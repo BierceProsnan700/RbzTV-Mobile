@@ -25,16 +25,16 @@ import tv.own.owntv.mobile.sports.TeamCrests
 data class AnimeShow(val key: String, val base: MalAnime, val pool: List<MalAnime>)
 
 /**
- * MyAnimeList's score and filler marks, through Jikan (https://jikan.moe): free, without a key, and no part of
- * MyAnimeList. It allows 3 requests a second and 60 a minute, so requests go one by one and every answer is
- * kept on the phone. When it does not answer, the page is simply TMDB's.
+ * MyAnimeList's score and filler marks, through Tenrai (https://tenrai.org): free, without a key, and no part of
+ * MyAnimeList. It answers as Jikan did, whose public service closed on 2026-10-01. It allows 4 requests a second
+ * and 120 a minute, so requests go one by one and every answer is kept on the phone. When it does not answer, the page is simply TMDB's.
  */
 class AnimeLookup(
     context: Context,
     private val client: OkHttpClient,
     private val tmdb: MetadataProvider,
 ) {
-    private val dir = File(context.filesDir, "jikan")
+    private val dir = File(context.filesDir, "mal")
     private val shows = ConcurrentHashMap<String, AnimeShow>()
     private val searched = ConcurrentHashMap.newKeySet<String>()
     private val gate = Mutex()
@@ -117,7 +117,7 @@ class AnimeLookup(
             .put("more", answer.optJSONObject("pagination")?.optBoolean("has_next_page") == true)
     }
 
-    /** One request at a time, spaced to stay under 60 a minute, and once more when the service is busy. */
+    /** One request at a time, spaced to stay under 120 a minute, and once more when the service is busy. */
     private suspend fun get(path: String): JSONObject = gate.withLock {
         for (attempt in 0..1) {
             val now = System.currentTimeMillis()
@@ -213,8 +213,8 @@ class AnimeLookup(
         /** "1999-10-20T00:00:00+00:00" or "1999-10-20" as an epoch day. */
         fun dayOf(date: String?): Long? = date?.take(10)?.let { runCatching { LocalDate.parse(it).toEpochDay() }.getOrNull() }
 
-        private const val HOST = "https://api.jikan.moe/v4/"
-        private const val SPACING_MS = 1_100L
+        private const val HOST = "https://api.tenrai.org/v1/"
+        private const val SPACING_MS = 600L
         private const val BUSY_MS = 2_000L
         private const val PAUSE_MS = 5 * 60_000L
         private const val DAY_MS = 24 * 60 * 60_000L

@@ -40,9 +40,9 @@ object AnimePicker {
 
     /** The entry named by one of [names] that started in [year]. */
     fun base(names: List<String>, year: Int?, pool: List<MalAnime>): MalAnime? {
-        val wanted = names.map(::fold).filter { it.isNotEmpty() }.toSet()
+        val wanted = names.flatMap(::spellings).toSet()
         val series = pool.filter { it.type in TYPES }
-        val named = series.filter { a -> a.titles.any { fold(it) in wanted } }
+        val named = series.filter { a -> a.titles.any { title -> spellings(title).any { it in wanted } } }
         if (year == null) return best(named)
         best(named.filter { it.from != null && yearOf(it.from) == year })?.let { return it }
         best(named.filter { it.from != null && abs(yearOf(it.from) - year) <= 1 })?.let { return it }
@@ -100,6 +100,9 @@ object AnimePicker {
         return numbers.isNotEmpty() && numbers.size == numbers.toSet().size && (base.episodes == null || numbers.max() <= base.episodes)
     }
 
+    /** "聖闘士星矢(セイントセイヤ)" is also the name without its reading. */
+    private fun spellings(title: String): List<String> = listOf(fold(title), fold(title.replace(IN_BRACKETS, " "))).filter { it.isNotEmpty() }
+
     fun fold(title: String): String = words(title).joinToString("")
 
     private fun words(title: String): List<String> =
@@ -130,6 +133,7 @@ object AnimePicker {
     private const val SLACK_DAYS = 1L
     private const val MIN_STEM = 3
     private val ANIME_CATEGORY = Regex("""(?<!\p{L})(?:animes?|animês?|donghuas?)(?!\p{L})""", RegexOption.IGNORE_CASE)
+    private val IN_BRACKETS = Regex("""[(（][^()（）]*[)）]""")
     private val MARKS = Regex("""\p{M}+""")
     private val NOT_A_WORD = Regex("""[^\p{L}\p{N}]+""")
 }
