@@ -9,7 +9,8 @@ data class EpisodePlace(val season: Int, val number: Int)
 /**
  * Puts the episodes of a show in TMDB's seasons. Playlists join sources that count differently: one restarts at 1
  * every season, another counts from the first episode of the show ("S26E287"), a third has it all in season 1. Joined,
- * the show gets seasons that never existed. An episode only moves where its number can mean one thing.
+ * the show gets seasons that never existed. An episode only moves where its number can mean one thing, and none is
+ * hidden: one that says nothing stays where the playlist has it.
  */
 object EpisodeNumbers {
 
@@ -26,35 +27,37 @@ object EpisodeNumbers {
 
     /**
      * The new place of each of [episodes] that has to move, by id, given TMDB's seasons [right] with their episode
-     * numbers in order. Empty when [right] does not look like the same show.
+     * numbers in order. [aired] is another division of the show, which some playlists number by. Empty when [right] does not look like the same show.
      */
-    fun moves(episodes: List<NumberedEpisode>, right: Map<Int, List<Int>>): Map<Long, EpisodePlace> {
-        val listed = episodes.filter { it.season > 0 && it.number > 0 }
+    fun moves(episodes: List<NumberedEpisode>, right: Map<Int, List<Int>>, aired: AiredOrder? = null): Map<Long, EpisodePlace> {
+        // One an earlier version set aside is listed again.
+        val now = episodes.associate { it.id to EpisodePlace(it.season, it.number) }
+        val listed = episodes.map(::asListed).filter { it.season > 0 && it.number > 0 }
         val run = right.filterKeys { it > 0 }.toSortedMap().flatMap { (s, numbers) -> numbers.sorted().map { EpisodePlace(s, it) } }
         if (listed.isEmpty() || run.isEmpty()) return emptyMap()
         val numbers = listed.groupBy({ it.season }, { it.number }).mapValues { it.value.toSortedSet() }.toSortedMap()
-        val places = places(numbers, right, run)
+        // A season only the other division has is counted by it.
+        val other = aired?.places.orEmpty().entries.filter { it.key.season > 0 }.associate { (own, shown) -> shown to own }
+        val places = places(numbers, right, run).mapValues { (from, to) -> to ?: other[from].takeIf { from.season !in right } }
         val placed = places.values.count { it != null }
-        // The whole show sits in one season, so whatever else has no place is one of its episodes again.
+        // The whole show sits in one season: it is this show, whatever else was joined to it.
         val whole = run.size > LONG_SEASON && numbers.values.any { it.size >= run.size * NEARLY_ALL }
-        if (!whole && placed < places.size * MOST) return emptyMap()
-        // Complete in TMDB's own seasons: a season TMDB does not have holds copies again, unless it can be a new one.
-        val complete = run.size > LONG_SEASON && places.values.filterNotNull().toSet().size >= run.size * NEARLY_ALL
-        val coming = comingSeasons(numbers, right.keys.max())
+        // Not the same show: only what was set aside goes back.
+        val sure = whole || placed >= places.size * MOST
         return listed.mapNotNull { e ->
             val from = EpisodePlace(e.season, e.number)
-            val again = whole || (complete && e.season !in right && e.season !in coming)
-            val to = places[from] ?: if (again) EpisodePlace(0, e.season * SET_ASIDE + e.number) else from
-            if (to == from) null else e.id to to
+            val to = places[from].takeIf { sure } ?: from
+            if (to == now[e.id]) null else e.id to to
         }.toMap()
     }
 
-    /** A copy whose number said nothing, of a show that is complete without it: kept, and not listed. */
+    /** A copy that dev 9920360 hid because its number said nothing. It is listed again once its show opens. */
     fun isSetAside(season: Int, number: Int): Boolean = season == 0 && number > SET_ASIDE
 
-    /** The seasons after TMDB's [last] that TMDB may only not have yet: right after it, from episode 1 and without a gap. */
-    private fun comingSeasons(numbers: Map<Int, Set<Int>>, last: Int): Set<Int> =
-        generateSequence(last + 1) { it + 1 }.takeWhile { s -> numbers[s]?.let { own -> own.min() == 1 && own.max() == own.size } == true }.toSet()
+    /** [episode] as the playlist numbers it, when it was set aside. */
+    fun asListed(episode: NumberedEpisode): NumberedEpisode =
+        if (!isSetAside(episode.season, episode.number)) episode
+        else episode.copy(season = episode.number / SET_ASIDE, number = episode.number % SET_ASIDE)
 
     private fun places(numbers: Map<Int, Set<Int>>, right: Map<Int, List<Int>>, run: List<EpisodePlace>): Map<EpisodePlace, EpisodePlace?> {
         val all = numbers.values.flatten()

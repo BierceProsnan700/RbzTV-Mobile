@@ -1,5 +1,6 @@
 package tv.own.owntv.mobile.ui.screens.home
 
+import tv.own.owntv.mobile.series.AiredOrders
 import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.PluralsRes
 import androidx.compose.runtime.Composable
@@ -49,7 +50,7 @@ fun keepWatchingLine(item: HeroItem, nowMs: Long): String? {
     return when (item) {
         is HeroItem.MovieHero -> left
         is HeroItem.SeriesHero -> listOfNotNull(
-            stringResource(R.string.content_season_episode, item.episode.seasonNumber, item.episode.episodeNumber),
+            AiredOrders.shown(item.episode).let { stringResource(R.string.content_season_episode, it.seasonNumber, it.episodeNumber) },
             left,
         ).joinToString(" · ")
         is HeroItem.LiveHero -> lastWatchedText(item.lastEngagementAt, nowMs)

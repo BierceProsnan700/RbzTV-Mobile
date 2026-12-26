@@ -1,5 +1,6 @@
 package tv.own.owntv.mobile.ui.screens.downloads
 
+import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.core.storage.missingFiles
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -184,8 +185,8 @@ class DownloadsViewModel(
                 title = show?.name ?: d.title,
                 artUrl = show?.backdropUrl ?: show?.posterUrl ?: d.posterUrl,
                 runtimeSecs = ep.durationSecs,
-                season = ep.seasonNumber,
-                episode = ep.episodeNumber,
+                season = AiredOrders.shown(ep).seasonNumber,
+                episode = AiredOrders.shown(ep).episodeNumber,
             )
         }
         else -> null

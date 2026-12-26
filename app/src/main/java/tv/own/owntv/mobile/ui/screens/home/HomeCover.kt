@@ -1,5 +1,6 @@
 package tv.own.owntv.mobile.ui.screens.home
 
+import tv.own.owntv.mobile.series.AiredOrders
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.positionInWindow
@@ -72,8 +73,8 @@ internal fun WatchingCover(item: HeroItem, onPlay: () -> Unit, onDetails: () -> 
     val density = LocalDensity.current
     val interaction = remember { MutableInteractionSource() }
     val separator = stringResource(R.string.content_epg_bits_separator)
-    val episode = (item as? HeroItem.SeriesHero)?.let {
-        stringResource(R.string.content_season_episode, it.episode.seasonNumber, it.episode.episodeNumber)
+    val episode = (item as? HeroItem.SeriesHero)?.let { AiredOrders.shown(it.episode) }?.let {
+        stringResource(R.string.content_season_episode, it.seasonNumber, it.episodeNumber)
     }
     // Placed from the top of the screen, whatever the status bar and the header take.
     val above = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + HEADER_ROOM
