@@ -44,7 +44,7 @@ class SeasonFixer(
             val (right, days) = seasonsOf(tmdbId) ?: return@withContext false
             // Without an answer the order known from before stands.
             val parts = if (anime) partsOf(tmdbId) else null
-            val group = parts?.let { AiredOrder.of(it, right) }
+            val group = parts?.let { AiredOrder.of(it, right, days) }
             val aired = when {
                 !anime || (group != null && group.seasons > 1) -> group
                 parts == null && seriesIds.any { it in AiredOrders.known.value } -> AiredOrders.known.value.getValue(seriesIds.first { it in AiredOrders.known.value })
@@ -135,9 +135,12 @@ class SeasonFixer(
         return found
     }
 
-    /** The group of type "Original air date" with the most episodes; blank when there is none. */
+    /** The group of type "Original air date" to go by; blank when there is none. */
     private fun airedGroup(answer: JSONObject): String =
-        answer.optJSONArray("results").objects().filter { it.optInt("type") == ORIGINAL_AIR_DATE && it.optInt("group_count", 2) > 1 }.maxByOrNull { it.optInt("episode_count") }?.optString("id").orEmpty()
+        AiredOrder.pick(
+            answer.optJSONArray("results").objects().filter { it.optInt("type") == ORIGINAL_AIR_DATE && it.optInt("group_count", 2) > 1 }
+                .map { AiredGroup(it.optString("id"), it.optString("name"), it.optInt("episode_count")) },
+        )?.id.orEmpty()
 
     private fun parts(groups: JSONArray): List<AiredPart> = groups.objects().sortedBy { it.optInt("order") }.map { g ->
         AiredPart(

@@ -37,7 +37,8 @@ class AiredOrderTest {
 
     @Test
     fun `a group that leaves out much is not used`() {
-        assertNull(AiredOrder.of(listOf(part("Season 1", 1, 1..50)), mapOf(1 to (1..100).toList())))
+        assertNull(AiredOrder.of(listOf(part("Season 1", 1, 1..40)), mapOf(1 to (1..100).toList())))
+        assertNull(AiredOrder.of(listOf(part("Season 1", 1, 1..40), part("Season 2", 1, 61..100)), mapOf(1 to (1..100).toList())))
         // A little is added at the end.
         assertEquals(1 to 100, AiredOrder.of(listOf(part("Season 1", 1, 1..99)), mapOf(1 to (1..100).toList()))!!.at(1, 100))
     }
@@ -56,6 +57,51 @@ class AiredOrderTest {
         val order = AiredOrder.of(listOf(part("Season 1", 1, 1..39), part("Season 2", 1, 41..80)), mapOf(1 to (1..80).toList()))!!
         assertEquals(1 to 40, order.at(1, 40))
         assertEquals(2 to 1, order.at(1, 41))
+    }
+
+    @Test
+    fun `a group that ends early goes on`() {
+        // TMDB's own for Boruto, read on 2026-12-26: 8 seasons up to episode 205.
+        val ends = listOf(0, 26, 51, 75, 100, 126, 150, 180, 205)
+        val parts = ends.zipWithNext().mapIndexed { i, (a, b) -> part("Season ${i + 1}", 1, a + 1..b) }
+        val boruto = AiredOrder.of(parts, mapOf(1 to (1..293).toList()))!!
+        assertEquals(8, boruto.seasons)
+        assertEquals(8 to 25, boruto.at(1, 205))
+        assertEquals(8 to 113, boruto.at(1, 293))
+        // A later season of TMDB's, or one that aired long after, is one here too.
+        val next = AiredOrder.of(listOf(part("Season 1", 1, 1..12), part("Season 2", 1, 13..24)), mapOf(1 to (1..24).toList(), 2 to (1..12).toList()))!!
+        assertEquals(3 to 1, next.at(2, 1))
+        val later = AiredOrder.of(listOf(part("Season 1", 1, 1..24), part("Season 2", 1, 25..47)), one, jujutsu)!!
+        assertEquals(3 to 1, later.at(1, 48))
+    }
+
+    @Test
+    fun `an incomplete playlist by the group`() {
+        // Naruto: TMDB has 4 seasons that go on counting, the group 5 that restart.
+        val naruto = mapOf(1 to (1..52).toList(), 2 to (53..104).toList(), 3 to (105..158).toList(), 4 to (159..220).toList())
+        val run = naruto.flatMap { (s, numbers) -> numbers.map { EpisodePlace(s, it) } }
+        val ends = listOf(0, 35, 83, 131, 179, 220)
+        val order = AiredOrder.of(ends.zipWithNext().mapIndexed { i, (a, b) -> AiredPart("Season ${i + 1}", run.subList(a, b)) }, naruto)!!
+        val list = run.filter { it.number % 7 != 0 }.mapIndexed { i, own -> own to order.placeOf(own).let { NumberedEpisode(i + 1L, it.season, it.number) } }
+        val moves = EpisodeNumbers.moves(list.map { it.second }, naruto, order)
+        list.forEach { (own, e) -> assertEquals(own, moves[e.id] ?: EpisodePlace(e.season, e.number)) }
+    }
+
+    @Test
+    fun `recaps and videos are no seasons`() {
+        // Solo Leveling's group has a recap in the middle of season 1.
+        val recap = AiredPart("Season 1", (1..7).map { EpisodePlace(1, it) } + EpisodePlace(0, 1) + (8..12).map { EpisodePlace(1, it) })
+        assertEquals(1 to 8, AiredOrder.of(listOf(recap, part("Season 2", 1, 13..25)), mapOf(1 to (1..25).toList()))!!.at(1, 8))
+        assertNull(AiredOrder.ofBreaks(mapOf(1 to (1..3).toList()), (1..3).associate { EpisodePlace(1, it) to 200L * it }))
+    }
+
+    @Test
+    fun `the group that says the seasons`() {
+        fun pick(vararg names: Pair<String, Int>) = AiredOrder.pick(names.map { (name, n) -> AiredGroup(name, name, n) })?.name
+        assertEquals("Wikipedia Seasons", pick("TVDB Order" to 1190, "Wikipedia Seasons" to 1170, "Openings Order" to 1180))
+        assertEquals("TVDB Order", pick("Year Split" to 193, "TVDB Order" to 194))
+        assertEquals("Season Split", pick("TVDB Order" to 420, "Specials" to 4, "Season Split" to 416))
+        assertNull(pick())
     }
 
     /** Weekly from each first day; the days are those MyAnimeList has. */

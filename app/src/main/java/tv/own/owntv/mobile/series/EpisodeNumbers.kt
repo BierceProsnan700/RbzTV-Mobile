@@ -38,7 +38,15 @@ object EpisodeNumbers {
         val numbers = listed.groupBy({ it.season }, { it.number }).mapValues { it.value.toSortedSet() }.toSortedMap()
         // A season only the other division has is counted by it.
         val other = aired?.places.orEmpty().entries.filter { it.key.season > 0 }.associate { (own, shown) -> shown to own }
-        val places = places(numbers, right, run).mapValues { (from, to) -> to ?: other[from].takeIf { from.season !in right } }
+        val all = numbers.flatMap { (s, own) -> own.map { EpisodePlace(s, it) } }
+        // A playlist that fits one way of counting from end to end is read by it, before any number on its own.
+        val own = all.all { it.number in right[it.season].orEmpty() }
+        val restarted = !own && all.all { it.number <= right[it.season].orEmpty().size }
+        val places = when {
+            restarted -> all.associateWith { EpisodePlace(it.season, right.getValue(it.season).sorted()[it.number - 1]) }
+            !own && all.all { it in other } -> all.associateWith { other[it] }
+            else -> places(numbers, right, run).mapValues { (from, to) -> to ?: other[from].takeIf { from.season !in right } }
+        }
         val placed = places.values.count { it != null }
         // The whole show sits in one season: it is this show, whatever else was joined to it.
         val whole = run.size > LONG_SEASON && numbers.values.any { it.size >= run.size * NEARLY_ALL }
