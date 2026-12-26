@@ -62,6 +62,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.core.customize.CategoryRestorePlan
 import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.mobile.anime.AnimeGenre
 import tv.own.owntv.core.live.hasFixedOrder
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.settings.SettingsRepository
@@ -272,7 +273,7 @@ fun LibraryScreen(
             keyOf = { it.key.toString() },
             label = { if (it.builtIn == VodCategory.BuiltIn.ALL) stringResource(R.string.content_epg_all) else folderLabels[it.key] ?: it.label(tab) },
             onSelect = { wholeList = false; vm.setQuery(""); vm.select(it.key) },
-            onHold = { if (it.builtIn == null) categoryMenuFor = it },
+            onHold = { if (it.builtIn == null && AnimeGenre.of(it.key) == null) categoryMenuFor = it },
             modifier = Modifier.padding(top = CHIPS_TOP),
             allLabel = stringResource(R.string.content_category_browser_title),
             onAll = { categoriesOpen = true },
@@ -454,7 +455,8 @@ fun LibraryScreen(
             showCounts = showCounts,
             marks = marks,
             onSelect = { wholeList = it == LiveKey.All; vm.select(it) },
-            onHold = { categoryMenuFor = it },
+            // A genre is the app's own sorting: there is nothing to move, hide or lock.
+            onHold = { if (AnimeGenre.of(it.key) == null) categoryMenuFor = it },
             onDismiss = { categoriesOpen = false },
         )
     }
@@ -707,8 +709,12 @@ internal fun VodCategory.label(tab: LibraryTab): String = when (builtIn) {
     )
     VodCategory.BuiltIn.FAVORITES -> stringResource(R.string.content_category_favorites)
     VodCategory.BuiltIn.HISTORY -> stringResource(R.string.content_category_history)
-    null -> remember(title) { shortCategoryName(ProviderTags.parse(title.orEmpty()).name) }
+    null -> AnimeGenre.of(key)?.title() ?: remember(title) { shortCategoryName(ProviderTags.parse(title.orEmpty()).name) }
 }
+
+@Composable
+internal fun AnimeGenre.title(): String =
+    if (this == AnimeGenre.OTHERS) stringResource(label) else stringResource(R.string.rbz_anime_genre, stringResource(label))
 
 private fun MovieLanguage.labelRes() = when (this) {
     MovieLanguage.ALL -> R.string.rbz_language_all

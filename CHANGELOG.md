@@ -26,6 +26,8 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Esportes: placar final nas reprises**, com o dia do jogo. Fica sem placar quando não dá para saber qual jogo é, como em clássicos antigos
 - **Organizar categorias novas**: em Categorias, veja quantos canais de cada lista viraram fonte e quantos são novos, e junte as categorias novas às originais ou a uma com o nome que quiser, com sugestões. Segurar uma categoria também oferece "Juntar a outra categoria". A escolha é por nome e continua valendo quando a lista é atualizada. O Guia continua mostrando cada uma
 - **Animes: nota do MyAnimeList e episódios filler**: a página do anime mostra a nota e a posição no MyAnimeList, da temporada aberta, e a lista marca os episódios filler e os de resumo. Os dados vêm do Tenrai, que substitui o Jikan, encerrado em outubro de 2026, e ficam guardados no aparelho. Sem certeza de qual é o anime ou o episódio, nada aparece
+- **Temporadas certas nas séries**: quando a lista mistura contagens (Boruto com 26 temporadas, "S26E287"), a página da série põe cada episódio na temporada em que o TMDB o tem. Acontece ao abrir a série e de novo quando a lista muda, sem mexer nela; o progresso fica. Cópias cujo número não diz qual é o episódio saem da página só quando a série já está completa sem elas
+- **Animes por gênero**: a categoria de animes também aparece dividida em Ação, Aventura, Comédia, Isekai e outras, pelos gêneros do MyAnimeList, cada anime em todos os seus. A categoria da lista continua lá. Quem não está no MyAnimeList fica em "Outros animes e desenhos". Nomes em português são procurados no TMDB aos poucos, uma vez só
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
 ## v1.0.13

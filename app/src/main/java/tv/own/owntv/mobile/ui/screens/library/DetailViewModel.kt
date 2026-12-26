@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -15,7 +16,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.categorylock.clearWhenSealed
 import tv.own.owntv.core.categorylock.sealedCategoryIds
@@ -58,6 +61,8 @@ import tv.own.owntv.mobile.anime.AnimeShow
 import tv.own.owntv.mobile.anime.ListedEpisode
 import tv.own.owntv.mobile.anime.MalAnime
 import tv.own.owntv.mobile.anime.MalEpisode
+import tv.own.owntv.mobile.series.EpisodeNumbers
+import tv.own.owntv.mobile.series.SeasonFixer
 import tv.own.owntv.mobile.ui.components.jsonList
 
 /**
@@ -92,6 +97,7 @@ class DetailViewModel(
     private val providerDetails: tv.own.owntv.core.metadata.ProviderMovieDetails,
     private val copies: VodCopies,
     private val animeLookup: AnimeLookup,
+    private val seasonFixer: SeasonFixer,
 ) : ViewModel() {
 
     private data class Target(val tab: LibraryTab, val id: Long)
@@ -353,6 +359,7 @@ class DetailViewModel(
         _episodesFailure.value = null
         _titlePage.value = TitlePage()
         _anime.value = null
+        fixing?.cancel()
         viewModelScope.launch {
             profileId.value = currentProfileId() ?: -1L
             if (tab == LibraryTab.MOVIES) {
@@ -375,14 +382,35 @@ class DetailViewModel(
                 if (target.value != Target(tab, id)) return@launch
                 if (others.isNotEmpty()) showCopies.value = listOf(entity) + others
                 _episodesFailure.value = (seriesRepository.loadEpisodes(entity) as? EpisodeLoad.Failed)?.reason
-                others.forEach { other -> launch { runCatching { seriesRepository.loadEpisodes(other) } } }
+                val loads = others.map { other -> launch { runCatching { seriesRepository.loadEpisodes(other) } } }
+                fixing = viewModelScope.launch {
+                    loads.joinAll()
+                    fixSeasons(id)
+                }
             }
             _loading.value = false
             val pid = profileId.value
             val lastWatched = if (pid >= 0) showCopies.value.firstNotNullOfOrNull { progressDao.lastWatchedEpisodeId(pid, it.id) } else null
-            _season.value = lastWatched?.let { seriesDao.getEpisodeById(it)?.seasonNumber }
+            _season.value = lastWatched?.let { seasonOf(it) }
         }
     }
+
+    private var fixing: Job? = null
+
+    /** Once TMDB has said which show this is, its episodes go to the seasons they belong to, and the page follows. */
+    private suspend fun fixSeasons(id: Long) {
+        val tmdbId = _titlePage.mapNotNull { it.meta?.tmdbId }.first { it > 0 }
+        if (target.value != Target(LibraryTab.SERIES, id)) return
+        val shows = showCopies.value.map { it.id }
+        if (!seasonFixer.fix(shows, tmdbId) || target.value != Target(LibraryTab.SERIES, id)) return
+        val pid = profileId.value
+        val lastWatched = if (pid >= 0) shows.firstNotNullOfOrNull { progressDao.lastWatchedEpisodeId(pid, it) } else null
+        _season.value = lastWatched?.let { seasonOf(it) }
+    }
+
+    /** The season of the episode [id]; null when it is not listed. */
+    private suspend fun seasonOf(id: Long): Int? =
+        seriesDao.getEpisodeById(id)?.takeUnless { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }?.seasonNumber
 
     fun selectSeason(seasonNumber: Int) {
         _season.value = seasonNumber
@@ -555,7 +583,7 @@ class DetailViewModel(
             val active = season ?: all.firstOrNull()
             series to eps.filter { it.seasonNumber == active }
         }
-            .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.second.map { it.id } == b.second.map { it.id } }
+            .distinctUntilChanged { a, b -> a.first?.id == b.first?.id && a.second.map(::placeOf) == b.second.map(::placeOf) }
             .flatMapLatest { (series, listed) ->
                 flow {
                     if (series == null || listed.isEmpty()) {
@@ -570,6 +598,8 @@ class DetailViewModel(
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private fun placeOf(e: EpisodeEntity) = Triple(e.id, e.seasonNumber, e.episodeNumber)
 
     /** MyAnimeList's entry for the listed season, and the season's filler and recap episodes by id. */
     data class AnimeSeason(val anime: MalAnime? = null, val marks: Map<Long, AnimeMark> = emptyMap())

@@ -7,6 +7,7 @@ import tv.own.owntv.core.content.EpisodeOrder
 import tv.own.owntv.core.content.EpisodeTitles
 import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.database.entity.PlaybackProgressEntity
+import tv.own.owntv.mobile.series.EpisodeNumbers
 
 /** Which copy of an episode a tap plays when a show has both, kept on this phone. */
 object EpisodeLanguage {
@@ -38,7 +39,7 @@ internal object EpisodeGrouping {
 
     /** One group per episode, in watching order. [showName] is the show a copy is filed under, which may carry the mark. */
     fun group(episodes: List<EpisodeEntity>, subtitled: Boolean, showName: (Long) -> String = { "" }): List<EpisodeGroup> =
-        episodes.groupBy { keyOf(it) }.values.map { copies ->
+        episodes.filterNot { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }.groupBy { keyOf(it) }.values.map { copies ->
             // Stable: within a language the playlist's own order stands.
             val ordered = copies.sortedBy { isSubtitled(it, showName) != subtitled }
             EpisodeGroup(completed(ordered), ordered)
@@ -80,7 +81,7 @@ internal object EpisodeGrouping {
         return group(own + others, subtitled, showName).map { g ->
             val spoken = g.copies.filter { isSubtitled(it, showName) == subtitled }.ifEmpty { g.copies }
             if (episode.id in g.ids) episode else spoken.firstOrNull { it.seriesId == episode.seriesId } ?: spoken.first()
-        }
+        }.let { all -> if (all.any { it.id == episode.id }) all else listOf(episode) }
     }
 
     /** The other copies of [episode] among [all], in its language, in the playlists' order. */
