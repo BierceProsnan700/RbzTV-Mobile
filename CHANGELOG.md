@@ -25,7 +25,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Esportes: escudos dos clubes do NBB e fotos de lutadores**: sem foto, aparece a bandeira do país
 - **Esportes: placar final nas reprises**, com o dia do jogo. Fica sem placar quando não dá para saber qual jogo é, como em clássicos antigos
 - **Organizar categorias novas**: em Categorias, veja quantos canais de cada lista viraram fonte e quantos são novos, e junte as categorias novas às originais ou a uma com o nome que quiser, com sugestões. Segurar uma categoria também oferece "Juntar a outra categoria". A escolha é por nome e continua valendo quando a lista é atualizada. O Guia continua mostrando cada uma
-- **Animes: nota do MyAnimeList e episódios filler**: a página do anime mostra a nota e a posição no MyAnimeList, da temporada aberta, e a lista marca os episódios filler e os de resumo. Os dados vêm do Jikan e ficam guardados no aparelho. Sem certeza de qual é o anime ou o episódio, nada aparece
+- **Animes: nota do MyAnimeList e episódios filler**: a página do anime mostra a nota e a posição no MyAnimeList, da temporada aberta, e a lista marca os episódios filler e os de resumo. Os dados vêm do Tenrai, que substitui o Jikan, encerrado em outubro de 2026, e ficam guardados no aparelho. Sem certeza de qual é o anime ou o episódio, nada aparece
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
 ## v1.0.13
