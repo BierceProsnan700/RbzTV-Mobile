@@ -40,6 +40,7 @@ val libraryModule = module {
             skip = get(),
             downloadPlayback = get(),
             copies = get(),
+            qualities = get(),
         )
     }
     single { tv.own.owntv.mobile.anime.AnimeLookup(androidContext(), get(), get()) }

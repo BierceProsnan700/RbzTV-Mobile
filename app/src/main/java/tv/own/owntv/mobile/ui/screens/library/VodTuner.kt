@@ -14,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -57,7 +58,9 @@ import tv.own.owntv.mobile.ui.screens.live.FailingSource
 import tv.own.owntv.mobile.ui.screens.live.LiveTuner
 import tv.own.owntv.mobile.ui.screens.live.SourceCandidate
 import tv.own.owntv.mobile.ui.screens.live.SourceFallback
+import tv.own.owntv.mobile.ui.screens.live.SourceQualities
 import tv.own.owntv.mobile.ui.screens.live.asSourceFailure
+import tv.own.owntv.mobile.ui.screens.live.quality
 import tv.own.owntv.player.MediaMeta
 import tv.own.owntv.player.MpvPlaybackEngine
 import tv.own.owntv.player.OwnTVPlayer
@@ -73,6 +76,9 @@ import tv.own.owntv.player.PlaylistItem
  */
 const val RECORDING_ITEM_ID = -1L
 private const val LOCAL_FILE_ITEM_ID = -2L
+
+/** An adaptive stream opens low and climbs: its size is read once it has had time to. */
+private const val PICTURE_SETTLED_MS = 6_000L
 
 /** A film or an episode, playing. [mediaType] and [itemId] are what the resume position is written for. */
 data class VodPlayback(
@@ -135,6 +141,7 @@ class VodTuner(
     private val downloadPlayback: tv.own.owntv.core.download.DownloadPlayback,
     /** The same title in the other playlists: where to go when a link does not play. */
     private val copies: VodCopies,
+    private val qualities: SourceQualities,
 ) : CastHandoff {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -203,6 +210,15 @@ class VodTuner(
             failed?.let { (id, failure) -> FailingSource(id, playingUrl, failure.asSourceFailure(player.errorInfo.value?.reason)) }
         }
         scope.launch { fallback.follow(failures, playing = { player.isPlaying.value }, hop = ::openNextCopy) }
+        // What the picture turns out to be is what the list of copies says of it, whatever its name claims.
+        scope.launch {
+            combine(_playing, player.isPlaying) { item, moving -> item?.takeIf { moving && it.sourceId != null } }.distinctUntilChanged().collectLatest { item ->
+                if (item == null) return@collectLatest
+                delay(PICTURE_SETTLED_MS)
+                val url = playingUrl
+                if (url.isNotEmpty() && cast.deviceName.value == null) player.streamInfo().quality()?.let { qualities.watched(url, it) }
+            }
+        }
     }
 
     /** Opens the next copy of what failed, where it had got to; false when none is left. */

@@ -35,6 +35,7 @@ import tv.own.owntv.core.database.dao.ProgressDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.SeriesSortOrderDao
 import tv.own.owntv.core.database.dao.resolveExistingProfileId
+import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.DownloadEntity
 import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.database.entity.FavoriteEntity
@@ -64,6 +65,7 @@ import tv.own.owntv.mobile.anime.MalEpisode
 import tv.own.owntv.mobile.series.EpisodeNumbers
 import tv.own.owntv.mobile.series.SeasonFixer
 import tv.own.owntv.mobile.ui.components.jsonList
+import tv.own.owntv.mobile.ui.screens.live.SourceQualities
 
 /**
  * One film or one show, opened.
@@ -220,11 +222,23 @@ class DetailViewModel(
 
     /** Whether the show has both dubbed and subtitled episodes, so a language can be chosen. */
     val bothLanguages: StateFlow<Boolean> = storedEpisodes
-        .map { all -> all.map { EpisodeGrouping.isSubtitled(it, ::showName) }.distinct().size > 1 }
+        .map { all ->
+            all.filterNot { EpisodeNumbers.isSetAside(it.seasonNumber, it.episodeNumber) }.map(::isSubtitled).distinct().size > 1
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** What a copy's marks are read off: its own name and its show's. */
-    fun markedName(copy: EpisodeEntity): String = copy.name + " " + showName(copy.seriesId)
+    private fun markedName(copy: EpisodeEntity): String = copy.name + " " + showName(copy.seriesId)
+
+    fun isSubtitled(copy: EpisodeEntity): Boolean = EpisodeGrouping.isSubtitled(copy, ::showName)
+
+    fun isMarkedDubbed(copy: EpisodeEntity): Boolean = MovieName.isDubbed(markedName(copy))
+
+    /** [copies] as sources whose quality can be measured. */
+    fun sourcesOf(copies: List<EpisodeEntity>): List<ChannelEntity> {
+        val lists = showCopies.value.associate { it.id to it.sourceId }
+        return copies.mapNotNull { c -> lists[c.seriesId]?.let { SourceQualities.sourceOf(c, it) } }
+    }
 
     val episodes: StateFlow<List<EpisodeEntity>> = episodeGroups.map { groups -> groups.map { it.episode } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

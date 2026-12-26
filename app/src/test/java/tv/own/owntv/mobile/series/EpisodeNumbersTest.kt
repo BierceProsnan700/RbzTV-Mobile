@@ -62,6 +62,19 @@ class EpisodeNumbersTest {
     }
 
     @Test
+    fun `seasons that do not exist leave a complete show`() {
+        val right = mapOf(1 to (1..52).toList(), 2 to (53..104).toList(), 3 to (105..158).toList(), 4 to (159..220).toList())
+        val whole = arrayOf<Pair<Int, Iterable<Int>>>(1 to 1..52, 2 to 53..104, 3 to 105..158, 4 to 159..220)
+        // Naruto with 9 episodes more in seasons 5 to 7.
+        val moved = moves(list(*whole, 5 to 14..22, 6 to 1..9, 7 to 1..9), right)
+        assertEquals(27, moved.size)
+        assertTrue(moved.values.all { (s, n) -> EpisodeNumbers.isSetAside(s, n) })
+        // One that TMDB may only not have yet stays, and so does everything of a show with much missing.
+        assertEquals(emptyMap<Any, Any>(), moves(list(*whole, 5 to 1..9), right))
+        assertEquals(emptyMap<Any, Any>(), moves(list(1 to 1..52, 2 to 53..104, 3 to 105..150, 5 to 14..22), right))
+    }
+
+    @Test
     fun `the same show cut into other seasons`() {
         val moved = moves(list(1 to 1..40, 2 to 1..24), seasons(20, 20, 24))
         assertEquals(2 to 1, moved[1 to 21])

@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.network.StreamHeaders
 import tv.own.owntv.core.network.StreamingHttpClient
 import tv.own.owntv.core.recording.RecordingManager
@@ -68,11 +69,16 @@ class SourceQualities(
     /** What the player shows of [channel]. A stream that adapts to the network is remembered at its best. */
     fun watched(channel: ChannelEntity, quality: StreamQuality) {
         health.works(channel.streamUrl)
-        if (quality.height >= (of(channel)?.height ?: 0)) keep(channel, quality)
+        watched(channel.streamUrl, quality)
     }
 
-    private fun keep(channel: ChannelEntity, quality: StreamQuality) {
-        val key = keyOf(channel.streamUrl)
+    /** The same of a film or an episode, known by its link alone. */
+    fun watched(url: String, quality: StreamQuality) {
+        if (quality.height >= (_known.value[keyOf(url)]?.height ?: 0)) keep(url, quality)
+    }
+
+    private fun keep(url: String, quality: StreamQuality) {
+        val key = keyOf(url)
         _known.update { it + (key to quality) }
         prefs.edit().putString(key, quality.encoded(System.currentTimeMillis())).apply()
     }
@@ -124,7 +130,7 @@ class SourceQualities(
             val source = sourceDao.getById(ch.sourceId)
             val headers = StreamHeaders.decode(SourceOverrides.headersWithReferer(ch.httpHeaders, source))
             when (val answer = probe.read(ch.streamUrl, source?.userAgent, headers)) {
-                is ProbeAnswer.Picture -> { health.works(ch.streamUrl); keep(ch, answer.quality); onState(ch.id, null) }
+                is ProbeAnswer.Picture -> { health.works(ch.streamUrl); keep(ch.streamUrl, answer.quality); onState(ch.id, null) }
                 ProbeAnswer.Refused -> { refusing += host; onState(ch.id, MeasureState.NO_ANSWER) }
                 ProbeAnswer.Unreadable -> { health.works(ch.streamUrl); onState(ch.id, null) }
                 ProbeAnswer.Nothing -> {
@@ -137,6 +143,16 @@ class SourceQualities(
     }
 
     companion object {
+        /** An episode as the source it is, to be measured as a channel's are. */
+        fun sourceOf(episode: EpisodeEntity, sourceId: Long): ChannelEntity = ChannelEntity(
+            id = episode.id,
+            sourceId = sourceId,
+            name = episode.name,
+            streamUrl = episode.streamUrl,
+            httpHeaders = episode.httpHeaders,
+            drmConfig = episode.drmConfig,
+        )
+
         private const val KEEP_MS = 14L * 24 * 60 * 60 * 1000
         private const val SAME_SERVER_MS = 1_500L
 
