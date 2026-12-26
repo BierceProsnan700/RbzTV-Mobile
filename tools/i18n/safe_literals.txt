@@ -977,7 +977,7 @@
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MoviePage.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MoviePage.kt	$text $n
 1	url	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/MoviePage.kt	w1280
-2	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	\0
+3	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	bottom
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	delete_subtitles
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	download
@@ -986,6 +986,7 @@
 2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	header
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	list_top
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	mark_watched
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	measure
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	play_external
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	play_start
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/library/SeriesPage.kt	refetch_tmdb

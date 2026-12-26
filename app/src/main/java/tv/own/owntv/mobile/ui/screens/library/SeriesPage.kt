@@ -1,5 +1,14 @@
 package tv.own.owntv.mobile.ui.screens.library
 
+import tv.own.owntv.mobile.ui.screens.home.formatCount
+import tv.own.owntv.mobile.ui.nav.windowHeightDp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableStateMapOf
+import org.koin.compose.koinInject
+import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.mobile.ui.screens.live.MeasureState
+import tv.own.owntv.mobile.ui.screens.live.MeasureWhen
+import tv.own.owntv.mobile.ui.screens.live.SourceQualities
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.LocalResources
@@ -76,7 +85,6 @@ import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.metadata.TitleNormalizer
 import tv.own.owntv.core.model.ContentMenu
 import tv.own.owntv.core.settings.SettingsRepository
-import tv.own.owntv.core.trending.ProviderVariantParser
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.anime.AnimeMark
 import tv.own.owntv.mobile.anime.MalAnime
@@ -251,12 +259,23 @@ internal fun SeriesPage(
         resumeGate(episodeProgress[ep.id]?.positionMs ?: 0L) { vm.playEpisode(ep.id, it, onPlay) }
     }
     val grid = viewMode == SettingsRepository.VodViewMode.GRID
-    val tagWords = rememberTagWords()
-    // The marks under an episode: which languages and qualities it has, the one a tap plays first.
+    val qualities = koinInject<SourceQualities>()
+    val measured by qualities.known.collectAsStateWithLifecycle()
+    // Beside episodes marked as subtitled, one without a mark is dubbed: that is how the lists are written.
+    val dubbedTag = stringResource(R.string.rbz_dubbed_tag)
+    val subtitledTag = stringResource(R.string.rbz_subtitled_tag)
+    // Under an episode: the language and the measured size of the copy a tap plays, its other language, and how many copies.
     val versionsOf: (EpisodeEntity) -> List<String> = { ep ->
-        val copies = groupOf[ep.id]?.copies.orEmpty()
-        if (copies.size < 2 && !bothLanguages) emptyList() else copies.flatMap { c -> versionTags(vm.markedName(c), tagWords) }.distinct()
+        val copies = groupOf[ep.id]?.copies ?: listOf(ep)
+        val languages = copies.mapNotNull { c ->
+            if (vm.isSubtitled(c)) subtitledTag else dubbedTag.takeIf { bothLanguages || vm.isMarkedDubbed(c) }
+        }.distinct()
+        val size = measured[SourceQualities.keyOf(copies.first().streamUrl)]?.badges?.first()
+        val count = copies.size.takeIf { it > 1 }?.let { resources.getQuantityString(R.plurals.rbz_copies, it, formatCount(it)) }
+        listOfNotNull(languages.firstOrNull(), size) + languages.drop(1) + listOfNotNull(count)
     }
+    val missingLanguage = bothLanguages && seasonEpisodes.isNotEmpty() &&
+        seasonEpisodes.none { ep -> groupOf[ep.id]?.copies.orEmpty().any { vm.isSubtitled(it) == subtitled } }
 
     LazyColumn(
         state = listState,
@@ -283,6 +302,12 @@ internal fun SeriesPage(
                         onSelect = { EpisodeLanguage.choose(context, it == 1) },
                     )
                 }
+                if (missingLanguage) Text(
+                    stringResource(if (subtitled) R.string.rbz_season_only_dubbed else R.string.rbz_season_only_subtitled),
+                    style = stageText(12f, 500),
+                    color = palette.muted,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (target != null) {
                         val code = stringResource(R.string.content_season_episode, target.seasonNumber, target.episodeNumber)
@@ -436,24 +461,19 @@ internal fun SeriesPage(
         )
     }
     versionsFor?.let { ep ->
-        val copies = groupOf[ep.id]?.copies.orEmpty()
-        val labels = versionLabels(copies.map(vm::markedName))
-        val title = stringResource(R.string.content_episode_numbered, episodeNumber(ep.episodeNumber), titleOf(ep, seasonMeta[ep.id]))
-        MobileBottomSheet(onDismissRequest = { versionsFor = null }, title = title) {
-            StageSheetHeader(title = title, subtitle = stringResource(R.string.rbz_choose_version))
-            copies.forEachIndexed { i, copy ->
-                StageMenuItem(
-                    label = labels[i],
-                    onClick = {
-                        versionsFor = null
-                        // The place is the episode's: another copy goes on from it.
-                        resumeGate(episodeProgress[ep.id]?.positionMs ?: 0L) { vm.playEpisode(copy.id, it, onPlay) }
-                    },
-                    icon = MobileIcons.PlayArrow,
-                    filled = i == 0,
-                )
-            }
-        }
+        EpisodeCopies(
+            title = stringResource(R.string.content_episode_numbered, episodeNumber(ep.episodeNumber), titleOf(ep, seasonMeta[ep.id])),
+            copies = groupOf[ep.id]?.copies ?: listOf(ep),
+            languageOf = { c -> if (vm.isSubtitled(c)) true else false.takeIf { bothLanguages || vm.isMarkedDubbed(c) } },
+            sourcesOf = vm::sourcesOf,
+            qualities = qualities,
+            onPick = { copy ->
+                versionsFor = null
+                // The place is the episode's: another copy goes on from it.
+                resumeGate(episodeProgress[ep.id]?.positionMs ?: 0L) { vm.playEpisode(copy.id, it, onPlay) }
+            },
+            onDismiss = { versionsFor = null },
+        )
     }
     optionsFor?.let { ep ->
         val epMeta = seasonMeta[ep.id]
@@ -744,7 +764,7 @@ private fun MalScore(anime: MalAnime) {
     }
 }
 
-/** An episode's versions, "DUB LEG 4K": the first, which a tap on the episode plays, in the accent. A tap here lists them. */
+/** An episode's copies, "DUB 1080p LEG 3 fontes": the first, which a tap on the episode plays, in the accent. A tap here lists them. */
 @Composable
 private fun VersionTags(tags: List<String>, onClick: () -> Unit) {
     if (tags.isEmpty()) return
@@ -776,18 +796,64 @@ private fun VersionTags(tags: List<String>, onClick: () -> Unit) {
     }
 }
 
-/** A copy's marks in short: "DUB", "LEG", "4K". */
+/**
+ * An episode's copies, the one a tap on the episode plays first, each with the quality read from its own stream
+ * while the sheet is open. [languageOf] is true for a subtitled copy, false for a dubbed one, null when unknown.
+ */
 @Composable
-private fun rememberTagWords(): Pair<String, String> = stringResource(R.string.rbz_dubbed_tag) to stringResource(R.string.rbz_subtitled_tag)
-
-private fun versionTags(name: String, words: Pair<String, String>): List<String> {
-    val signals = ProviderVariantParser.displaySignals(name)
-    val language = when {
-        MovieName.isSubtitled(name) -> words.second
-        MovieName.isDubbed(name) -> words.first
-        else -> null
+private fun EpisodeCopies(
+    title: String,
+    copies: List<EpisodeEntity>,
+    languageOf: (EpisodeEntity) -> Boolean?,
+    sourcesOf: (List<EpisodeEntity>) -> List<ChannelEntity>,
+    qualities: SourceQualities,
+    onPick: (EpisodeEntity) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val known by qualities.known.collectAsStateWithLifecycle()
+    val states = remember { mutableStateMapOf<Long, MeasureState>() }
+    var onRequest by remember { mutableStateOf(false) }
+    var requested by remember { mutableStateOf(false) }
+    // It ends with the sheet: nothing is read once the user has left it.
+    LaunchedEffect(requested) {
+        val sources = sourcesOf(copies)
+        val plan = qualities.plan(sources, null)
+        fun due(at: MeasureWhen) = sources.filter { plan[it] == at && states[it.id] != MeasureState.NO_ANSWER }
+        onRequest = !requested && due(MeasureWhen.ASKED).isNotEmpty()
+        qualities.measure(due(MeasureWhen.NOW) + if (requested) due(MeasureWhen.ASKED) else emptyList()) { id, state ->
+            if (state == null) states.remove(id) else states[id] = state
+        }
     }
-    return listOfNotNull(language, signals.quality.label)
+    val dubbed = stringResource(R.string.rbz_dubbed)
+    val subtitled = stringResource(R.string.rbz_subtitled)
+    val other = stringResource(R.string.rbz_version)
+    val names = copies.map { c -> languageOf(c)?.let { if (it) subtitled else dubbed } ?: other }
+    MobileBottomSheet(onDismissRequest = onDismiss, title = title) {
+        StageSheetHeader(title = title, subtitle = stringResource(R.string.rbz_choose_version))
+        LazyColumn(Modifier.heightIn(max = (windowHeightDp() * 0.6f).dp)) {
+            items(copies.size, key = { copies[it].id }) { i ->
+                val copy = copies[i]
+                val quality = known[remember(copy.streamUrl) { SourceQualities.keyOf(copy.streamUrl) }]
+                // Equal names are numbered: "Dublado", "Dublado 2".
+                val n = names.take(i + 1).count { it == names[i] }
+                StageMenuItem(
+                    label = if (n == 1) names[i] else names[i] + " " + formatCount(n),
+                    onClick = { onPick(copy) },
+                    icon = MobileIcons.PlayArrow,
+                    filled = i == 0,
+                    tags = { quality?.badges?.forEach { StageTag(it) } },
+                    count = if (quality != null) null else when (states[copy.id]) {
+                        MeasureState.MEASURING -> stringResource(R.string.rbz_quality_measuring)
+                        MeasureState.NO_ANSWER -> stringResource(R.string.rbz_quality_no_answer)
+                        null -> stringResource(R.string.rbz_quality_unknown)
+                    },
+                )
+            }
+            if (onRequest) item(key = "measure") {
+                StageMenuItem(stringResource(R.string.rbz_quality_measure), onClick = { requested = true }, icon = MobileIcons.Refresh)
+            }
+        }
+    }
 }
 
 /** "Jan 21, 2024 · 24 min · 12 min left", or "… · Watched" in the list: only the parts that are known. */

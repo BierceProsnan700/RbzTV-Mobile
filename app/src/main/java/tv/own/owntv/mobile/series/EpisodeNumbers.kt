@@ -38,15 +38,23 @@ object EpisodeNumbers {
         // The whole show sits in one season, so whatever else has no place is one of its episodes again.
         val whole = run.size > LONG_SEASON && numbers.values.any { it.size >= run.size * NEARLY_ALL }
         if (!whole && placed < places.size * MOST) return emptyMap()
+        // Complete in TMDB's own seasons: a season TMDB does not have holds copies again, unless it can be a new one.
+        val complete = run.size > LONG_SEASON && places.values.filterNotNull().toSet().size >= run.size * NEARLY_ALL
+        val coming = comingSeasons(numbers, right.keys.max())
         return listed.mapNotNull { e ->
             val from = EpisodePlace(e.season, e.number)
-            val to = places[from] ?: if (whole) EpisodePlace(0, e.season * SET_ASIDE + e.number) else from
+            val again = whole || (complete && e.season !in right && e.season !in coming)
+            val to = places[from] ?: if (again) EpisodePlace(0, e.season * SET_ASIDE + e.number) else from
             if (to == from) null else e.id to to
         }.toMap()
     }
 
     /** A copy whose number said nothing, of a show that is complete without it: kept, and not listed. */
     fun isSetAside(season: Int, number: Int): Boolean = season == 0 && number > SET_ASIDE
+
+    /** The seasons after TMDB's [last] that TMDB may only not have yet: right after it, from episode 1 and without a gap. */
+    private fun comingSeasons(numbers: Map<Int, Set<Int>>, last: Int): Set<Int> =
+        generateSequence(last + 1) { it + 1 }.takeWhile { s -> numbers[s]?.let { own -> own.min() == 1 && own.max() == own.size } == true }.toSet()
 
     private fun places(numbers: Map<Int, Set<Int>>, right: Map<Int, List<Int>>, run: List<EpisodePlace>): Map<EpisodePlace, EpisodePlace?> {
         val all = numbers.values.flatten()

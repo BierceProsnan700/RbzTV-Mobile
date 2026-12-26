@@ -114,4 +114,11 @@
     <string name="rbz_anime_isekai">Isekai</string>
     <string name="rbz_anime_mecha">Mecha</string>
     <string name="rbz_anime_others">Outros animes e desenhos</string>
+    <plurals name="rbz_copies">
+        <item quantity="one">%1$s fonte</item>
+        <item quantity="many">%1$s fontes</item>
+        <item quantity="other">%1$s fontes</item>
+    </plurals>
+    <string name="rbz_season_only_subtitled">Esta temporada só tem episódios legendados</string>
+    <string name="rbz_season_only_dubbed">Esta temporada só tem episódios dublados</string>
 </resources>
