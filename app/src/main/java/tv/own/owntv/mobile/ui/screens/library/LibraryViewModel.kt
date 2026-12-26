@@ -82,6 +82,12 @@ import tv.own.owntv.mobile.anime.AnimeGenres
 import tv.own.owntv.mobile.anime.AnimePicker
 import tv.own.owntv.mobile.anime.GenreShelves
 import tv.own.owntv.mobile.anime.ListedAnime
+import tv.own.owntv.mobile.movies.ListedMovie
+import tv.own.owntv.mobile.movies.ListedPages
+import tv.own.owntv.mobile.movies.MovieGenre
+import tv.own.owntv.mobile.movies.MovieGenres
+import tv.own.owntv.mobile.movies.MovieShelves
+import tv.own.owntv.mobile.movies.isGenre
 import tv.own.owntv.mobile.series.AiredOrders
 import tv.own.owntv.mobile.ui.components.ReorderItem
 
@@ -150,6 +156,7 @@ class LibraryViewModel(
     private val metadata: MetadataRepository,
     private val subtitleController: SubtitleController,
     private val animeGenres: AnimeGenres,
+    private val movieGenres: MovieGenres,
 ) : ViewModel() {
 
     private val _tab = MutableStateFlow(LibraryTab.MOVIES)
@@ -280,10 +287,37 @@ class LibraryViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GenreShelves())
 
-    /** The chip strip: the folders, with the anime ones also by genre right after the first of them. */
-    val categories: StateFlow<List<VodCategory>> = combine(folderCategories, animeFolders, genreShelves) { list, folders, genres ->
+    /** The open playlists' film folders. A locked one the PIN has not opened tells nothing, and adult films stay where they are. */
+    private val movieFolders: StateFlow<List<Long>> = combine(folderCategories, mediaType) { list, type ->
+        if (type != MediaType.MOVIE) emptyList()
+        else list.filter { it.key is LiveKey.Folder && !it.sealed && !AdultCategoryClassifier.isAdult(it.title) }.flatMap { listOf((it.key as LiveKey.Folder).id) + it.also }
+    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Those folders' films by genre, sorted again when a playlist update changes what they hold. */
+    private val movieShelves: StateFlow<MovieShelves> = combine(movieFolders, ctx) { folders, c -> folders to c }
+        .flatMapLatest { (folders, c) ->
+            if (folders.isEmpty() || c.profileId < 0) return@flatMapLatest flowOf(MovieShelves())
+            val wanted = folders.toSet()
+            movieDao.observeCountsByCategory(c.sourceIdsFor(MediaType.MOVIE).ifEmpty { listOf(-1L) })
+                .map { rows -> rows.filter { it.categoryId in wanted }.associate { it.categoryId to it.itemCount } }
+                .distinctUntilChanged()
+                .debounce(GENRES_DEBOUNCE_MS)
+                .flatMapLatest {
+                    movieGenres.shelves(
+                        folders.flatMap { id ->
+                            movieDao.snapshotByCategoryManual(id, c.profileId, folderContextKeys.value[id].orEmpty(), false, Int.MAX_VALUE)
+                                .map { ListedMovie(it.id, it.name, it.year, it.rating, it.addedAt) }
+                        },
+                    )
+                }
+        }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MovieShelves())
+
+    /** The chip strip: the folders, with the films' genres before them and the anime ones' right after the first anime folder. */
+    val categories: StateFlow<List<VodCategory>> = combine(folderCategories, animeFolders, genreShelves, movieShelves) { list, folders, genres, movies ->
         val at = list.indexOfFirst { c -> (c.key as? LiveKey.Folder)?.id in folders }
-        if (at < 0) list
+        if (at < 0) list.filter { it.builtIn != null } + MovieGenre.entries.filter { it in movies.films }.map { VodCategory(it.key) } + list.filter { it.builtIn == null }
         else list.take(at + 1) + AnimeGenre.entries.filter { it in genres.shows }.map { VodCategory(it.key) } + list.drop(at + 1)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -304,7 +338,7 @@ class LibraryViewModel(
             if (c.profileId < 0) return@flatMapLatest flowOf(emptyMap())
             val ids = c.sourceIdsFor(type)
             val movie = type == MediaType.MOVIE
-            val single = items.filter { it.key !is LiveKey.Folder && AnimeGenre.of(it.key) == null }.map { item ->
+            val single = items.filter { it.key !is LiveKey.Folder && !it.key.isGenre }.map { item ->
                 (if (movie) movieCountFlow(item.key, c.profileId, ids, hidden, movieDao, customCategoryDao, sealed)
                 else seriesCountFlow(item.key, c.profileId, ids, hidden, seriesDao, customCategoryDao, sealed))
                     .map { mapOf(item.key to it) }
@@ -318,6 +352,7 @@ class LibraryViewModel(
             }
         }
         .combine(genreShelves) { counts, genres -> counts + genres.counts.mapKeys { it.key.key } }
+        .combine(movieShelves) { counts, genres -> counts + genres.counts.mapKeys { it.key.key } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private data class CountArgs(
@@ -377,6 +412,7 @@ class LibraryViewModel(
             when {
                 c.profileId < 0 -> flowOf(0)
                 AnimeGenre.of(key) != null -> genreShelves.map { it.counts[AnimeGenre.of(key)] ?: 0 }
+                MovieGenre.of(key) != null -> movieShelves.map { it.counts[MovieGenre.of(key)] ?: 0 }
                 type == MediaType.MOVIE ->
                     movieCountFlow(key, c.profileId, c.sourceIdsFor(type), hidden, movieDao, customCategoryDao, sealed)
                 else ->
@@ -403,6 +439,8 @@ class LibraryViewModel(
         /** The shows of the open genre, and the folders they are read from. */
         val genre: Set<Long> = emptySet(),
         val genreFolders: List<Long> = emptyList(),
+        /** The films of the open genre. */
+        val films: List<ListedMovie> = emptyList(),
     )
 
     private val _query = MutableStateFlow("")
@@ -427,6 +465,10 @@ class LibraryViewModel(
             .combine(joinedFolders) { args, j -> args.copy(joined = j) }
             // Only an open genre is made again as its shows are sorted; every other list stays put.
             .flatMapLatest { args ->
+                // A film genre stays as it was when opened: more films are found all the time, and would move it under the finger.
+                MovieGenre.of(args.key)?.let { genre ->
+                    return@flatMapLatest kotlinx.coroutines.flow.flow { emit(args.copy(films = movieShelves.first { it.isSettled }.films[genre].orEmpty())) }
+                }
                 val genre = AnimeGenre.of(args.key) ?: return@flatMapLatest flowOf(args)
                 combine(genreShelves, animeFolders) { genres, folders -> args.copy(genre = genres.shows[genre].orEmpty().toSet(), genreFolders = folders) }
                     .distinctUntilChanged()
@@ -459,6 +501,18 @@ class LibraryViewModel(
         emit(PagingData.from(sorted, androidx.paging.LoadStates(done, done, done)))
     }.flowOn(kotlinx.coroutines.Dispatchers.Default)
 
+    /** The open genre's films that match the search, in the chosen order. */
+    private fun listed(args: Args): List<Long> {
+        val words = tv.own.owntv.core.database.entity.nameKeyOf(args.query)
+        val found = if (words.isEmpty()) args.films else args.films.filter { words in tv.own.owntv.core.database.entity.nameKeyOf(it.name) }
+        return when (args.sort) {
+            SettingsRepository.SortMode.PLAYLIST -> found
+            SettingsRepository.SortMode.ALPHA -> found.map { tv.own.owntv.core.database.entity.nameKeyOf(it.name) to it }.sortedBy { it.first }.map { it.second }
+            SettingsRepository.SortMode.RATING -> found.sortedByDescending { it.rating ?: 0.0 }
+            SettingsRepository.SortMode.DATE_ADDED -> found.sortedByDescending { it.addedAt ?: 0L }
+        }.map { it.id }
+    }
+
     /** The films of the current selection. Collected only while the Movies tab is on screen. */
     val movies: Flow<PagingData<VodItem>> =
         args(_selectedMovies, settings.sortMovies)
@@ -470,7 +524,10 @@ class LibraryViewModel(
                 if (c.profileId < 0) {
                     flowOf(PagingData.empty())
                 } else {
-                    (if (folders.size > 1) joinedPage(
+                    (if (MovieGenre.of(key) != null) {
+                        val films = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { listed(args) }
+                        Pager(pagingConfig()) { ListedPages(films, { m: MovieEntity -> m.id }, movieDao::getByIds) }.flow
+                    } else if (folders.size > 1) joinedPage(
                         args, folders,
                         read = { id, context -> movieDao.snapshotByCategoryManual(id, c.profileId, context, false, Int.MAX_VALUE) },
                         nameKey = { it.nameKey }, rating = { it.rating }, addedAt = { it.addedAt },
@@ -614,6 +671,9 @@ class LibraryViewModel(
             (key !is LiveKey.Folder || cust.movedFromOrigin[itemKey].let { it == null || it != contexts[categoryId] })
         val grouping = MovieGrouping()
         val items = if (movies) {
+            val genre = MovieGenre.of(key)
+            if (genre != null) return movieShelf(genre, language, limit) { stays(CustomizeKeys.movie(it), it.categoryId) }.map { it.asTitle(cust) }
+                .also { shelves[shelfKey(tab, key, language)] = it }
             when (key) {
                 is LiveKey.Folder -> foldersOf(key).flatMap { movieDao.snapshotByCategoryManual(it, c.profileId, contexts[it].orEmpty(), false, limit) }
                 is LiveKey.Custom -> customCategoryDao.snapshotMovies(c.profileId, key.id, ids, false, limit)
@@ -631,6 +691,14 @@ class LibraryViewModel(
         }
         shelves[shelfKey(tab, key, language)] = items
         return items
+    }
+
+    /** The first films of [genre], of the [limit] first in the chosen [language]. */
+    private suspend fun movieShelf(genre: MovieGenre, language: MovieLanguage, limit: Int, stays: (MovieEntity) -> Boolean): List<MovieEntity> {
+        val ids = movieShelves.value.films[genre].orEmpty().asSequence().filter { language.passes(it.name) }.take(limit).map { it.id }.toList()
+        val rows = movieDao.getByIds(ids).associateBy { it.id }
+        val grouping = MovieGrouping()
+        return ids.mapNotNull(rows::get).filter { stays(it) && grouping.shows(it.id, it.name, it.year) }.take(SHELF_SIZE)
     }
 
     private fun SeriesEntity.asTitle(cust: SectionCustomizations) = asItem(cust).let { item ->
@@ -981,7 +1049,7 @@ class LibraryViewModel(
     fun contextKeyOf(key: LiveKey): String? = when (key) {
         is LiveKey.Folder -> folderContextKeys.value[key.id]
         // A genre is computed too, like the two below.
-        is LiveKey.Custom -> key.id.takeIf { AnimeGenre.of(key) == null }
+        is LiveKey.Custom -> key.id.takeIf { !key.isGenre }
         LiveKey.Favorites -> ContentOrderEntity.FAV_CONTEXT
         // History and All are computed views: there is no order of their own to change.
         LiveKey.History, LiveKey.All, LiveKey.Catchup -> null

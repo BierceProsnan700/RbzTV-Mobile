@@ -382,6 +382,7 @@ class DetailViewModel(
         showCopies.value = emptyList()
         _episodesFailure.value = null
         _titlePage.value = TitlePage()
+        starting.value = false
         _anime.value = null
         fixing?.cancel()
         viewModelScope.launch {
@@ -446,14 +447,22 @@ class DetailViewModel(
      *  in another app, which is what decides whether the player screen is worth navigating to. */
     fun play(positionMs: Long, onStarted: () -> Unit) {
         val t = target.value ?: return
+        starting.value = true
         viewModelScope.launch {
             val started = when (t.tab) {
                 LibraryTab.MOVIES -> tuner.playMovie(t.id, positionMs)
                 LibraryTab.SERIES -> firstEpisodeToPlay()?.let { tuner.playEpisode(it, positionMs) } == true
             }
+            // Another app that took the film over still has the connection.
+            if (!started || tuner.playing.value != null) starting.value = false
             if (started) onStarted()
         }
     }
+
+    private val starting = MutableStateFlow(false)
+
+    /** Whether the film's copies may be read: not beside a film or an episode, nor as one starts, which may be all the account allows. */
+    val mayMeasure: Flow<Boolean> = combine(starting, tuner.playing) { starts, playing -> !starts && playing == null }
 
     fun playEpisode(episodeId: Long, positionMs: Long, onStarted: () -> Unit) {
         viewModelScope.launch { if (tuner.playEpisode(episodeId, positionMs)) onStarted() }

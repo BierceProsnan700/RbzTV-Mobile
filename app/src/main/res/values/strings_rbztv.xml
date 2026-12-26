@@ -114,6 +114,16 @@
     <string name="rbz_anime_isekai">Isekai</string>
     <string name="rbz_anime_mecha">Mecha</string>
     <string name="rbz_anime_others">Other anime and cartoons</string>
+    <string name="rbz_movie_genre">Movies · %1$s</string>
+    <string name="rbz_genre_animation">Animation</string>
+    <string name="rbz_genre_crime">Crime</string>
+    <string name="rbz_genre_documentary">Documentary</string>
+    <string name="rbz_genre_family">Family</string>
+    <string name="rbz_genre_history">History</string>
+    <string name="rbz_genre_music">Music</string>
+    <string name="rbz_genre_war">War</string>
+    <string name="rbz_genre_western">Western</string>
+    <string name="rbz_genre_other_movies">Other movies</string>
     <plurals name="rbz_copies">
         <item quantity="one">%1$s source</item>
         <item quantity="other">%1$s sources</item>

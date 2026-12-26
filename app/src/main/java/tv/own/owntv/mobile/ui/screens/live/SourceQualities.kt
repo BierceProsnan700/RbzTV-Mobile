@@ -17,6 +17,7 @@ import kotlinx.coroutines.withContext
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpisodeEntity
+import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.network.StreamHeaders
 import tv.own.owntv.core.network.StreamingHttpClient
 import tv.own.owntv.core.recording.RecordingManager
@@ -154,6 +155,16 @@ class SourceQualities(
             streamUrl = episode.streamUrl,
             httpHeaders = episode.httpHeaders,
             drmConfig = episode.drmConfig,
+        )
+
+        /** The same of a film. */
+        fun sourceOf(film: MovieEntity): ChannelEntity = ChannelEntity(
+            id = film.id,
+            sourceId = film.sourceId,
+            name = film.name,
+            streamUrl = film.streamUrl,
+            httpHeaders = film.httpHeaders,
+            drmConfig = film.drmConfig,
         )
 
         private const val KEEP_MS = 14L * 24 * 60 * 60 * 1000

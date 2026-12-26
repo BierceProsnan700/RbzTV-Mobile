@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import tv.own.owntv.mobile.ui.stage.StageTool
 import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.live.LiveKey
@@ -53,7 +54,6 @@ import tv.own.owntv.core.metadata.HeadlineTitle
 import tv.own.owntv.core.metadata.MetadataCast
 import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.metadata.TrailerKeys
-import tv.own.owntv.core.trending.ProviderVariantParser
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.components.downloadActionFor
@@ -63,8 +63,13 @@ import tv.own.owntv.mobile.ui.components.label
 import tv.own.owntv.mobile.ui.components.onTap
 import tv.own.owntv.mobile.ui.player.rememberResumeGate
 import tv.own.owntv.mobile.ui.screens.home.durationText
+import tv.own.owntv.mobile.ui.screens.home.formatCount
 import tv.own.owntv.mobile.ui.screens.home.formatRating
 import tv.own.owntv.mobile.ui.screens.home.formatYear
+import tv.own.owntv.mobile.ui.screens.live.LiveTuner
+import tv.own.owntv.mobile.ui.screens.live.SourceMeasuring
+import tv.own.owntv.mobile.ui.screens.live.SourceQualities
+import tv.own.owntv.mobile.ui.screens.live.StreamQuality
 import tv.own.owntv.mobile.ui.shell.LocalTitleChrome
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
@@ -140,12 +145,21 @@ internal fun MoviePage(
     // actions find them the moment it opens (and it names the film's category in the menu's header).
     val categories by library.categories.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
-    val downloadsAllowed by org.koin.compose.koinInject<tv.own.owntv.core.settings.SettingsRepository>().activeDownloadsAllowed
+    val downloadsAllowed by koinInject<tv.own.owntv.core.settings.SettingsRepository>().activeDownloadsAllowed
         .collectAsStateWithLifecycle(true)
     val resumeGate = rememberResumeGate()
 
     val title = HeadlineTitle.of(MovieName.clean(film.name))
     val copies by produceState(emptyList<MovieEntity>(), film.id) { value = library.copiesOf(film) }
+    // Read from the videos themselves, whatever the names claim. It ends with the page.
+    val qualities = koinInject<SourceQualities>()
+    val known by qualities.known.collectAsStateWithLifecycle()
+    val measuring = remember(film.id) { SourceMeasuring(qualities) }
+    val mayMeasure by vm.mayMeasure.collectAsStateWithLifecycle(false)
+    val live by koinInject<LiveTuner>().channel.collectAsStateWithLifecycle()
+    LaunchedEffect(measuring, copies, measuring.requested, mayMeasure) {
+        if (mayMeasure && copies.isNotEmpty()) measuring.read(copies.map { SourceQualities.sourceOf(it) }, playing = live)
+    }
     val tmdbWins = page.tmdbWins
     val plot = listOf(meta?.overview, film.plot).let { if (tmdbWins) it else it.reversed() }.firstOrNull { !it.isNullOrBlank() }
     val rating = listOf(meta?.rating, film.rating).let { if (tmdbWins) it else it.reversed() }.firstOrNull { it != null && it > 0 }
@@ -197,12 +211,12 @@ internal fun MoviePage(
                 film.durationSecs?.takeIf { it >= 60 }?.let { durationText(it / 60L) },
             ),
             rating = rating?.let(::formatRating),
-            tags = ProviderVariantParser.displaySignals(film.name).let { listOfNotNull(it.quality.label) + it.capabilities },
+            tags = known[remember(film.streamUrl) { SourceQualities.keyOf(film.streamUrl) }]?.badges.orEmpty(),
         )
         plot?.let {
             Text(it, style = stageText(13f, 500, lineHeight = 1.5f), color = palette.body, modifier = Modifier.padding(top = 10.dp))
         }
-        if (copies.size > 1) MovieCopies(copies, film.id, onCopy)
+        if (copies.size > 1) MovieCopies(copies, film.id, known, measuring, onCopy)
         Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StageButton(
                 onClick = { resumeGate(progress?.takeIf { it.durationMs > 1L }?.positionMs ?: 0L) { vm.play(it, onPlay) } },
@@ -288,41 +302,44 @@ internal fun MoviePage(
     }
 }
 
-/** What tells copies apart, by their names: "Dublado", "Legendado · 4K". Equal ones are numbered. */
+/** What tells copies apart by their names: "Dublado", "Legendado", "Dublado 2". One without a mark is dubbed where others are subtitled. */
 @Composable
-internal fun versionLabels(names: List<String>): List<String> {
-    val sep = stringResource(R.string.content_epg_bits_separator)
+private fun languageLabels(names: List<String>): List<String> {
     val dubbed = stringResource(R.string.rbz_dubbed)
     val subtitled = stringResource(R.string.rbz_subtitled)
     val other = stringResource(R.string.rbz_version)
-    return remember(names, dubbed) {
-        val seen = HashMap<String, Int>()
-        names.map { name ->
-            val signals = ProviderVariantParser.displaySignals(name)
-            val language = when {
-                MovieName.isSubtitled(name) -> subtitled
-                MovieName.isDubbed(name) -> dubbed
-                else -> null
-            }
-            val text = (listOfNotNull(language, signals.quality.label) + signals.capabilities).joinToString(sep).ifEmpty { other }
-            val n = (seen[text] ?: 0) + 1
-            seen[text] = n
-            if (n == 1) text else "$text $n"
+    val anySubtitled = names.any(MovieName::isSubtitled)
+    val labels = names.map { name ->
+        when {
+            MovieName.isSubtitled(name) -> subtitled
+            anySubtitled || MovieName.isDubbed(name) -> dubbed
+            else -> other
         }
     }
+    return labels.mapIndexed { i, label -> labels.take(i + 1).count { it == label }.let { n -> if (n == 1) label else label + " " + formatCount(n) } }
 }
 
-/** The film's copies as chips over Play. */
+/** The film's copies as chips over Play, each with the quality [known] of its video; [measuring] says what is known of the rest. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MovieCopies(copies: List<MovieEntity>, open: Long, onCopy: (Long) -> Unit) {
-    val labels = versionLabels(copies.map { it.name })
+private fun MovieCopies(copies: List<MovieEntity>, open: Long, known: Map<String, StreamQuality>, measuring: SourceMeasuring, onCopy: (Long) -> Unit) {
+    val labels = languageLabels(copies.map { it.name })
+    val sep = stringResource(R.string.content_epg_bits_separator)
     FlowRow(
         Modifier.padding(top = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        copies.forEachIndexed { i, c -> StageTool(onClick = { onCopy(c.id) }, label = labels[i], on = c.id == open) }
+        copies.forEachIndexed { i, c ->
+            val quality = known[remember(c.streamUrl) { SourceQualities.keyOf(c.streamUrl) }]
+            StageTool(
+                onClick = { onCopy(c.id) },
+                label = labels[i],
+                value = quality?.badges?.joinToString(sep) ?: measuring.textOf(c.id),
+                on = c.id == open,
+            )
+        }
+        if (measuring.asks) StageTool(onClick = measuring::request, label = stringResource(R.string.rbz_quality_measure), icon = MobileIcons.Refresh)
     }
 }
 

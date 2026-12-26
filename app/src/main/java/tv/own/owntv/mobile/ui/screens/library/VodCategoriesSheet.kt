@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tv.own.owntv.core.live.LiveKey
-import tv.own.owntv.mobile.anime.AnimeGenre
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.ui.stage.PlaylistMark
 import tv.own.owntv.mobile.R
@@ -50,7 +49,7 @@ internal fun VodCategoriesSheet(
     val fixed = listOf(LiveKey.Favorites, LiveKey.History, LiveKey.All)
         .mapNotNull { key -> categories.firstOrNull { it.key == key } }
     val groups = categories.filter { it.builtIn == null }
-    val genres = groups.mapNotNull { c -> AnimeGenre.of(c.key)?.let { c.key to it.title() } }.toMap()
+    val genres = groups.mapNotNull { c -> genreTitle(c.key)?.let { c.key to it } }.toMap()
     val parsed = remember(groups, genres) {
         groups.associateWith { ProviderTags.parse(it.title.orEmpty()).let { n -> n.copy(name = genres[it.key] ?: shortCategoryName(n.name)) } }
     }

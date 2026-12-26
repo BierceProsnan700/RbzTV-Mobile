@@ -5,7 +5,7 @@ import java.text.Normalizer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import tv.own.owntv.core.live.LiveKey
-import tv.own.owntv.mobile.anime.AnimeGenre
+import tv.own.owntv.mobile.movies.isGenre
 
 /** Which copies of a film the lists show. A film with no mark counts as dubbed: only subtitled ones say so. */
 enum class MovieLanguage {
@@ -98,7 +98,7 @@ internal class MovieGrouping {
 
     companion object {
         /** Everywhere but the user's own lists, which hold the very copies they picked or played. */
-        fun appliesTo(key: LiveKey): Boolean = key is LiveKey.All || key is LiveKey.Folder || AnimeGenre.of(key) != null
+        fun appliesTo(key: LiveKey): Boolean = key is LiveKey.All || key is LiveKey.Folder || key.isGenre
 
         /** The copies of [name] among [found], itself included. */
         fun <T> copiesOf(name: String, year: Int?, found: List<T>, nameOf: (T) -> String, listedYear: (T) -> Int?): List<T> {
