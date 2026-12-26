@@ -2,20 +2,17 @@ package tv.own.owntv.mobile.series
 
 import android.content.Context
 import java.io.File
-import java.net.URLEncoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import tv.own.owntv.core.database.dao.SeriesDao
-import tv.own.owntv.core.metadata.MetadataConfig
 import tv.own.owntv.core.metadata.MetadataProvider
 import tv.own.owntv.core.metadata.TmdbProvider
-import tv.own.owntv.core.network.HttpClient
-import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.mobile.anime.AnimeLookup
 import tv.own.owntv.mobile.anime.objects
+import tv.own.owntv.mobile.metadata.OwnTmdb
 
 /**
  * Corrects a show's seasons when it is opened, in the app's own database: the playlist can change as often as it
@@ -26,8 +23,7 @@ class SeasonFixer(
     context: Context,
     private val seriesDao: SeriesDao,
     private val tmdb: MetadataProvider,
-    private val settings: SettingsRepository,
-    private val http: HttpClient,
+    private val ownTmdb: OwnTmdb,
 ) {
     private val dir = File(context.filesDir, "seasons")
 
@@ -116,11 +112,11 @@ class SeasonFixer(
         val old = kept?.let { k -> runCatching { parts(k.getJSONArray("groups")) }.getOrNull() }
         if (old != null && age in 0 until KEEP_GROUP_MS) return old
         val groups = try {
-            val id = CHOSEN[tmdbId] ?: ask("tv/$tmdbId/episode_groups")?.let(::airedGroup)
+            val id = CHOSEN[tmdbId] ?: ownTmdb.get("tv/$tmdbId/episode_groups")?.let(::airedGroup)
             when (id) {
                 null -> return old
                 "" -> JSONArray()
-                else -> ask("tv/episode_group/$id")?.getJSONArray("groups") ?: return old
+                else -> ownTmdb.get("tv/episode_group/$id")?.getJSONArray("groups") ?: return old
             }
         } catch (e: CancellationException) {
             throw e
@@ -160,17 +156,6 @@ class SeasonFixer(
         }
     }
 
-    /** An answer core's TMDB client does not ask for: only with the user's own key or server, which have no shared limit. */
-    private suspend fun ask(path: String): JSONObject? {
-        val config = settings.metadataConfig()
-        val url = when (config.tier) {
-            MetadataConfig.Tier.OWN_KEY -> "$TMDB/3/$path?api_key=" + URLEncoder.encode(config.tmdbApiKey.trim(), "UTF-8")
-            MetadataConfig.Tier.SELF_HOST -> config.customServerUrl.trimEnd('/') + "/3/" + path
-            MetadataConfig.Tier.DEFAULT_WORKER -> return null
-        }
-        return JSONObject(http.getText(url))
-    }
-
     private fun read(kept: JSONObject): Pair<Map<Int, List<Int>>, Map<EpisodePlace, Long>>? {
         val seasons = kept.optJSONObject("s") ?: return null
         val dates = kept.optJSONObject("d")
@@ -184,7 +169,6 @@ class SeasonFixer(
     }
 
     private companion object {
-        const val TMDB = "https://api.themoviedb.org"
         const val KEEP_GROUP_MS = 7 * 24 * 60 * 60_000L
 
         /** TMDB's number for a group in the order of the original broadcast. */

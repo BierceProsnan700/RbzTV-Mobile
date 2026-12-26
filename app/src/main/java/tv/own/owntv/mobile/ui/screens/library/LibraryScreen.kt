@@ -63,6 +63,8 @@ import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.core.customize.CategoryRestorePlan
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.mobile.anime.AnimeGenre
+import tv.own.owntv.mobile.movies.MovieGenre
+import tv.own.owntv.mobile.movies.isGenre
 import tv.own.owntv.core.live.hasFixedOrder
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.settings.SettingsRepository
@@ -273,7 +275,7 @@ fun LibraryScreen(
             keyOf = { it.key.toString() },
             label = { if (it.builtIn == VodCategory.BuiltIn.ALL) stringResource(R.string.content_epg_all) else folderLabels[it.key] ?: it.label(tab) },
             onSelect = { wholeList = false; vm.setQuery(""); vm.select(it.key) },
-            onHold = { if (it.builtIn == null && AnimeGenre.of(it.key) == null) categoryMenuFor = it },
+            onHold = { if (it.builtIn == null && !it.key.isGenre) categoryMenuFor = it },
             modifier = Modifier.padding(top = CHIPS_TOP),
             allLabel = stringResource(R.string.content_category_browser_title),
             onAll = { categoriesOpen = true },
@@ -456,7 +458,7 @@ fun LibraryScreen(
             marks = marks,
             onSelect = { wholeList = it == LiveKey.All; vm.select(it) },
             // A genre is the app's own sorting: there is nothing to move, hide or lock.
-            onHold = { if (AnimeGenre.of(it.key) == null) categoryMenuFor = it },
+            onHold = { if (!it.key.isGenre) categoryMenuFor = it },
             onDismiss = { categoriesOpen = false },
         )
     }
@@ -709,12 +711,16 @@ internal fun VodCategory.label(tab: LibraryTab): String = when (builtIn) {
     )
     VodCategory.BuiltIn.FAVORITES -> stringResource(R.string.content_category_favorites)
     VodCategory.BuiltIn.HISTORY -> stringResource(R.string.content_category_history)
-    null -> AnimeGenre.of(key)?.title() ?: remember(title) { shortCategoryName(ProviderTags.parse(title.orEmpty()).name) }
+    null -> genreTitle(key) ?: remember(title) { shortCategoryName(ProviderTags.parse(title.orEmpty()).name) }
 }
 
+/** The name of a genre's category, "Animes · Ação" or "Filmes · Ação"; null when [key] is not one. */
 @Composable
-internal fun AnimeGenre.title(): String =
-    if (this == AnimeGenre.OTHERS) stringResource(label) else stringResource(R.string.rbz_anime_genre, stringResource(label))
+internal fun genreTitle(key: LiveKey): String? {
+    AnimeGenre.of(key)?.let { return if (it == AnimeGenre.OTHERS) stringResource(it.label) else stringResource(R.string.rbz_anime_genre, stringResource(it.label)) }
+    MovieGenre.of(key)?.let { return if (it == MovieGenre.OTHERS) stringResource(it.label) else stringResource(R.string.rbz_movie_genre, stringResource(it.label)) }
+    return null
+}
 
 private fun MovieLanguage.labelRes() = when (this) {
     MovieLanguage.ALL -> R.string.rbz_language_all
