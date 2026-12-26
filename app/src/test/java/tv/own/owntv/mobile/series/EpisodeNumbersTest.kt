@@ -97,4 +97,19 @@ class EpisodeNumbersTest {
         val after = list.map { e -> once[e.id]?.let { e.copy(season = it.season, number = it.number) } ?: e }
         assertEquals(emptyMap<Any, Any>(), EpisodeNumbers.moves(after, right))
     }
+
+    @Test
+    fun `a show once corrected with half its seasons is put right`() {
+        // Naruto Shippuden in dev 58b6e07: only TMDB's first 10 seasons were known, and S01E222 to E500 had no place.
+        var first = 1
+        val right = listOf(32, 21, 18, 17, 24, 31, 8, 24, 21, 25, 21, 33, 20, 25, 28, 13, 11, 21, 20, 87)
+            .mapIndexed { i, n -> i + 1 to (first until first + n).toList().also { first += n } }.toMap()
+        val run = right.flatMap { (s, numbers) -> numbers.map { EpisodePlace(s, it) } }
+        val list = (1..500).map { NumberedEpisode(it.toLong(), 1, it) }
+        fun corrected(all: List<NumberedEpisode>, by: Map<Int, List<Int>>) =
+            EpisodeNumbers.moves(all, by).let { moves -> all.map { e -> moves[e.id]?.let { e.copy(season = it.season, number = it.number) } ?: e } }
+        val half = corrected(list, right.filterKeys { it <= 10 })
+        assertEquals(EpisodePlace(1, 222), half[221].let { EpisodePlace(it.season, it.number) })
+        assertEquals(run, corrected(half, right).map { EpisodePlace(it.season, it.number) })
+    }
 }
