@@ -12,6 +12,7 @@ import org.json.JSONObject
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.metadata.MetadataConfig
 import tv.own.owntv.core.metadata.MetadataProvider
+import tv.own.owntv.core.metadata.TmdbProvider
 import tv.own.owntv.core.network.HttpClient
 import tv.own.owntv.core.settings.SettingsRepository
 
@@ -68,29 +69,27 @@ class SeasonFixer(
 
     /** TMDB's seasons with their episode numbers, and the day each aired, kept for [KEEP_MS]; an older copy answers when TMDB does not. */
     private suspend fun seasonsOf(tmdbId: Int): Pair<Map<Int, List<Int>>, Map<EpisodePlace, Long>>? {
-        val file = File(dir, "$tmdbId.dated.json")
+        val file = File(dir, "$tmdbId.seasons.json")
         val kept = runCatching { JSONObject(file.readText()) }.getOrNull()
         val age = System.currentTimeMillis() - (kept?.optLong("t") ?: 0)
         if (kept != null && age in 0 until KEEP_MS) return read(kept)
         val found = HashMap<Int, MutableList<Int>>()
         val days = HashMap<EpisodePlace, Long>()
-        var sure = true
         var first = 1
         while (first < MAX_SEASONS) {
             val asked = (first until first + AT_ONCE).toList()
             val episodes = tmdb.tvSeasonBundle(tmdbId, asked)
             if (episodes == null) {
-                // No answer to the first is no answer; after that it may be a show of exactly 20 seasons, so it is asked again.
-                if (first == 1) return kept?.let(::read)
-                sure = false
-                break
+                // Half a show would leave the rest without a place, so it is all or what was known.
+                return kept?.let(::read)
             }
             episodes.filter { it.seasonNumber > 0 && it.episodeNumber > 0 }.forEach {
                 found.getOrPut(it.seasonNumber) { ArrayList() } += it.episodeNumber
                 dayOf(it.details.airDate)?.let { day -> days[EpisodePlace(it.seasonNumber, it.episodeNumber)] = day }
             }
             if (asked.last() !in found) break
-            first += AT_ONCE
+            // The last one again: an answer without any season would look like no answer.
+            first += AT_ONCE - 1
         }
         if (found.isEmpty()) return null
         val seasons = JSONObject()
@@ -101,7 +100,7 @@ class SeasonFixer(
             seasons.put(season.toString(), JSONArray(numbers))
             dates.put(season.toString(), JSONArray(numbers.map { days[EpisodePlace(season, it)] ?: 0L }))
         }
-        if (sure) runCatching {
+        runCatching {
             dir.mkdirs()
             file.writeText(JSONObject().put("t", System.currentTimeMillis()).put("s", seasons).put("d", dates).toString())
         }
@@ -199,8 +198,8 @@ class SeasonFixer(
 
         const val KEEP_MS = 3 * 24 * 60 * 60_000L
 
-        /** The most seasons TMDB gives in one answer. */
-        const val AT_ONCE = 20
+        /** As many seasons as core asks for at once; it leaves out the rest without a word. */
+        const val AT_ONCE = TmdbProvider.MAX_BUNDLED_SEASONS
         const val MAX_SEASONS = 60
     }
 }

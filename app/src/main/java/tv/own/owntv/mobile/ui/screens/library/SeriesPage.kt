@@ -818,7 +818,7 @@ private fun EpisodeCopies(
     // It ends with the sheet: nothing is read once the user has left it.
     LaunchedEffect(requested) {
         val sources = sourcesOf(copies)
-        val plan = qualities.plan(sources, null)
+        val plan = qualities.plan(sources, null, opened = true)
         fun due(at: MeasureWhen) = sources.filter { plan[it] == at && states[it.id] != MeasureState.NO_ANSWER }
         onRequest = !requested && due(MeasureWhen.ASKED).isNotEmpty()
         qualities.measure(due(MeasureWhen.NOW) + if (requested) due(MeasureWhen.ASKED) else emptyList()) { id, state ->

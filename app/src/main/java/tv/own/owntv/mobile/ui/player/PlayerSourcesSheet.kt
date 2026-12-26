@@ -74,7 +74,7 @@ fun SourcesSheet(
     // Both end with the sheet: nothing is read once the user has left it.
     LaunchedEffect(requested) {
         val channels = refresh().map { it.channel }
-        val plan = qualities.plan(channels, playing)
+        val plan = qualities.plan(channels, playing, opened = true)
         fun due(at: MeasureWhen) = channels.filter { plan[it] == at && states[it.id] != MeasureState.NO_ANSWER }
         onRequest = if (requested) emptyList() else due(MeasureWhen.ASKED)
         qualities.measure(due(MeasureWhen.NOW) + if (requested) due(MeasureWhen.ASKED) else emptyList(), say)

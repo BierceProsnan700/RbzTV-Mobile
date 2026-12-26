@@ -83,8 +83,11 @@ class SourceQualities(
         prefs.edit().putString(key, quality.encoded(System.currentTimeMillis())).apply()
     }
 
-    /** Which of [channels] still have no measure and may be read now, or only if the user asks, beside [playing]. */
-    internal suspend fun plan(channels: List<ChannelEntity>, playing: ChannelEntity?): Map<ChannelEntity, MeasureWhen> = withContext(Dispatchers.IO) {
+    /**
+     * Which of [channels] still have no measure and may be read now, or only if the user asks, beside [playing].
+     * [opened]: the user is looking at these sources, which asks for them on mobile data too. Many VPNs count as that.
+     */
+    internal suspend fun plan(channels: List<ChannelEntity>, playing: ChannelEntity?, opened: Boolean = false): Map<ChannelEntity, MeasureWhen> = withContext(Dispatchers.IO) {
         val inUse = listOfNotNull(playing?.streamUrl) + runCatching { recordings.observeRunning().first().map { it.streamUrl } }.getOrDefault(emptyList())
         val sources = channels.map { it.sourceId }.distinct().associateWith { sourceDao.getById(it) }
         // On mobile data nothing is downloaded that was not asked for.
@@ -96,7 +99,7 @@ class SourceQualities(
             val decided = MeasureRules.of(MeasureCandidate(ch.id, ch.streamUrl, source?.maxConnections ?: 0, direct), inUse)
             when {
                 sparing -> MeasureWhen.WATCHED
-                metered && decided == MeasureWhen.NOW -> MeasureWhen.ASKED
+                metered && !opened && decided == MeasureWhen.NOW -> MeasureWhen.ASKED
                 else -> decided
             }
         }
