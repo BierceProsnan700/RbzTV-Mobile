@@ -3,6 +3,9 @@ package tv.own.owntv.mobile.series
 /** One part of a TMDB episode group: a season as it aired, with its episodes in order, each by TMDB's own numbers. */
 data class AiredPart(val name: String, val episodes: List<EpisodePlace>)
 
+/** A group TMDB lists for a show, before its parts are asked for. */
+data class AiredGroup(val id: String, val name: String, val episodes: Int)
+
 /**
  * A show in another division than TMDB's own seasons, which hold a whole anime in one or cut it by arc. The database
  * keeps TMDB's own numbers, which titles, subtitles and progress are found by; this only says where an episode is shown.
@@ -31,9 +34,11 @@ class AiredOrder(val places: Map<EpisodePlace, EpisodePlace>) {
     companion object {
         /**
          * The division [parts] makes of a show whose own seasons are [right]; null when it leaves out too much of it.
-         * What it does leave out follows the episode before it, so nothing disappears.
+         * What it does leave out follows the episode before it, so nothing disappears. A group nobody has kept up ends
+         * early (Boruto's at 205 of 293): the rest goes on in its last season, or in the next where TMDB begins one or
+         * the broadcast stopped, by the day each episode [aired].
          */
-        fun of(parts: List<AiredPart>, right: Map<Int, List<Int>>): AiredOrder? {
+        fun of(parts: List<AiredPart>, right: Map<Int, List<Int>>, aired: Map<EpisodePlace, Long> = emptyMap()): AiredOrder? {
             val run = right.filterKeys { it > 0 }.toSortedMap().flatMap { (s, numbers) -> numbers.sorted().map { EpisodePlace(s, it) } }
             val (special, regular) = parts.filter { it.episodes.isNotEmpty() }.partition { SPECIAL.containsMatchIn(it.name) }
             if (run.isEmpty() || regular.isEmpty()) return null
@@ -43,20 +48,38 @@ class AiredOrder(val places: Map<EpisodePlace, EpisodePlace>) {
             val places = LinkedHashMap<EpisodePlace, EpisodePlace>()
             (regular.zip(numbers) + special.map { it to 0 }).forEach { (part, season) ->
                 var number = places.values.count { it.season == season }
-                part.episodes.forEach { own -> if (own !in places) places[own] = EpisodePlace(season, ++number) }
+                // A recap that aired between two episodes is a special all the same, and takes no number.
+                part.episodes.filter { season == 0 || it.season > 0 }.forEach { own -> if (own !in places) places[own] = EpisodePlace(season, ++number) }
             }
             val missing = run.filter { it !in places }
-            if (missing.size > run.size * MOST_MISSING) return null
+            val rest = run.takeLastWhile { it !in places }
+            if (rest.size > run.size / 2 || missing.size - rest.size > run.size * MOST_MISSING) return null
             // Shown beside the episode before it; the numbers after it move up.
-            val shown = places.entries.filter { it.value.season > 0 }.groupBy({ it.value.season }, { it.key }).mapValues { it.value.toMutableList() }
-            missing.forEach { own ->
+            val shown = places.entries.filter { it.value.season > 0 }.groupBy({ it.value.season }, { it.key }).mapValuesTo(HashMap()) { it.value.toMutableList() }
+            missing.dropLast(rest.size).forEach { own ->
                 val before = run.getOrNull(run.indexOf(own) - 1)
                 val season = shown.values.firstOrNull { before in it }
                 if (season != null) season.add(season.indexOf(before) + 1, own) else shown.getValue(numbers.min()).add(0, own)
             }
+            var last = numbers.max()
+            var before = run.getOrNull(run.size - rest.size - 1)
+            rest.forEach { own ->
+                val stopped = aired[own]?.let { day -> before?.let(aired::get)?.let { day - it >= BREAK_DAYS } } ?: false
+                if (own.season != before?.season || stopped) last++
+                shown.getOrPut(last) { ArrayList() } += own
+                before = own
+            }
             shown.forEach { (season, own) -> own.forEachIndexed { i, it -> places[it] = EpisodePlace(season, i + 1) } }
             return AiredOrder(places)
         }
+
+        /**
+         * Which of the groups in the order of the broadcast says the seasons: anyone can add one, and some divide by
+         * opening, year or only hold the specials. "Wikipedia Seasons" is the one Naruto goes by.
+         */
+        fun pick(groups: List<AiredGroup>): AiredGroup? =
+            groups.filterNot { NOT_SEASONS.containsMatchIn(it.name) }.ifEmpty { groups }
+                .maxWithOrNull(compareBy({ "wikipedia" in it.name.lowercase() }, { SEASONS.containsMatchIn(it.name) }, { it.episodes }))
 
         /**
          * A show that TMDB has in one season, cut where the broadcast stopped for [BREAK_DAYS] or more; null when it never
@@ -78,14 +101,19 @@ class AiredOrder(val places: Map<EpisodePlace, EpisodePlace>) {
                 if (day != null) last = day
                 places[episode] = EpisodePlace(season, ++number)
             }
-            return if (season > 1) AiredOrder(places) else null
+            // Videos sold one by one, years apart, are no seasons; only the last may just have begun.
+            val sizes = places.values.groupingBy { it.season }.eachCount()
+            return if (season > 1 && sizes.all { (s, size) -> s == season || size >= SHORT_SEASON }) AiredOrder(places) else null
         }
 
         private val SPECIAL = Regex("""speciais|specials?|especia(?:l|is)|extras?|\bovas?\b""", RegexOption.IGNORE_CASE)
         private val SEASON = Regex("""(?:season|temporada|part|parte)\s*(\d{1,3})\b""", RegexOption.IGNORE_CASE)
+        private val SEASONS = Regex("season|temporada", RegexOption.IGNORE_CASE)
+        private val NOT_SEASONS = Regex("opening|year|special|especia", RegexOption.IGNORE_CASE)
         private const val MOST_MISSING = 0.1
 
         /** Longer than a stop within a season: Boruto's was 70 days in 2020. Jujutsu Kaisen's seasons lie 2 years apart. */
-        private const val BREAK_DAYS = 120
+        private const val BREAK_DAYS = 150
+        private const val SHORT_SEASON = 6
     }
 }
