@@ -59,9 +59,8 @@ android {
         applicationId = "br.com.rbztv"
         minSdk = 26
         targetSdk = 36
-        // CI injects these from the git tag, exactly as in the TV app. The fallbacks are only used
-        // by local/debug builds and are pinned HIGH so a dev APK is always "newer" than a published
-        // release and installs straight over it.
+        // CI injects these: the name from the git tag, the code from the time of the build, so the
+        // APK built last always installs over the others. The fallbacks are for local builds only.
         versionCode = (System.getenv("VERSION_CODE") ?: "99999").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "99.99.99"
 

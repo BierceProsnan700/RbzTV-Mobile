@@ -165,16 +165,13 @@ jobs:
         run: |
           if [ "$IS_TAG" = "true" ]; then
             NAME="${GITHUB_REF_NAME#v}"                 # tag v0.1.0 -> 0.1.0
-            IFS='.' read -r MA MI PA <<< "$NAME"
-            CODE=$(( ${MA:-0} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))   # 0.1.0 -> 100
-            [ "$CODE" -gt 0 ] || CODE=1
           else
-            # Dev (non-tag) builds mirror the local-build fallback in app/build.gradle.kts:
-            # pinned HIGH so a dev APK always installs over any published release
-            # (no INSTALL_FAILED_VERSION_DOWNGRADE).
             NAME="99.99.99"
-            CODE=99999
           fi
+          # Minutes since 1970, for releases and dev builds alike: whichever was built last installs
+          # over the other (no INSTALL_FAILED_VERSION_DOWNGRADE), also over the dev builds that were
+          # pinned to 99999. Android's ceiling of 2100000000 is thousands of years away.
+          CODE=$(( $(date +%s) / 60 ))
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "Version: $NAME (code $CODE)"

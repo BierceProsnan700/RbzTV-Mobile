@@ -4,6 +4,12 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 
 ## v1.0.14
 
+- **Filmes e séries nas categorias do TMDB**: Ação, Comédia, Drama e as outras, iguais para todas as listas, mais Novelas, Turcas e Doramas nas séries. As pastas originais ficam juntas no fim, em "Pastas das listas"
+- **Um cartaz por título**: as cópias de todas as listas se juntam pelo TMDB, mesmo com nomes diferentes. Versões de mesmo nome e anos diferentes ficam separadas
+- **Pôsteres do TMDB** em filmes e séries reconhecidos; os outros mantêm o da lista
+- **Fontes do filme em uma folha só**, separadas em Dublado e Legendado, com a qualidade medida no vídeo e "Tentar de novo" para as que não responderam
+- **Conteúdo adulto oculto por padrão**, também na TV ao vivo e na busca. Para ver, ligue "Mostrar conteúdo adulto" em Ajustes
+- **Trocar de temporada arrastando** os episódios para o lado
 - **Séries organizadas em qualquer lista**: episódios que a lista não marca como série deixam de aparecer como filmes soltos e se juntam por série e temporada, a cada atualização da fonte
 - **Mais jeitos de escrever o episódio**: "T1 EP2", "1x02", "Temporada 1 Episódio 2" e, em listas de séries ou animes, "EP 15"
 - **Em alta na sua lista** passa a funcionar com listas M3U, que o app tratava como se só tivessem canais. É montado depois de adicionar ou atualizar a lista
@@ -30,7 +36,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Qualidade de cada fonte do episódio**: ao abrir as fontes de um episódio, cada uma mostra a resolução e o codec lidos do próprio stream, e a lista passa a mostrar a da fonte que vai tocar
 - **Dublado e Legendado mais claros**: cada episódio diz o idioma que vai tocar, e a página avisa quando a temporada só existe em um deles
 - **Animes na Ordem de Exibição Original**: quando o TMDB tem esse grupo de episódios, as temporadas seguem ele (Boruto em 8 temporadas, em vez de uma só), na página, no próximo episódio, no player, no Início e nos downloads. Sem esse grupo, uma temporada única é dividida onde a exibição parou por 5 meses ou mais (Jujutsu Kaisen em 3). O grupo precisa da sua chave do TMDB
-- **Animes por gênero**: a categoria de animes também aparece dividida em Ação, Aventura, Comédia, Isekai e outras, pelos gêneros do MyAnimeList, cada anime em todos os seus. A categoria da lista continua lá. Quem não está no MyAnimeList fica em "Outros animes e desenhos". Nomes em português são procurados no TMDB aos poucos, uma vez só
+- **Animes por gênero**: a categoria de animes também aparece dividida em Ação, Aventura, Comédia, Isekai e outras, pelos gêneros do MyAnimeList, cada anime em todos os seus. Quem não está no MyAnimeList fica em "Outros animes e desenhos". Nomes em português são procurados no TMDB aos poucos, uma vez só
 - **Montar agora**, em Ajustes › Início, refaz o destaque e mostra o resultado da última tentativa
 
 ## v1.0.13
