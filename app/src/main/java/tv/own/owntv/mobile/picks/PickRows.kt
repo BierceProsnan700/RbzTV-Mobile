@@ -11,11 +11,11 @@ import kotlinx.coroutines.flow.map
 import tv.own.owntv.core.model.HomeRow
 import tv.own.owntv.mobile.R
 
-/** RbzTV's own rows on Home. [needsKey]: asked of TMDB, so only with the user's own key. */
+/** RbzTV's own rows on Home. [needsKey]: asked of TMDB, so only with the user's own key. In their order at first. */
 enum class PickRow(@param:StringRes val title: Int, @param:StringRes val description: Int, val needsKey: Boolean) {
-    TOP_FILMS(R.string.rbz_top_films, R.string.rbz_top_films_line, needsKey = true),
-    TOP_SHOWS(R.string.rbz_top_shows, R.string.rbz_top_shows_line, needsKey = true),
     OSCARS(R.string.rbz_oscars, R.string.rbz_oscars_line, needsKey = false),
+    TOP_SHOWS(R.string.rbz_top_shows, R.string.rbz_top_shows_line, needsKey = true),
+    TOP_FILMS(R.string.rbz_top_films, R.string.rbz_top_films_line, needsKey = true),
 }
 
 /** A row of Home: one of core's, or one of RbzTV's. */

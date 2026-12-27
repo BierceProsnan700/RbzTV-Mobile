@@ -92,18 +92,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // ABI split via product flavors, mirroring the TV app: `standard` is what real phones and tablets
-    // run, `x86_64` exists for the emulator. The player engine ships large prebuilt .so files, so a
-    // universal APK would be roughly double the size for no one's benefit.
+    // ABI split via product flavors: `standard` is the 64-bit one, for practically every phone, and
+    // `arm32` is for old 32-bit devices. The player engine ships large prebuilt .so files, so one APK
+    // with both would carry 22 MB that no device needs.
     flavorDimensions += "abi"
     productFlavors {
         create("standard") {
             dimension = "abi"
-            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            ndk { abiFilters += listOf("arm64-v8a") }
         }
-        create("x86_64") {
+        create("arm32") {
             dimension = "abi"
-            ndk { abiFilters += listOf("x86_64") }
+            ndk { abiFilters += listOf("armeabi-v7a") }
         }
     }
 
@@ -217,7 +217,7 @@ androidComponents {
 // A baseline profile is a list of code paths, not machine code, so one recording serves both ABI
 // flavors. `mergeIntoMain` writes it to `src/main/generated/baselineProfiles/` rather than the
 // recording flavor's own source set, so a profile recorded on an arm phone also ships in the
-// x86_64 APK — and so there is one file to review in a diff instead of two.
+// arm32 APK — and so there is one file to review in a diff instead of two.
 baselineProfile {
     mergeIntoMain = true
 }
@@ -441,6 +441,38 @@ abstract class AlertWatchTransform : AsmClassVisitorFactory<InstrumentationParam
     }
 }
 
+// --- the app's own updates ----------------------------------------------------------------------
+//
+// Core tells a release's two APKs apart by "x86_64", in the device's ABI and in the file's name. RbzTV's two are
+// 64-bit and 32-bit ARM, the second with "32bits" in its name (see android.yml), and a device gets its own.
+abstract class UpdateAbiTransform : AsmClassVisitorFactory<InstrumentationParameters.None> {
+
+    override fun isInstrumentable(classData: ClassData): Boolean =
+        classData.className == "tv.own.owntv.core.update.UpdateManager\$check\$1"
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val api = instrumentationContext.apiVersion.get()
+        val done = mutableListOf<String>()
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(access: Int, name: String, descriptor: String, signature: String?, exceptions: Array<out String>?): MethodVisitor =
+                object : MethodVisitor(api, super.visitMethod(access, name, descriptor, signature, exceptions)) {
+                    override fun visitLdcInsn(value: Any?) {
+                        if (value != "x86_64") return super.visitLdcInsn(value)
+                        // The device's ABI is read in the coroutine itself, the names in a lambda of it.
+                        val now = if (name == "invokeSuspend") "armeabi-v7a" else "32bits"
+                        done += now
+                        super.visitLdcInsn(now)
+                    }
+                }
+
+            override fun visitEnd() {
+                check(done.sorted() == listOf("32bits", "armeabi-v7a")) { "UpdateManager changed: only $done was reached" }
+                super.visitEnd()
+            }
+        }
+    }
+}
+
 // --- adult folders ------------------------------------------------------------------------------
 //
 // Core hides them from a kids profile alone. Its search, its Home, the copies of a channel, the channels of a match
@@ -481,6 +513,7 @@ abstract class AdultContentTransform : AsmClassVisitorFactory<InstrumentationPar
 
 androidComponents {
     onVariants { variant ->
+        variant.instrumentation.transformClassesWith(UpdateAbiTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(AdultContentTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(BrazilLeaguesTransform::class.java, InstrumentationScope.ALL) {}
         variant.instrumentation.transformClassesWith(SeriesEntriesTransform::class.java, InstrumentationScope.ALL) {}

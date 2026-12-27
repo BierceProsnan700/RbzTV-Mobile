@@ -7,6 +7,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Mais bem avaliados na tela inicial**: uma fileira de filmes e uma de séries com os mais bem avaliados do TMDB que suas listas têm. Precisa da sua chave do TMDB e se renova uma vez por semana
 - **Oscar na tela inicial**: os filmes indicados que suas listas têm, do mais recente ao mais antigo, com "Vencedor" ou "Indicado" no cartaz. "Ver todos" abre a lista completa, separada por ano
 - **Em Ajustes › Tela inicial**, as novas fileiras podem ser ocultadas e ordenadas junto com as outras. Em perfis infantis, mostram só filmes e séries para a família
+- **App bem menor**: cada versão agora tem dois arquivos. O principal é para celulares de 64 bits, que são quase todos; o que tem "32bits" no nome é para aparelhos antigos. A atualização pelo app escolhe o certo a partir desta versão
 
 ## v1.0.15
 

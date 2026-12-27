@@ -9,8 +9,8 @@
         <ignore path="build.gradle.kts" />
     </issue>
 
-    <!-- The ABI is split by product flavour: `standard` carries the ARM engine for phones and tablets,
-         and x86_64 has its own APK (the `x86_64` flavour), because the player's prebuilt native
+    <!-- The ABI is split by product flavour: `standard` carries the 64-bit ARM engine and `arm32` the
+         32-bit one, each in its own APK and none for x86, because the player's prebuilt native
          libraries are large and a universal APK would roughly double the download. -->
     <issue id="ChromeOsAbiSupport">
         <ignore path="build.gradle.kts" />

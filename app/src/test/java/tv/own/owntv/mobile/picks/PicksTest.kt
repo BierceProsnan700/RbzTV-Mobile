@@ -53,7 +53,7 @@ class PicksTest {
     fun theOrderKeepsRbzRowsAmongCores() {
         val core = listOf(HomeRow.HERO, HomeRow.LIVE_SPORTS, HomeRow.FAVORITE_MOVIES)
         val byDefault = HomeSection.arrange(core, emptyList())
-        assertEquals(core.map { it.name } + listOf("rbztv:TOP_FILMS", "rbztv:TOP_SHOWS", "rbztv:OSCARS"), byDefault.map { it.key })
+        assertEquals(core.map { it.name } + listOf("rbztv:OSCARS", "rbztv:TOP_SHOWS", "rbztv:TOP_FILMS"), byDefault.map { it.key })
 
         val stored = listOf("rbztv:OSCARS", "HERO", "rbztv:TOP_FILMS", "LIVE_SPORTS", "FAVORITE_MOVIES", "rbztv:GONE")
         // Core's rows were moved elsewhere since: its order counts, ours stand where they stood.

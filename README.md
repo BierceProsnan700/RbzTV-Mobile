@@ -213,7 +213,7 @@ extras/                  logos, credits artwork, and the TV parity checklist
 
 Distribution is **sideloaded** while the app is pre-release: download the APK from the
 [Releases page](https://github.com/ahXN00/OwnTV_Mobile/releases) and install it. Each release
-carries an arm APK and an `x86_64` one for emulators.
+carries a 64-bit APK, for practically every phone, and one with `32bits` in its name for old devices.
 
 The app checks for a new release itself — on startup if you let it, or from **Settings → App →
 Check for updates** — and can download and install it for you. That needs

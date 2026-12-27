@@ -236,14 +236,14 @@ jobs:
             echo "Building signed release APKs (both ABI flavors)"
             ./gradlew assembleRelease --stacktrace
             # Product flavors split the output by flavor subfolder:
-            #   standard/release  -> arm (arm64-v8a + armeabi-v7a) — real phones and tablets
-            #   x86_64/release    -> x86_64 — the emulator
+            #   standard/release  -> arm64-v8a — practically every phone and tablet
+            #   arm32/release     -> armeabi-v7a — old 32-bit devices
             ARM_SRC=$(ls app/build/outputs/apk/standard/release/*.apk | head -n1)
-            X86_SRC=$(ls app/build/outputs/apk/x86_64/release/*.apk | head -n1)
+            ARM32_SRC=$(ls app/build/outputs/apk/arm32/release/*.apk | head -n1)
             echo "Built arm:    $ARM_SRC"
-            echo "Built x86_64: $X86_SRC"
+            echo "Built arm32:  $ARM32_SRC"
             echo "ARM_SRC=$ARM_SRC" >> "$GITHUB_ENV"
-            echo "X86_SRC=$X86_SRC" >> "$GITHUB_ENV"
+            echo "ARM32_SRC=$ARM32_SRC" >> "$GITHUB_ENV"
           else
             echo "Building debug APK"
             ./gradlew assembleDebug
@@ -260,6 +260,7 @@ jobs:
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
           "$APKSIGNER" verify --print-certs "$ARM_SRC"
+          "$APKSIGNER" verify --print-certs "$ARM32_SRC"
 
       - name: Name the APK (RbzTV-v<version>)
         run: |
@@ -271,19 +272,19 @@ jobs:
           fi
           cp "$ARM_SRC" "dist/$OUT"
           echo "APK_OUT=$OUT" >> "$GITHUB_ENV"
-          echo "Packaged dist/$OUT (arm: arm64-v8a + armeabi-v7a)"
-          # The x86_64 APK is for the emulator, so it is only published on a tag and only under its
-          # version name. There is no always-latest copy of either: this app has no in-app updater
-          # and no Downloader-style sideload audience, which is what that fixed URL exists for on TV.
-          if [ "$IS_TAG" = "true" ] && [ -n "$X86_SRC" ]; then
-            cp "$X86_SRC" "dist/RbzTV-x86_64-v${{ steps.ver.outputs.name }}.apk"
-            echo "Packaged dist/RbzTV-x86_64-v${{ steps.ver.outputs.name }}.apk"
+          echo "Packaged dist/$OUT (arm64-v8a)"
+          # The 32-bit APK is only published on a tag. Its name matters twice: the app's updater looks for
+          # "32bits" in it (UpdateAbiTransform), and up to v1.0.15 the updater takes the first file of the
+          # release, which GitHub lists by name, so it must sort after "RbzTV-v<number>".
+          if [ "$IS_TAG" = "true" ] && [ -n "$ARM32_SRC" ]; then
+            cp "$ARM32_SRC" "dist/RbzTV-versao-32bits-v${{ steps.ver.outputs.name }}.apk"
+            echo "Packaged dist/RbzTV-versao-32bits-v${{ steps.ver.outputs.name }}.apk"
           fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          # Upload the whole dist/ so both the arm APK and the x86_64 APK are captured.
+          # Upload the whole dist/ so both the 64-bit APK and the 32-bit one are captured.
           name: ${{ env.APK_OUT }}
           path: dist/*
           if-no-files-found: error
@@ -327,7 +328,7 @@ jobs:
           name: RbzTV ${{ github.ref_name }}
           files: |
             dist/${{ env.APK_OUT }}
-            dist/RbzTV-x86_64-v${{ steps.ver.outputs.name }}.apk
+            dist/RbzTV-versao-32bits-v${{ steps.ver.outputs.name }}.apk
           body_path: dist/RELEASE_NOTES.md
           # Must stay false: it appends GitHub's auto commit/PR list under the body, burying the
           # hand-written notes.
