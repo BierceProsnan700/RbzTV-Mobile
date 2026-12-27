@@ -3,6 +3,9 @@ package tv.own.owntv.mobile.picks
 import android.content.Context
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.json.JSONObject
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.mobile.anime.objects
@@ -19,27 +22,11 @@ class TopRated(
     private val dataSaver: DataSaverGate,
     private val settings: SettingsRepository,
 ) {
-    private val dir = File(File(context.filesDir, "tmdb"), "picks")
-    private var triedAt = HashMap<PickRow, Long>()
+    private val kept = KeptTitles(File(File(context.filesDir, "tmdb"), "picks"), CoroutineScope(SupervisorJob() + Dispatchers.IO)) { download(it) }
 
     /** The titles of [row], the best first; none without the user's own key. */
-    suspend fun titles(row: PickRow): List<WantedTitle> {
-        if (!tmdb.isAvailable()) return emptyList()
-        val file = File(dir, row.name.lowercase() + ".json")
-        val kept = runCatching { WantedFile.read(file.readText()) }.getOrDefault(emptyList())
-        val now = System.currentTimeMillis()
-        if (kept.isNotEmpty() && now - file.lastModified() < KEEP_MS) return kept
-        if (now - (triedAt[row] ?: 0) < RETRY_MS || (dataSaver.isMetered() && settings.dataSaverNow())) return kept
-        triedAt[row] = now
-        val fresh = download(row) ?: return kept
-        runCatching {
-            dir.mkdirs()
-            val part = File(dir, file.name + ".part")
-            part.writeText(WantedFile.write(fresh))
-            part.renameTo(file)
-        }
-        return fresh
-    }
+    suspend fun titles(row: PickRow): List<WantedTitle> =
+        if (!tmdb.isAvailable()) emptyList() else kept.titles(row, mayAsk = !(dataSaver.isMetered() && settings.dataSaverNow()))
 
     /** Null when TMDB does not answer. */
     private suspend fun download(row: PickRow): List<WantedTitle>? = try {
@@ -70,7 +57,5 @@ class TopRated(
     private companion object {
         const val PAGES = 2
         const val FAMILY = 10751
-        const val KEEP_MS = 7 * 24 * 60 * 60_000L
-        const val RETRY_MS = 60 * 60_000L
     }
 }

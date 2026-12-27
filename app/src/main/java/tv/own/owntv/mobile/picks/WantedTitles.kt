@@ -1,7 +1,6 @@
 package tv.own.owntv.mobile.picks
 
 import kotlin.math.abs
-import org.json.JSONArray
 import tv.own.owntv.mobile.titles.TitleCatalogue
 import tv.own.owntv.mobile.titles.TitleIndex
 import tv.own.owntv.mobile.ui.screens.library.MovieName
@@ -44,15 +43,15 @@ internal class WantedTitles(titles: List<WantedTitle>, private val isFilm: Boole
     }
 }
 
-/** The titles of a row as kept on the phone. */
+/** The titles of a row as kept on the phone, one on a line. */
 internal object WantedFile {
     fun write(titles: List<WantedTitle>): String =
-        JSONArray(titles.map { t -> JSONArray(listOf(t.id, t.year, if (t.family) 1 else 0) + t.names) }).toString()
+        titles.joinToString("\n") { t -> (listOf(t.id, t.year, if (t.family) 1 else 0) + t.names.map { it.replace(SPACE, " ") }).joinToString("\t") }
 
-    fun read(text: String): List<WantedTitle> = JSONArray(text).let { all ->
-        List(all.length()) { i ->
-            val t = all.getJSONArray(i)
-            WantedTitle(t.getInt(0), t.getInt(1), (3 until t.length()).map(t::getString), t.getInt(2) == 1)
-        }
+    fun read(text: String): List<WantedTitle> = text.lines().filter { it.isNotEmpty() }.map { line ->
+        val parts = line.split('\t')
+        WantedTitle(parts[0].toInt(), parts[1].toInt(), parts.drop(3), parts[2] == "1")
     }
+
+    private val SPACE = Regex("""\s+""")
 }
