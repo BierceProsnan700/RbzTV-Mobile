@@ -8,6 +8,8 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Tela inicial**: Esportes ao vivo, canais recentes, filmes favoritos e séries favoritas já vêm ligados em perfis novos
 - **DNS 1.1.1.1** por padrão. Um DNS escolhido por você continua valendo
 - **Listas em repositório privado do GitHub**: digite a chave em Ajustes › Fontes e guia
+- **Tela inicial durante a sincronização**: cartazes do que já chegou e o andamento das listas. O Em alta aparece sozinho quando fica pronto
+- **Logos de título legíveis no tema escuro**: letras pretas ou muito escuras ficam claras, também no player
 
 ## v1.0.14
 

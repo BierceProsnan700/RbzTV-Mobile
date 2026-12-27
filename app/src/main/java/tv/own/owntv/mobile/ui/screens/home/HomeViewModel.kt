@@ -80,6 +80,8 @@ class HomeViewModel(
     private val categoryDao: CategoryDao,
     private val customize: CustomizationStore,
     libraryLoading: LibraryLoading,
+    libraryPreparation: tv.own.owntv.mobile.playlist.LibraryPreparation,
+    private val trendingDao: tv.own.owntv.core.database.dao.TrendingDao,
     private val epgReader: tv.own.owntv.core.live.LiveEpgReader,
 ) : ViewModel() {
 
@@ -103,6 +105,10 @@ class HomeViewModel(
     /** Titles stored so far while one of this profile's playlists still loads after setup; 0 once none does. */
     val libraryLoadingTitles: StateFlow<Int> = libraryLoading.titles
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** The playlists being read and Now Trending being built; null when neither is. */
+    val preparing: StateFlow<tv.own.owntv.mobile.playlist.PreparingLibrary?> = libraryPreparation.state
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val profileId: StateFlow<Long> = settings.activeProfileId
         .map { stored -> if (stored >= 0) profileDao.resolveExistingProfileId(stored) ?: -1L else -1L }
@@ -146,6 +152,17 @@ class HomeViewModel(
             customize.sealedCategoryKeys(settings.activeProfileId).drop(1).collect { reloads.tryEmit(Unit) }
         }
         viewModelScope.launch { AdultContent.shown.drop(1).collect { reloads.tryEmit(Unit) } }
+        // Now Trending finished while Home is open: it is shown then, not at the next visit.
+        viewModelScope.launch {
+            profileId
+                .flatMapLatest { pid -> if (pid < 0) flowOf(emptyList()) else sourceDao.observeForProfile(pid).map { rows -> rows.map { it.id } } }
+                .distinctUntilChanged()
+                .flatMapLatest { ids -> if (ids.isEmpty()) flowOf(emptyList()) else trendingDao.observeStatesForSources(ids) }
+                .map { states -> states.map { it.generationId } }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { reloads.tryEmit(Unit) }
+        }
         // A film or show gaining or losing a resume point — one watched on another device and brought
         // over by a local sync above all — changes Keep watching while Home is on screen. Keyed on
         // which titles have one, not on positions (the bars already follow those live). A profile

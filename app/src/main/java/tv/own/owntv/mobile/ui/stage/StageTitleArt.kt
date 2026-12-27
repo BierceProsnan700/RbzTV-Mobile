@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
@@ -25,11 +26,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * TMDB title art (a film's or show's logo), the TV's `StageTitleArt`. In dark it is drawn as it is. On the
- * light page white lettering would vanish, so each logo is looked at once when it loads: if it sits on a
- * transparent background, its white and near-white pixels are redrawn in the text colour and coloured parts
- * keep their colour; art with its own solid background is left as it is. [onFailed] lets the caller fall
- * back to the text title.
+ * TMDB title art (a film's or show's logo), the TV's `StageTitleArt`. Each logo is looked at once when it
+ * loads, and what would vanish into the page is redrawn: white lettering on the light page, dark lettering on
+ * the dark one ([LogoInk]). Art with its own solid background is left as it is. [onFailed] lets the caller fall
+ * back to the text title. [onVideo]: over the picture, which counts as a dark page in both themes.
  */
 @Composable
 fun StageTitleArt(
@@ -38,17 +38,18 @@ fun StageTitleArt(
     onFailed: () -> Unit,
     modifier: Modifier = Modifier,
     alignment: Alignment = Alignment.CenterStart,
+    onVideo: Boolean = false,
 ) {
     val palette = LocalStagePalette.current
-    val light = palette.isLight
-    val ink = palette.text.toArgb()
-    var inked by remember(url, light) { mutableStateOf(if (light) LightArt.cache[url] else null) }
+    val light = palette.isLight && !onVideo
+    val ink = if (onVideo) Color.White.toArgb() else palette.text.toArgb()
+    var inked by remember(url, ink) { mutableStateOf(InkedArt.cache[url to ink]) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    // Pixels can only be read from a software bitmap, so light asks for one; dark keeps the default.
-    val model = remember(url, light) {
-        if (light) ImageRequest.Builder(context).data(url).allowHardware(false).build() else url
-    }
+    // Pixels can only be read from a software bitmap.
+    val model = remember(url) { ImageRequest.Builder(context).data(url).allowHardware(false).build() }
+    // Not shown as it came while it is looked at: dark lettering would flash into light.
+    var looked by remember(url, ink) { mutableStateOf(false) }
     val shown = inked
     if (shown != null) {
         Image(shown, contentDescription, modifier, alignment = alignment, contentScale = ContentScale.Fit)
@@ -59,17 +60,19 @@ fun StageTitleArt(
         contentDescription = contentDescription,
         contentScale = ContentScale.Fit,
         alignment = alignment,
+        alpha = if (looked) 1f else 0f,
         onState = { state ->
             when (state) {
                 is AsyncImagePainter.State.Error -> onFailed()
-                is AsyncImagePainter.State.Success -> if (light) {
+                is AsyncImagePainter.State.Success -> if (!looked) {
                     val source = state.result.image.toBitmap()
                     scope.launch {
-                        val result = withContext(Dispatchers.Default) { LightArt.inkOnClear(source, ink) }
+                        val result = withContext(Dispatchers.Default) { runCatching { InkedArt.of(source, ink, light) }.getOrNull() }
                         if (result != null) {
-                            LightArt.cache[url] = result
+                            InkedArt.cache[url to ink] = result
                             inked = result
                         }
+                        looked = true
                     }
                 }
                 else -> Unit
@@ -79,40 +82,18 @@ fun StageTitleArt(
     )
 }
 
-private object LightArt {
-    /** Per logo URL, so a logo is only redrawn once per run. */
-    val cache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+private object InkedArt {
+    /** Per logo URL and ink, so a logo is only redrawn once per run. */
+    val cache = java.util.concurrent.ConcurrentHashMap<Pair<String, Int>, ImageBitmap>()
 
-    /**
-     * Null when the art has its own background (under a quarter of it transparent) or nothing to change;
-     * otherwise a copy with every light pixel (luma ≥ 0.6, low colour) in [ink], its alpha kept, so
-     * anti-aliased edges stay smooth.
-     */
-    fun inkOnClear(source: Bitmap, ink: Int): ImageBitmap? {
+    /** Null when the art is better left as it is. */
+    fun of(source: Bitmap, ink: Int, lightPage: Boolean): ImageBitmap? {
         val w = source.width
         val h = source.height
         if (w <= 0 || h <= 0) return null
         val px = IntArray(w * h)
         source.getPixels(px, 0, w, 0, 0, w, h)
-        val clear = px.count { (it ushr 24) < 26 }
-        if (clear < px.size / 4) return null
-        val inkRgb = ink and 0xFFFFFF
-        var changed = 0
-        for (i in px.indices) {
-            val p = px[i]
-            val a = p ushr 24
-            if (a < 8) continue
-            val r = (p shr 16) and 0xFF
-            val g = (p shr 8) and 0xFF
-            val b = p and 0xFF
-            val luma = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
-            val chroma = (maxOf(r, g, b) - minOf(r, g, b)) / 255.0
-            if (luma >= 0.6 && chroma < 0.25) {
-                px[i] = (a shl 24) or inkRgb
-                changed++
-            }
-        }
-        if (changed == 0) return null
+        if (!LogoInk.redraw(px, w, ink, lightPage)) return null
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
 }

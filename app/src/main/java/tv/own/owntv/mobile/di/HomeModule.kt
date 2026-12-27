@@ -25,5 +25,6 @@ val homeModule = module {
             guide = get(),
         )
     }
+    single { tv.own.owntv.mobile.playlist.LibraryPreparation(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::HomeViewModel)
 }

@@ -145,4 +145,10 @@
     <string name="rbz_adult_content">Show adult content</string>
     <string name="rbz_github_key">GitHub key</string>
     <string name="rbz_github_key_line">For playlists in a private repository</string>
+    <string name="rbz_preparing_library">Preparing your library</string>
+    <plurals name="rbz_preparing_playlists">
+        <item quantity="one">%1$d of %2$d playlist</item>
+        <item quantity="other">%1$d of %2$d playlists</item>
+    </plurals>
+    <string name="rbz_preparing_trending">Choosing what is trending</string>
 </resources>

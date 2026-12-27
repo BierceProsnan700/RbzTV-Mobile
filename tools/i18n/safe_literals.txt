@@ -137,6 +137,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/GithubKey.kt	raw.githubusercontent.com
 1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/GithubKey.kt	rbztv
 1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/GithubKey.kt	token $key
+1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/LibraryPreparation.kt	http
 6	empty	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	$show $code$gap$rest
 1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	(?:epis[oó]dio|episode|cap[ií]tulo|ep)
@@ -1071,6 +1072,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeText.kt	%1$d
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeText.kt	·
 3	url	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/HomeViewModel.kt	w1280
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/PreparingHero.kt	posters
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/TrendingHero.kt	,
 1	protocol	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/TrendingHero.kt	EN
 1	url	app/src/main/java/tv/own/owntv/mobile/ui/screens/home/TrendingHero.kt	w1280

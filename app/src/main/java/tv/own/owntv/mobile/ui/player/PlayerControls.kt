@@ -39,11 +39,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.res.Configuration
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -293,8 +290,8 @@ private fun TopRow(
     val engine by player.engineChip.collectAsStateWithLifecycle()
     val resolution by player.videoRes.collectAsStateWithLifecycle()
     val meta by player.currentMeta.collectAsStateWithLifecycle()
-    // Films and series: the title art in place of the name, once it has arrived and loaded. Drawn as it
-    // is — this bar is always over the picture, so white lettering always shows.
+    // Films and series: the title art in place of the name, once it has arrived and loaded. This bar is
+    // always over the picture, so dark lettering is redrawn in white in both themes.
     val titleArt = meta.titleLogoUrl.takeUnless { isLive }
     var titleArtFailed by remember(titleArt) { mutableStateOf(false) }
     val ultraHdBadge = !isLive && isUltraHd(resolution)
@@ -305,13 +302,12 @@ private fun TopRow(
         ChannelLogo(logoUrl = logoUrl, title = title, number = channelNumber)
         Column(Modifier.weight(1f).padding(start = MobileDimens.GapSmall)) {
             if (titleArt != null && !titleArtFailed) {
-                AsyncImage(
-                    model = titleArt,
+                tv.own.owntv.mobile.ui.stage.StageTitleArt(
+                    url = titleArt,
                     contentDescription = title,
-                    contentScale = ContentScale.Fit,
-                    alignment = Alignment.CenterStart,
-                    onState = { if (it is AsyncImagePainter.State.Error) titleArtFailed = true },
+                    onFailed = { titleArtFailed = true },
                     modifier = Modifier.fillMaxWidth().height(40.dp),
+                    onVideo = true,
                 )
             } else {
                 Text(

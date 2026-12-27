@@ -190,13 +190,19 @@ fun HomeScreen(
     // While a large playlist keeps loading after setup, a short or empty Home says so rather than
     // reading as broken. Trending is promised only while its row is switched on.
     val loadingTitles by vm.libraryLoadingTitles.collectAsStateWithLifecycle()
-    val loadingNote: (@Composable () -> Unit)? = if (loadingTitles > 0 && state.trendingItems.size < TrendingDao.MIN_ELIGIBLE_ITEMS) {
+    val preparing by vm.preparing.collectAsStateWithLifecycle()
+    val noTrending = HomeRow.TRENDING in state.config.visibleOrder && state.trendingItems.size < TrendingDao.MIN_ELIGIBLE_ITEMS
+    val preparingNow = preparing?.takeIf { noTrending && it.total > 0 }
+    val loadingNote: (@Composable () -> Unit)? = if (preparingNow != null) {
+        { PreparingHero(preparingNow) }
+    } else if (loadingTitles > 0 && state.trendingItems.size < TrendingDao.MIN_ELIGIBLE_ITEMS) {
         { LibraryLoadingNote(loadingTitles, trendingOn = HomeRow.TRENDING in state.config.visibleOrder) }
     } else {
         null
     }
     if (rows.isEmpty() && cover == null && lastChannel == null && myChannels.isEmpty()) {
         Column(modifier.fillMaxSize()) {
+            if (preparingNow != null) Spacer(Modifier.height(12.dp))
             loadingNote?.invoke()
             HomeMessage(stringResource(R.string.home_start_watching), stringResource(R.string.home_continue_empty), Modifier.weight(1f))
         }
