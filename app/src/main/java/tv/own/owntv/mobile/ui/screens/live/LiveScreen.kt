@@ -16,7 +16,6 @@ import tv.own.owntv.mobile.ui.shell.LocalMiniRequested
 import androidx.compose.runtime.produceState
 import tv.own.owntv.core.customize.CategoryRestorePlan
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow

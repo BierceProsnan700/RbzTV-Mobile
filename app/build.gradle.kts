@@ -176,6 +176,8 @@ android {
             // has nothing to remove and merely fails loudly on a machine with no NDK.
             keepDebugSymbols += "**/*.so"
         }
+        // Tables of a signature scheme nothing here uses, 1.2 MB that shrinking leaves in: they are not Android resources.
+        resources.excludes += "org/bouncycastle/pqc/legacy/picnic/**"
     }
 
     lint {

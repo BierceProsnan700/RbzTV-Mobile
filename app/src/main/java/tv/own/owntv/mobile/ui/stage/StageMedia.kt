@@ -78,7 +78,7 @@ fun StagePoster(
     mark: PlaylistMark? = null,
     watched: Boolean = false,
     progress: Float? = null,
-    /** A word over the foot of the picture, on gold when [badgeGold]. */
+    /** A word top right, on gold when [badgeGold]; ✓ is then top left, in the rating's place. */
     badge: String? = null,
     badgeGold: Boolean = false,
     selected: Boolean = false,
@@ -121,15 +121,16 @@ fun StagePoster(
                 modifier = Modifier.fillMaxSize(),
             )
             // The rating chip top left, ✓ or the playlist mark top right — the right one left out when the two
-            // would touch (four posters a row, a large font), never drawn over the rating.
+            // would touch (four posters a row, a large font), never drawn over the rating. A [badge] is what its
+            // row is about, so there it is the left one that gives way.
+            val leftIsCheck = watched && badge != null
+            val hasLeft = leftIsCheck || rating != null
             Layout(
                 content = {
-                    rating?.let { StageRatingChip(it) }
+                    if (leftIsCheck) WatchedCheck() else rating?.let { StageRatingChip(it) }
                     when {
-                        watched -> Box(
-                            Modifier.size(22.dp).background(accent.accent, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) { StageIcon(MobileIcons.Check, 13.dp, accent.onAccent) }
+                        badge != null -> PosterBadge(badge, badgeGold)
+                        watched -> WatchedCheck()
                         mark != null -> StagePlaylistMark(mark)
                     }
                 },
@@ -137,15 +138,16 @@ fun StagePoster(
             ) { measurables, constraints ->
                 val loose = constraints.copy(minWidth = 0, minHeight = 0)
                 val placeables = measurables.map { it.measure(loose) }
-                val left = placeables.getOrNull(0).takeIf { rating != null }
-                val right = (if (rating != null) placeables.getOrNull(1) else placeables.getOrNull(0))
-                    ?.takeIf { (left?.width ?: 0) + it.width + 4.dp.roundToPx() <= constraints.maxWidth }
+                val first = placeables.getOrNull(0).takeIf { hasLeft }
+                val second = placeables.getOrNull(if (hasLeft) 1 else 0)
+                val bothFit = (first?.width ?: 0) + (second?.width ?: 0) + 4.dp.roundToPx() <= constraints.maxWidth
+                val left = first.takeIf { bothFit || badge == null }
+                val right = second.takeIf { bothFit || badge != null }
                 layout(constraints.maxWidth, maxOf(left?.height ?: 0, right?.height ?: 0)) {
                     left?.place(0, 0)
                     right?.place(constraints.maxWidth - right.width, 0)
                 }
             }
-            badge?.let { PosterBadge(it, badgeGold, Modifier.align(Alignment.BottomStart).padding(start = 5.dp, end = 5.dp, bottom = 9.dp)) }
             progress?.let { WatchProgress(it) }
         }
         Text(
@@ -162,11 +164,19 @@ fun StagePoster(
     }
 }
 
+/** ✓ on a poster watched to the end. */
+@Composable
+private fun WatchedCheck() {
+    Box(Modifier.size(22.dp).background(stageAccent.accent, CircleShape), contentAlignment = Alignment.Center) {
+        StageIcon(MobileIcons.Check, 13.dp, stageAccent.onAccent)
+    }
+}
+
 /** A word on a poster, shaped as the rating chip: dark on gold, or white on near-black. */
 @Composable
-private fun PosterBadge(text: String, gold: Boolean, modifier: Modifier = Modifier) {
+private fun PosterBadge(text: String, gold: Boolean) {
     Box(
-        modifier
+        Modifier
             .height(20.dp)
             .clip(RoundedCornerShape(7.dp))
             .background(if (gold) Color(0xFFFFCC4D) else Color(8, 12, 14).copy(alpha = 0.92f))

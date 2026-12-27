@@ -26,7 +26,6 @@ import tv.own.owntv.mobile.ui.stage.stageBackground
 import tv.own.owntv.mobile.cast.CastController
 import tv.own.owntv.mobile.cast.CastRouteButton
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import tv.own.owntv.core.database.entity.SourceEntity
@@ -58,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.nestedscroll.nestedScroll

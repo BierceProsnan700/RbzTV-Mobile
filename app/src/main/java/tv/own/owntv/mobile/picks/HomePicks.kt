@@ -19,6 +19,8 @@ import tv.own.owntv.core.database.dao.MovieDao
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.SourceDao
+import tv.own.owntv.core.database.entity.MovieEntity
+import tv.own.owntv.core.database.entity.SeriesEntity
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeProfileSources
@@ -42,8 +44,9 @@ data class PickedTitle(
 /**
  * RbzTV's own rows on Home: the titles each one wants, as far as the playlists have them.
  *
- * Reading tens of thousands of names takes seconds, so each playlist is read once after it was updated and what was
- * found is kept. It is only a hint: ids change when a playlist is updated, so every entry shown is matched again.
+ * Reading tens of thousands of names takes seconds, so each playlist is read once after it was updated, for all the
+ * rows of its films or of its shows together, and what was found is kept. It is only a hint: ids change when a playlist is
+ * updated, so every entry shown is matched again.
  */
 class HomePicks(
     private val context: Context,
@@ -86,9 +89,11 @@ class HomePicks(
         val hidden = AdultCategoryClassifier.hiddenCategoryIds(
             categoryDao.observe(ids, type).first(), customized.hiddenCategories, AdultContent.hides(profile),
         )
-        val matcher = WantedTitles(wanted, isFilm = type == MediaType.MOVIE)
+        // After [wanted], so that titles just downloaded are among them. Both rows of films look for the same.
+        val sought = if (type == MediaType.MOVIE) (nominees.map { it.title } + topRated.kept(PickRow.TOP_FILMS)).distinctBy { it.id } else wanted
+        val matcher = WantedTitles(sought, isFilm = type == MediaType.MOVIE)
         val index = if (type == MediaType.MOVIE) movieGenres.index() else seriesGenres.index()
-        val copies = active.sources.filter { it.id in ids }.map { copiesIn(it, row, type, wanted, matcher) }
+        val copies = active.sources.filter { it.id in ids }.map { copiesIn(it, type, sought, matcher) }
 
         val picked = mutableListOf<PickedTitle>()
         for (some in shown.filter { t -> copies.any { t.id in it } }.chunked(READ_AT_ONCE)) {
@@ -104,11 +109,11 @@ class HomePicks(
         picked.take(limit)
     }
 
-    /** The entries of [source] that are each wanted title, by its number. */
-    private suspend fun copiesIn(source: SourceEntity, row: PickRow, type: MediaType, wanted: List<WantedTitle>, matcher: WantedTitles): Map<Int, List<Long>> {
+    /** The entries of [source] that are each title [sought], by its number. */
+    private suspend fun copiesIn(source: SourceEntity, type: MediaType, sought: List<WantedTitle>, matcher: WantedTitles): Map<Int, List<Long>> {
         val synced = source.lastSyncAt ?: return emptyMap()
-        val stamp = "$synced ${wanted.map { it.id }.hashCode()}"
-        val key = "${row.name.lowercase()}_${source.id}"
+        val stamp = "$synced ${sought.map { it.id }.hashCode()}"
+        val key = "${type.name.lowercase()}_${source.id}"
         found["$key $stamp"]?.let { return it }
         // In this class's own scope: leaving Home does not throw the reading away.
         return scope.async {
@@ -140,10 +145,10 @@ class HomePicks(
         if (type == MediaType.MOVIE) movieDao.getByIds(some).map(::entry) else seriesDao.getSeriesByIds(some).map(::entry)
     }
 
-    private fun entry(m: tv.own.owntv.core.database.entity.MovieEntity) =
+    private fun entry(m: MovieEntity) =
         Entry(m.id, m.name, m.year, m.posterUrl, m.rating, m.categoryId, CustomizeKeys.movie(m), m.qualityRank)
 
-    private fun entry(s: tv.own.owntv.core.database.entity.SeriesEntity) =
+    private fun entry(s: SeriesEntity) =
         Entry(s.id, s.name, s.year, s.posterUrl, s.rating, s.categoryId, CustomizeKeys.series(s), s.qualityRank)
 
     private companion object {

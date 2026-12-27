@@ -28,6 +28,9 @@ class TopRated(
     suspend fun titles(row: PickRow): List<WantedTitle> =
         if (!tmdb.isAvailable()) emptyList() else kept.titles(row, mayAsk = !(dataSaver.isMetered() && settings.dataSaverNow()))
 
+    /** The titles of [row] kept on the phone, without asking for them. */
+    suspend fun kept(row: PickRow): List<WantedTitle> = kept.titles(row, mayAsk = false)
+
     /** Null when TMDB does not answer. */
     private suspend fun download(row: PickRow): List<WantedTitle>? = try {
         val films = row == PickRow.TOP_FILMS

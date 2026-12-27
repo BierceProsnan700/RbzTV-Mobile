@@ -129,8 +129,8 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	$id ${entries.joinToString(" ")}
 1	technical	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	$key
 3	technical	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	$key $stamp
-1	technical	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	$synced ${wanted.map { it.id }.hashCode()}
-1	technical	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	${row.name.lowercase()}_${source.id}
+1	technical	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	$synced ${sought.map { it.id }.hashCode()}
+1	technical	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	${type.name.lowercase()}_${source.id}
 1	file-path	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	oscars.tsv
 1	file-path	app/src/main/java/tv/own/owntv/mobile/picks/HomePicks.kt	picks
 1	file-path	app/src/main/java/tv/own/owntv/mobile/picks/KeptTitles.kt	.part
