@@ -2,6 +2,8 @@ package tv.own.owntv.mobile.ui.screens.live
 
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import tv.own.owntv.mobile.ui.components.drawnRows
+import tv.own.owntv.mobile.ui.components.rowsAt
 import tv.own.owntv.mobile.ui.components.CategoryChips
 import tv.own.owntv.mobile.ui.stage.stageClickable
 import androidx.compose.ui.semantics.semantics
@@ -200,17 +202,15 @@ fun LiveScreen(
     // The guide is read for what is actually on screen. Watching the visible range rather than each
     // row means one batched query per scroll settle instead of one per row appearing.
     LaunchedEffect(listState, channels) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }
+        snapshotFlow { listState.drawnRows }
             .distinctUntilChanged()
-            .collect { indices ->
-                vm.loadNowPlaying(indices.mapNotNull { channels.peek(it) })
-            }
+            .collect { indices -> vm.loadNowPlaying(channels.rowsAt(indices)) }
     }
 
     val nowMs by rememberClockTick()
     // Each clock tick re-reads the rows whose programme has just ended.
     LaunchedEffect(nowMs) {
-        vm.loadNowPlaying(listState.layoutInfo.visibleItemsInfo.mapNotNull { channels.peek(it.index) })
+        vm.loadNowPlaying(channels.rowsAt(listState.drawnRows))
     }
 
     // Changing category scrolls back to the top: the position of the old list means nothing in the new one.

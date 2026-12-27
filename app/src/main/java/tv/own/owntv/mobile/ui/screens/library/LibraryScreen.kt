@@ -73,6 +73,8 @@ import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.theme.AnimationLevel
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.screens.home.groupedCountText
+import tv.own.owntv.mobile.ui.components.drawnRows
+import tv.own.owntv.mobile.ui.components.rowsAt
 import tv.own.owntv.mobile.ui.components.CategoryChips
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
@@ -242,9 +244,9 @@ fun LibraryScreen(
     // A show's list row says how many seasons it has — read for the rows on screen only.
     if (!movies && viewMode == SettingsRepository.VodViewMode.LIST) {
         LaunchedEffect(listState, items) {
-            snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }
+            snapshotFlow { listState.drawnRows }
                 .distinctUntilChanged()
-                .collect { indices -> vm.loadSeasonCounts(indices.mapNotNull { items.peek(it)?.id }) }
+                .collect { indices -> vm.loadSeasonCounts(items.rowsAt(indices).map { it.id }) }
         }
     }
 

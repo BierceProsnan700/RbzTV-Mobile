@@ -68,6 +68,8 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
+import tv.own.owntv.mobile.ui.components.drawnRows
+import tv.own.owntv.mobile.ui.components.rowsAt
 import tv.own.owntv.mobile.ui.components.shownLogoUrl
 import tv.own.owntv.core.categorylock.SealedCategoryAction
 import tv.own.owntv.core.live.LiveKey
@@ -853,9 +855,9 @@ private fun OnNowList(
     // A new match clears what was read, so the rows on screen ask again — and so does the clock moving
     // on, which is what makes a finished programme give way to the one after it.
     LaunchedEffect(listState, channels, revision, nowMs) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.map { it.index } }
+        snapshotFlow { listState.drawnRows }
             .distinctUntilChanged()
-            .collect { indices -> vm.loadOnNow(indices.mapNotNull { channels.peek(it) }) }
+            .collect { indices -> vm.loadOnNow(channels.rowsAt(indices)) }
     }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 6.dp)) {
