@@ -50,7 +50,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -130,7 +129,6 @@ fun LiveScreen(
     val favorites by vm.favoriteIds.collectAsStateWithLifecycle()
     val marks by vm.playlistMarks.collectAsStateWithLifecycle()
     val showNumbers by vm.showChannelNumbers.collectAsStateWithLifecycle()
-    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     val count by vm.count.collectAsStateWithLifecycle()
     val sort by vm.sort.collectAsStateWithLifecycle()
     val query by vm.query.collectAsStateWithLifecycle()
@@ -300,11 +298,8 @@ fun LiveScreen(
                 onOrganize = { organizing = true },
             )
         }
-        PullToRefreshBox(
-            isRefreshing = refreshing,
-            onRefresh = vm::refresh,
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        // No pull to refresh: a stray drag re-synced every playlist, films and series included.
+        Box(Modifier.fillMaxSize()) {
             if (categories.firstOrNull { it.key == selected }?.sealed == true) {
                 tv.own.owntv.mobile.ui.categorylock.LockedCategoryState(onEnterPin = { lock.enterPin(selected) })
             } else if (guideView) {

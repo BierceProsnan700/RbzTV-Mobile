@@ -1232,7 +1232,6 @@
 1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveTuner.kt	SourceHealth
 1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveTuner.kt	sources not measured: ${e.javaClass.simpleName}
 5	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	\0
-1	log	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	manual
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	accept
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	create

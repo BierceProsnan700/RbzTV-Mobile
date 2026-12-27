@@ -76,7 +76,6 @@ import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.settings.SourceOverrides
 import tv.own.owntv.core.stalker.StreamUrlResolver
-import tv.own.owntv.core.sync.work.CatalogSyncScheduler
 import tv.own.owntv.core.ui.stage.PlaylistMark
 import tv.own.owntv.core.util.throttleLatest
 import tv.own.owntv.mobile.ui.AdultContent
@@ -125,7 +124,6 @@ class LiveViewModel(
     private val guideMatches: GuideMatches,
     private val externalPlayerLauncher: ExternalPlayerLauncher,
     private val streamUrlResolver: StreamUrlResolver,
-    private val syncScheduler: CatalogSyncScheduler,
     private val startupSelection: StartupLiveSelection,
     epgDao: EpgDao,
     /** The app-wide reader the Guide uses too — one now/next cache, not two. */
@@ -133,7 +131,6 @@ class LiveViewModel(
     /** What each playlist adds to the main one. */
     private val union: PlaylistUnion,
 ) : ViewModel() {
-
 
     /** The same candidate set the Guide's picker uses — filtered by no source. */
     private val guideCandidates = tv.own.owntv.core.epg.GuideCandidates(epgDao)
@@ -491,9 +488,6 @@ class LiveViewModel(
 
     /** What is on now for the rows on screen, with its start and stop, keyed by channel id. */
     val nowPlaying: StateFlow<Map<Long, XtEpgEntry>> = _nowPlaying
-
-    private val _refreshing = MutableStateFlow(false)
-    val refreshing: StateFlow<Boolean> = _refreshing
 
     private data class Args(
         val key: LiveKey,
@@ -934,24 +928,9 @@ class LiveViewModel(
         }
     }
 
-    /**
-     * Pull to refresh: the same manual re-sync the TV app's settings screen enqueues, on every
-     * playlist the profile has active. It runs in WorkManager, so leaving the screen does not cancel
-     * it — the spinner only reports that it was asked for, which is why it is let go after a moment.
-     */
-    fun refresh() {
-        viewModelScope.launch {
-            _refreshing.value = true
-            ctx.value.sources.forEach { syncScheduler.enqueueSync(it.id, reason = "manual") }
-            kotlinx.coroutines.delay(REFRESH_SPINNER_MS)
-            _refreshing.value = false
-        }
-    }
-
     private companion object {
         const val PAGE_SIZE = 60
         const val MOVE_LIST_LIMIT = 5_000
-        const val REFRESH_SPINNER_MS = 1_200L
         const val SEARCH_DEBOUNCE_MS = 250L
         // "What's on now", one short string per answered channel. Capped — see loadNowPlaying.
         const val MAX_NOW_PLAYING = 500
