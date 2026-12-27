@@ -8,6 +8,10 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Oscar na tela inicial**: os filmes indicados que suas listas têm, do mais recente ao mais antigo, com "Vencedor" ou "Indicado" no cartaz. "Ver todos" abre a lista completa, separada por ano
 - **Em Ajustes › Tela inicial**, as novas fileiras podem ser ocultadas e ordenadas junto com as outras. Em perfis infantis, mostram só filmes e séries para a família
 - **App bem menor**: cada versão agora tem dois arquivos. O principal é para celulares de 64 bits, que são quase todos; o que tem "32bits" no nome é para aparelhos antigos. A atualização pelo app escolhe o certo a partir desta versão
+- **Pergunta antes de sair**: o gesto de voltar na tela inicial não fecha mais o app direto
+- **Sincronização das listas continua com o app em segundo plano**, com um aviso nas notificações enquanto dura
+- **Fechamento corrigido** quando uma lista de canais, do guia ou de séries fica menor ou vazia enquanto está na tela
+- **Registro de erros mais completo**: o arquivo exportado diz por que o Android encerrou o app nas últimas vezes
 
 ## v1.0.15
 

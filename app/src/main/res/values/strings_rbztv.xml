@@ -162,4 +162,7 @@
     <string name="rbz_oscar_winner">Winner</string>
     <string name="rbz_oscar_nominee">Nominee</string>
     <string name="rbz_needs_tmdb_key">Needs your own TMDB key</string>
+    <!-- Back on the last screen -->
+    <string name="rbz_exit_title">Do you really want to exit?</string>
+    <string name="rbz_exit_syncing">Your playlists keep syncing in the background.</string>
 </resources>

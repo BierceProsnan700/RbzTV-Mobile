@@ -221,6 +221,8 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         appScope.launch {
             runCatching { GlobalContext.get().get<tv.own.owntv.mobile.playlist.TrendingBuild>().watch(firstRun) }
         }
+        // Leaving the app no longer stops the playlists that are syncing.
+        appScope.launch { runCatching { tv.own.owntv.mobile.playlist.SyncKeeper.watch(this@OwnTVMobileApp) } }
         // Sports: core decides from Auto rebuild whether the stored board is due ("on every app start", or
         // older than the chosen hours) — well after launch, so it never competes with the first screen.
         appScope.launch {
@@ -236,6 +238,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
             scope = appScope,
             settings = org.koin.core.context.GlobalContext.get().get(),
         )
+        appScope.launch { tv.own.owntv.mobile.playback.PastExits.note(this@OwnTVMobileApp) }
         // Local auto-sync: the paired-only listener, the moments a pass is tried (OwnTV to the front or
         // the back, Wi-Fi back) and the hourly check while on Wi-Fi with the battery not low.
         runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = true) }

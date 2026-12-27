@@ -164,4 +164,7 @@
     <string name="rbz_oscar_winner">Vencedor</string>
     <string name="rbz_oscar_nominee">Indicado</string>
     <string name="rbz_needs_tmdb_key">Precisa da sua chave do TMDB</string>
+    <!-- Back on the last screen -->
+    <string name="rbz_exit_title">Você deseja mesmo sair?</string>
+    <string name="rbz_exit_syncing">A sincronização das listas continua em segundo plano.</string>
 </resources>

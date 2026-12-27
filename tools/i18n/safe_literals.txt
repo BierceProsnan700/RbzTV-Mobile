@@ -166,6 +166,17 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/picks/WantedTitles.kt	#
 3	technical	app/src/main/java/tv/own/owntv/mobile/picks/WantedTitles.kt	1
 1	technical	app/src/main/java/tv/own/owntv/mobile/picks/WantedTitles.kt	\\s+
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	crash
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	importance=${exit.importance} memoryKb=${exit.pss} ${exit.description.orEmpty()}
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	low-memory
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	native-crash
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	not-responding
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	own-exit
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	past exit ${java.time.Instant.ofEpochMilli(exit.timestamp)} ${nameOf(exit.reason)} status=${exit.status}
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	reason-$reason
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	signal
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	too-many-resources
+1	log	app/src/main/java/tv/own/owntv/mobile/playback/PastExits.kt	user
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	owntv_playback
 1	technical	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.AUDIO_ONLY
 1	technical	app/src/main/java/tv/own/owntv/mobile/playback/PlaybackService.kt	tv.own.owntv.mobile.SKIP_BACK
@@ -201,6 +212,8 @@
 1	regex	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	live
 4	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SeriesEntries.kt	series
+1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SyncKeeper.kt	rbztv-sync-keeper
+1	protocol	app/src/main/java/tv/own/owntv/mobile/playlist/SyncKeeper.kt	rbztv_playlist_sync
 1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/TrendingBuild.kt	pt-BR
 1	technical	app/src/main/java/tv/own/owntv/mobile/playlist/TrendingBuild.kt	trending_pt_br
 1	technical	app/src/main/java/tv/own/owntv/mobile/reminder/ReminderNotifier.kt	owntv_reminders

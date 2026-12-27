@@ -271,6 +271,13 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
+
+        <!-- WorkManager's own service, as core already declares it (the guide's sync and recordings):
+             SyncKeeper runs in it too, and lint reads only this file. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync|mediaPlayback"
+            tools:node="merge" />
     </application>
 
 </manifest>

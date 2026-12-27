@@ -183,6 +183,8 @@ open class MainActivity : FragmentActivity() {
                     // Inside the backdrop, because a sheet's whole reason for living in this window
                     // is that it can frost the same wallpaper everything else frosts.
                     MobileSheetHost {
+                        // Before the shell: the last to be asked when Back is used.
+                        tv.own.owntv.mobile.ui.shell.ExitGuard()
                         // Width, not device type: a phone in landscape and a tablet in split-screen
                         // are the same problem, and the configuration re-reads itself on every
                         // rotation and resize.
