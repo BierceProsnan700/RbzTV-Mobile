@@ -78,6 +78,9 @@ fun StagePoster(
     mark: PlaylistMark? = null,
     watched: Boolean = false,
     progress: Float? = null,
+    /** A word over the foot of the picture, on gold when [badgeGold]. */
+    badge: String? = null,
+    badgeGold: Boolean = false,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
@@ -142,6 +145,7 @@ fun StagePoster(
                     right?.place(constraints.maxWidth - right.width, 0)
                 }
             }
+            badge?.let { PosterBadge(it, badgeGold, Modifier.align(Alignment.BottomStart).padding(start = 5.dp, end = 5.dp, bottom = 9.dp)) }
             progress?.let { WatchProgress(it) }
         }
         Text(
@@ -155,6 +159,21 @@ fun StagePoster(
         subtitle?.let {
             Text(it, style = stageText(10.5f, 600), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp))
         }
+    }
+}
+
+/** A word on a poster, shaped as the rating chip: dark on gold, or white on near-black. */
+@Composable
+private fun PosterBadge(text: String, gold: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .height(20.dp)
+            .clip(RoundedCornerShape(7.dp))
+            .background(if (gold) Color(0xFFFFCC4D) else Color(8, 12, 14).copy(alpha = 0.92f))
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = stageText(10.5f, 800, lineHeight = 1f), color = if (gold) Color(8, 12, 14) else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

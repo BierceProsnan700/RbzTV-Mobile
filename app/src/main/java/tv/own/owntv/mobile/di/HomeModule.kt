@@ -1,9 +1,11 @@
 package tv.own.owntv.mobile.di
 
+import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import tv.own.owntv.core.home.HomeFeedReader
 import tv.own.owntv.mobile.ui.screens.home.HomeViewModel
+import tv.own.owntv.mobile.ui.screens.home.OscarsViewModel
 
 /**
  * Home's rails come out of core, the same reader the television's Home uses, so the two apps agree
@@ -26,5 +28,8 @@ val homeModule = module {
         )
     }
     single { tv.own.owntv.mobile.playlist.LibraryPreparation(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.picks.TopRated(androidContext(), get(), get(), get()) }
+    single { tv.own.owntv.mobile.picks.HomePicks(androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModelOf(::HomeViewModel)
+    viewModelOf(::OscarsViewModel)
 }

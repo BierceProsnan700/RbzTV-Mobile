@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +23,11 @@ import tv.own.owntv.mobile.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import org.koin.compose.koinInject
+import tv.own.owntv.mobile.metadata.OwnTmdb
+import tv.own.owntv.mobile.picks.HomeSection
+import tv.own.owntv.mobile.picks.PickRows
+import tv.own.owntv.mobile.picks.PickRowsConfig
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.stage.StageSegmented
 import tv.own.owntv.mobile.ui.stage.StageSettingRow
@@ -53,6 +59,22 @@ fun SettingsHomePage(
     fun editHome(transform: (HomeConfig) -> HomeConfig) {
         if (profileId < 0) return
         vm.edit { updateHomeConfig(profileId, transform) }
+    }
+
+    val picks = remember(profileId) { if (profileId < 0) flowOf(PickRowsConfig()) else PickRows.config(profileId) }.pref(PickRowsConfig())
+    val sections = HomeSection.arrange(home.settingsRows, picks.order)
+    val tmdb = koinInject<OwnTmdb>()
+    val metadata by vm.settings.metadataConfigFlow.collectAsStateWithLifecycle(null)
+    val hasKey by produceState(true, metadata) { value = tmdb.isAvailable() }
+    val nav = LocalSettingsNav.current
+
+    /** The order is kept twice: core's of its own rows, and that of all of them. */
+    fun move(index: Int, delta: Int) {
+        if (profileId < 0) return
+        val moved = sections.toMutableList().apply { add(index + delta, removeAt(index)) }
+        PickRows.update(profileId) { it.copy(order = moved.map(HomeSection::key)) }
+        val rows = moved.filterIsInstance<HomeSection.Core>().map { it.row }
+        if (rows != home.settingsRows) editHome { it.copy(order = listOf(HomeRow.TRENDING) + rows) }
     }
 
     val trendingOn = HomeRow.TRENDING !in home.hidden
@@ -96,8 +118,24 @@ fun SettingsHomePage(
         settingsSection(R.string.settings_sections)
         settingsNote(R.string.settings_hidden_sections)
         settingsGroup(key = "rows") {
-            home.settingsRows.forEachIndexed { index, row ->
-                val order = home.settingsRows
+            sections.forEachIndexed { index, section ->
+                if (section is HomeSection.Pick) {
+                    val row = section.row
+                    val locked = row.needsKey && !hasKey
+                    ReorderableSwitchRow(
+                        title = stringResource(row.title),
+                        subtitle = stringResource(if (locked) R.string.rbz_needs_tmdb_key else if (row in picks.hidden) R.string.settings_hidden else row.description),
+                        checked = !locked && row !in picks.hidden,
+                        onCheckedChange = { show ->
+                            if (locked) nav(SettingsLeaf.METADATA.route)
+                            else if (profileId >= 0) PickRows.update(profileId) { it.copy(hidden = if (show) it.hidden - row else it.hidden + row) }
+                        },
+                        canMoveUp = index > 0,
+                        canMoveDown = index < sections.lastIndex,
+                        onMove = { delta -> move(index, delta) },
+                    )
+                }
+                val row = (section as? HomeSection.Core)?.row ?: return@forEachIndexed
                 ReorderableSwitchRow(
                     title = stringResource(row.titleRes()),
                     subtitle = if (row in home.hidden) stringResource(R.string.settings_hidden)
@@ -107,11 +145,8 @@ fun SettingsHomePage(
                         editHome { it.copy(hidden = if (show) it.hidden - row else it.hidden + row) }
                     },
                     canMoveUp = index > 0,
-                    canMoveDown = index < order.lastIndex,
-                    onMove = { delta ->
-                        val moved = order.toMutableList().apply { add(index + delta, removeAt(index)) }
-                        editHome { it.copy(order = listOf(HomeRow.TRENDING) + moved) }
-                    },
+                    canMoveDown = index < sections.lastIndex,
+                    onMove = { delta -> move(index, delta) },
                 )
                 // Only the two channel rows have a second shape to draw in, so only they carry the
                 // choice — the same rule, and the same stored value, the television uses.

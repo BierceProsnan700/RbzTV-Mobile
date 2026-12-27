@@ -147,6 +147,7 @@ fun MobileNavHost(
                         onPlayerOpened = { navController.navigate(PLAYER_ROUTE) },
                         onOpenSearch = { query -> navController.navigate(searchRoute(query)) },
                         onOpenMatch = { sportsPlayback.opening = it; navController.navigate(sportsMatchRoute(it.key)) },
+                        onOpenOscars = { navController.navigate(OSCARS_ROUTE) { launchSingleTop = true } },
                         onOpenLive = { navController.navigateToTab(MobileDestination.LIVE) },
                     )
                     MobileDestination.GUIDE -> GuideScreen(
@@ -190,6 +191,11 @@ fun MobileNavHost(
                 }
                 }
             }
+        }
+        page(OSCARS_ROUTE) {
+            tv.own.owntv.mobile.ui.screens.home.OscarsScreen(
+                onOpenMovie = { id -> navController.navigate(detailRoute(MobileDestination.HOME.route, LibraryTab.MOVIES, id)) },
+            )
         }
         // A film or a show sits under the tab it was opened from, so the bar keeps that tab selected.
         LIBRARY_PARENTS.forEach { parent ->
@@ -417,6 +423,9 @@ private fun detailRoute(parentRoute: String, tab: LibraryTab, itemId: Long) =
 
 /** A film's or a show's own page — the shell gives it the title-page header. */
 fun isTitleRoute(route: String?): Boolean = route?.endsWith("/{$ARG_TAB}/{$ARG_ITEM_ID}") == true
+
+/** Every film nominated for an Oscar, from its row on Home. */
+const val OSCARS_ROUTE = "home/oscars"
 
 private const val ARG_TAB = "tab"
 private const val ARG_ITEM_ID = "itemId"

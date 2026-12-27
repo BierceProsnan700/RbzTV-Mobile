@@ -151,4 +151,15 @@
         <item quantity="other">%1$d of %2$d playlists</item>
     </plurals>
     <string name="rbz_preparing_trending">Choosing what is trending</string>
+    <string name="rbz_top_films">Top rated movies</string>
+    <string name="rbz_top_films_line">The best rated on TMDB that your playlists have</string>
+    <string name="rbz_top_shows">Top rated series</string>
+    <string name="rbz_top_shows_line">The best rated on TMDB that your playlists have</string>
+    <string name="rbz_oscars">Oscars</string>
+    <string name="rbz_oscars_line">Nominated movies that your playlists have, latest first</string>
+    <string name="rbz_oscars_of">Oscars %1$s</string>
+    <string name="rbz_oscars_none">No nominated movie in your playlists</string>
+    <string name="rbz_oscar_winner">Winner</string>
+    <string name="rbz_oscar_nominee">Nominee</string>
+    <string name="rbz_needs_tmdb_key">Needs your own TMDB key</string>
 </resources>

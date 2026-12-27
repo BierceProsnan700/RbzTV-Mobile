@@ -795,6 +795,7 @@ private fun ShellLayout(
 /** What a route calls itself in the header, or null when the page draws its own title. */
 private fun pageTitleRes(route: String?): Int? = when (route) {
     SEARCH_ROUTE_PATTERN -> tv.own.owntv.mobile.R.string.search_title
+    tv.own.owntv.mobile.ui.nav.OSCARS_ROUTE -> tv.own.owntv.mobile.R.string.rbz_oscars
     else -> settingsPageTitleRes(route)
         ?: morePageTitleRes(route)
         ?: MobileDestination.entries.firstOrNull { it.route == route }?.labelRes

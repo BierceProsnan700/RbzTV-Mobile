@@ -68,6 +68,9 @@ import tv.own.owntv.core.model.HomeLiveRowMode
 import tv.own.owntv.core.model.HomeRow
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.mobile.R
+import tv.own.owntv.mobile.picks.HomeSection
+import tv.own.owntv.mobile.picks.PickRow
+import tv.own.owntv.mobile.picks.PickedTitle
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.ContentActionsMenu
 import tv.own.owntv.mobile.ui.components.ContentTarget
@@ -98,6 +101,8 @@ fun HomeScreen(
     onPlayerOpened: () -> Unit,
     onOpenSearch: (String) -> Unit,
     onOpenMatch: (tv.own.owntv.core.sports.model.Match) -> Unit,
+    /** Every nominated film, by ceremony. */
+    onOpenOscars: () -> Unit,
     /** The TV tab: "See all", and where a channel is made a favourite. */
     onOpenLive: () -> Unit,
     modifier: Modifier = Modifier,
@@ -114,6 +119,8 @@ fun HomeScreen(
     val seriesProgress by vm.seriesProgress.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val onAir by vm.onAir.collectAsStateWithLifecycle()
+    val picks by vm.picks.collectAsStateWithLifecycle()
+    val pickRows by vm.pickRows.collectAsStateWithLifecycle()
 
     var menuFor by remember { mutableStateOf<ContentTarget?>(null) }
     var trendingMenu by remember { mutableStateOf<TrendingHomeItem?>(null) }
@@ -174,17 +181,22 @@ fun HomeScreen(
         snapshotFlow { if (listState.firstVisibleItemIndex > 0) 0f else 1f - listState.firstVisibleItemScrollOffset / fadePx }
             .collect { homeChrome?.backdropAlpha = it.coerceIn(0f, 1f) }
     }
-    val rows = remember(state, sportsCards.isEmpty(), moreWatching.isEmpty()) {
-        val shown = state.config.visibleOrder.filter {
+    val rows = remember(state, sportsCards.isEmpty(), moreWatching.isEmpty(), picks, pickRows) {
+        fun isShown(it: HomeRow): Boolean = it in state.config.visibleOrder &&
             when (it) {
                 HomeRow.LIVE_SPORTS -> sportsCards.isNotEmpty()
                 HomeRow.HERO -> moreWatching.isNotEmpty()
                 HomeRow.RECENT_CHANNELS, HomeRow.FAVORITE_CHANNELS -> false
                 else -> state.hasContent(it)
             }
-        }
-        // Keep watching leads.
-        shown.sortedBy { if (it == HomeRow.HERO) 0 else 1 }
+        val shown = listOf(HomeSection.Core(HomeRow.TRENDING)) + HomeSection.arrange(state.config.settingsRows, pickRows.order)
+        shown.filter {
+            when (it) {
+                is HomeSection.Core -> isShown(it.row)
+                is HomeSection.Pick -> it.row !in pickRows.hidden && picks[it.row].orEmpty().size >= TrendingDao.MIN_ELIGIBLE_ITEMS
+            }
+            // Keep watching leads.
+        }.sortedBy { if (it == HomeSection.Core(HomeRow.HERO)) 0 else 1 }
     }
 
     // While a large playlist keeps loading after setup, a short or empty Home says so rather than
@@ -278,9 +290,16 @@ fun HomeScreen(
                 )
             }
         }
-        rows.forEach { row ->
-            item(row.name) {
-                when (row) {
+        rows.forEach { section ->
+            item(section.key) {
+                if (section is HomeSection.Pick) PosterRow(
+                    title = stringResource(section.row.title),
+                    posters = picks[section.row].orEmpty().map { it.poster(if (it.type == MediaType.MOVIE) movieProgress[it.itemId] else seriesProgress[it.itemId]) },
+                    onOpen = { if (it.type == MediaType.MOVIE) onOpenMovie(it.id) else onOpenSeries(it.id) },
+                    onMenu = { menuFor = it },
+                    onSeeAll = onOpenOscars.takeIf { section.row == PickRow.OSCARS },
+                )
+                if (section is HomeSection.Core) when (val row = section.row) {
                     HomeRow.TRENDING -> if (state.config.trendingStyle == HomeTrendingStyle.HERO) {
                         var shownIndex by rememberSaveable(trending.size) { mutableIntStateOf(0) }
                         val index = shownIndex.coerceIn(0, trending.lastIndex)
@@ -563,7 +582,9 @@ private fun KeepWatchingRow(
 }
 
 /** A poster on a Home row: what it is, its picture and rating, and how far in (0..1) it has been watched. */
-private data class HomePoster(val target: ContentTarget, val posterUrl: String?, val rating: Double?, val year: Int?, val progress: Float?)
+private data class HomePoster(val target: ContentTarget, val posterUrl: String?, val rating: Double?, val year: Int?, val progress: Float?, val won: Boolean? = null)
+
+private fun PickedTitle.poster(progress: Float?) = HomePoster(ContentTarget(type, itemId, name, posterUrl), posterUrl, rating, year, progress, oscar?.won)
 
 /**
  * Favourite films or shows: 104 dp posters with the rating, the watch progress and ✓ once watched
@@ -575,9 +596,12 @@ private fun PosterRow(
     posters: List<HomePoster>,
     onOpen: (ContentTarget) -> Unit,
     onMenu: (ContentTarget) -> Unit,
+    /** Where the whole list is, when the row holds only the first of it. */
+    onSeeAll: (() -> Unit)? = null,
 ) {
     Column {
-        RowHeading(title, count = posters.size)
+        if (onSeeAll != null) RowHeading(title, link = stringResource(R.string.rbz_see_all), onLink = onSeeAll)
+        else RowHeading(title, count = posters.size)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 18.dp)) {
             items(posters, key = { it.target.id }) { poster ->
                 val watched = (poster.progress ?: 0f) >= WATCHED_FRACTION
@@ -588,6 +612,8 @@ private fun PosterRow(
                     rating = poster.rating?.takeIf { it > 0 }?.let { formatRating(it) },
                     watched = watched,
                     progress = poster.progress?.takeIf { it > 0f && !watched },
+                    badge = poster.won?.let { stringResource(oscarBadge(it)) },
+                    badgeGold = poster.won == true,
                     onClick = { onOpen(poster.target) },
                     onLongClick = { onMenu(poster.target) },
                     modifier = Modifier.width(PosterWidth),

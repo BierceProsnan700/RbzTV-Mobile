@@ -50,6 +50,11 @@ import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.activeSourceIds
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sync.LibraryLoading
+import tv.own.owntv.mobile.picks.HomePicks
+import tv.own.owntv.mobile.picks.PickRow
+import tv.own.owntv.mobile.picks.PickRows
+import tv.own.owntv.mobile.picks.PickRowsConfig
+import tv.own.owntv.mobile.picks.PickedTitle
 import tv.own.owntv.mobile.ui.AdultContent
 import tv.own.owntv.mobile.ui.components.jsonList
 import tv.own.owntv.mobile.ui.screens.ContentActions
@@ -83,6 +88,7 @@ class HomeViewModel(
     libraryPreparation: tv.own.owntv.mobile.playlist.LibraryPreparation,
     private val trendingDao: tv.own.owntv.core.database.dao.TrendingDao,
     private val epgReader: tv.own.owntv.core.live.LiveEpgReader,
+    private val homePicks: HomePicks,
 ) : ViewModel() {
 
     private val _onAir = MutableStateFlow<tv.own.owntv.core.parser.XtEpgEntry?>(null)
@@ -135,6 +141,19 @@ class HomeViewModel(
 
     private val resolvingHeroKeys = mutableSetOf<String>()
 
+    /** Which of RbzTV's own rows are hidden, and where they stand among core's. */
+    val pickRows: StateFlow<PickRowsConfig> = profileId
+        .flatMapLatest { pid -> if (pid < 0) flowOf(PickRowsConfig()) else PickRows.config(pid) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PickRowsConfig())
+
+    private val _picks = MutableStateFlow<Map<PickRow, List<PickedTitle>>>(emptyMap())
+
+    /** The profile [picks] are of. */
+    private var picksOf = -1L
+
+    /** The titles of RbzTV's own rows; they come after the feed, which does not wait for them. */
+    val picks: StateFlow<Map<PickRow, List<PickedTitle>>> = _picks
+
     init {
         reloads.tryEmit(Unit)
         viewModelScope.launch {
@@ -145,6 +164,32 @@ class HomeViewModel(
                 _feed.value = feed
                 resolveHeroBackdrops(feed.heroItems)
             }
+        }
+        viewModelScope.launch {
+            combine(
+                profileId.flatMapLatest { pid -> PickRows.config(pid).map { pid to it.hidden } },
+                settings.defaultSourceId.distinctUntilChanged(),
+                reloads,
+            ) { shown, _, _ -> shown }.collectLatest { (pid, hidden) ->
+                if (pid < 0) return@collectLatest
+                if (picksOf != pid) _picks.value = emptyMap()
+                picksOf = pid
+                PickRow.entries.filter { it !in hidden }.forEach { row ->
+                    val titles = homePicks.titles(row, if (row == PickRow.OSCARS) OSCARS_ON_HOME else Int.MAX_VALUE)
+                    _picks.value = _picks.value + (row to titles)
+                }
+            }
+        }
+        // A playlist that finished updating has other entries. Several in a row are read once.
+        viewModelScope.launch {
+            profileId
+                .flatMapLatest { pid -> if (pid < 0) flowOf(emptyList()) else sourceDao.observeForProfile(pid).map { rows -> rows.map { it.id to it.lastSyncAt } } }
+                .distinctUntilChanged()
+                .drop(1)
+                .collectLatest {
+                    delay(SYNC_SETTLE_MS)
+                    reloads.tryEmit(Unit)
+                }
         }
         // A lock closing or opening (the relock on leaving the app, a PIN entry) changes which titles
         // the rows may show. drop(1): the first load is asked for above.
@@ -431,5 +476,11 @@ class HomeViewModel(
     /** How many episodes downloading [seriesId] would queue, handed to [then] when there are any. */
     fun countEpisodes(seriesId: Long, then: (Int) -> Unit) {
         viewModelScope.launch { seriesDao.episodesBySeriesOnce(seriesId).size.takeIf { it > 0 }?.let(then) }
+    }
+
+    private companion object {
+        /** The rest are on their own page. */
+        const val OSCARS_ON_HOME = 20
+        const val SYNC_SETTLE_MS = 10_000L
     }
 }

@@ -242,6 +242,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         tv.own.owntv.mobile.ui.components.ChannelLogos.start(this)
         tv.own.owntv.mobile.ui.screens.library.MovieLanguage.start(this)
         tv.own.owntv.mobile.ui.AdultContent.start(this)
+        tv.own.owntv.mobile.picks.PickRows.start(this)
         tv.own.owntv.mobile.ui.screens.live.MainPlaylist.start(this)
         tv.own.owntv.mobile.ui.screens.live.CategoryMerges.start(this)
         tv.own.owntv.mobile.ui.screens.library.EpisodeLanguage.start(this)

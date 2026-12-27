@@ -153,4 +153,15 @@
         <item quantity="other">%1$d de %2$d listas</item>
     </plurals>
     <string name="rbz_preparing_trending">Escolhendo o que está em alta</string>
+    <string name="rbz_top_films">Filmes mais bem avaliados</string>
+    <string name="rbz_top_films_line">Os mais bem avaliados do TMDB que suas listas têm</string>
+    <string name="rbz_top_shows">Séries mais bem avaliadas</string>
+    <string name="rbz_top_shows_line">As mais bem avaliadas do TMDB que suas listas têm</string>
+    <string name="rbz_oscars">Oscar</string>
+    <string name="rbz_oscars_line">Filmes indicados que suas listas têm, do mais recente ao mais antigo</string>
+    <string name="rbz_oscars_of">Oscar %1$s</string>
+    <string name="rbz_oscars_none">Nenhum filme indicado nas suas listas</string>
+    <string name="rbz_oscar_winner">Vencedor</string>
+    <string name="rbz_oscar_nominee">Indicado</string>
+    <string name="rbz_needs_tmdb_key">Precisa da sua chave do TMDB</string>
 </resources>
