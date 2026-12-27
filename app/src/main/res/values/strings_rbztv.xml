@@ -143,4 +143,6 @@
     <string name="rbz_sources_no_year">No year</string>
     <string name="rbz_sources_retry">Try again</string>
     <string name="rbz_adult_content">Show adult content</string>
+    <string name="rbz_github_key">GitHub key</string>
+    <string name="rbz_github_key_line">For playlists in a private repository</string>
 </resources>

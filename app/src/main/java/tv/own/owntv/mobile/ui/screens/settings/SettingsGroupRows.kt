@@ -62,8 +62,10 @@ import tv.own.owntv.mobile.ui.components.ColorPickerSheet
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.core.theme.parseAccentHex
+import tv.own.owntv.mobile.playlist.GithubKey
 import tv.own.owntv.mobile.ui.nav.MobileDestination
 import tv.own.owntv.mobile.ui.screens.downloads.volumeName
+import tv.own.owntv.mobile.ui.screens.settings.customize.TextPromptDialog
 import tv.own.owntv.mobile.ui.stage.StageChevron
 import tv.own.owntv.mobile.ui.stage.StageGroupLabel
 import tv.own.owntv.mobile.ui.stage.StageMenuItem
@@ -156,6 +158,8 @@ private fun sourcesSections(vm: SettingsViewModel): List<SettingSection> {
     val sources by vm.sources.collectAsStateWithLifecycle()
     val epgVm: EpgSourcesViewModel = koinViewModel()
     val feeds by epgVm.sources.collectAsStateWithLifecycle()
+    val githubKey by GithubKey.stored.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     val offset = s.epgOffsetMinutes.pref(0)
     val reminderMode = s.reminderMode.pref(SettingsRepository.ReminderMode.ASK)
@@ -182,6 +186,18 @@ private fun sourcesSections(vm: SettingsViewModel): List<SettingSection> {
                     "tab_EPG", MobileIcons.Guide, stringResource(R.string.settings_epg_sources),
                     stringResource(R.string.settings_epg_sources_nav_description),
                     pluralStringResource(R.plurals.settings_epg_feed_count, feeds.size, feeds.size), SettingsLeaf.EPG_SOURCES.route,
+                ),
+                SettingItem(
+                    "github_key", MobileIcons.Lock, stringResource(R.string.rbz_github_key), stringResource(R.string.rbz_github_key_line),
+                    SettingValue.Opens(stringResource(if (githubKey.isEmpty()) R.string.common_off else R.string.common_on)),
+                    sheet = { dismiss ->
+                        TextPromptDialog(
+                            title = stringResource(R.string.rbz_github_key),
+                            initial = githubKey,
+                            onDismiss = dismiss,
+                            onConfirm = { GithubKey.save(context, it); dismiss() },
+                        )
+                    },
                 ),
             ),
         ),

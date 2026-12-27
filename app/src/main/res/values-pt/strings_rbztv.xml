@@ -144,4 +144,6 @@
     <string name="rbz_sources_no_year">Ano não informado</string>
     <string name="rbz_sources_retry">Tentar de novo</string>
     <string name="rbz_adult_content">Mostrar conteúdo adulto</string>
+    <string name="rbz_github_key">Chave do GitHub</string>
+    <string name="rbz_github_key_line">Para listas em repositório privado</string>
 </resources>

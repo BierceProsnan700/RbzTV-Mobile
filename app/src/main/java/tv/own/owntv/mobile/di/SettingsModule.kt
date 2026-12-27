@@ -19,6 +19,11 @@ import tv.own.owntv.mobile.ui.screens.settings.customize.CustomizeViewModel
  * settings shares one.
  */
 val settingsModule = module {
+    // Core's own client for playlists and guides, with the key of a private GitHub repository.
+    single {
+        val client = get<okhttp3.OkHttpClient>().newBuilder().addInterceptor(tv.own.owntv.mobile.playlist.GithubKey.interceptor).build()
+        tv.own.owntv.core.network.HttpClient(client)
+    }
     single { tv.own.owntv.mobile.playlist.TrendingBuild(get(), get(), get(), get(), get()) }
     viewModel {
         SettingsViewModel(

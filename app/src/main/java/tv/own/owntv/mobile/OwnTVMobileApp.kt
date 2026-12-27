@@ -15,6 +15,7 @@ import okhttp3.Protocol
 import okio.Path.Companion.toOkioPath
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
@@ -158,6 +159,7 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         // Sports goal alerts and reminders may run with the app closed — a phone is in a pocket, not off
         // like a television. The permission request is assigned by MainActivity, which alone can ask.
         tv.own.owntv.core.sports.MatchAlertHost.backgroundAllowed = true
+        tv.own.owntv.mobile.playlist.GithubKey.start(this)
         startKoin {
             androidLogger(if (BuildConfig.DEBUG) Level.ERROR else Level.NONE)
             androidContext(this@OwnTVMobileApp)
@@ -178,8 +180,20 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
                 }.onSuccess { firstRun.edit().putBoolean("accent_set", true).apply() }
             }
         }
-        // RbzTV's Home is the last channel, the user's channels, Keep watching and Now Trending. Each profile
-        // starts with the other rows off, once; Settings › Home turns any of them on again.
+        // RbzTV asks Cloudflare (1.1.1.1) for addresses. Stored once, and never over a DNS the user has set.
+        if (!firstRun.getBoolean("dns_set", false)) {
+            appScope.launch {
+                runCatching {
+                    val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
+                    val dns = settings.dnsConfig.first()
+                    if (dns.host.isBlank() && dns.dohUrl.isBlank()) {
+                        settings.saveDns(enabled = true, host = "1.1.1.1", port = tv.own.owntv.core.network.DnsConfig.DNS_DEFAULT_PORT, dohUrl = "")
+                    }
+                }.onSuccess { firstRun.edit().putBoolean("dns_set", true).apply() }
+            }
+        }
+        // RbzTV's Home is Now Trending, Keep watching, live matches, the last channels and the favourite films and
+        // series. Each profile starts with the other rows off, once; Settings › Home turns any of them on again.
         appScope.launch {
             val settings = GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>()
             settings.activeProfileId.collect { pid ->
@@ -190,7 +204,11 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
                 val settled = firstRun.getBoolean(key, false)
                 runCatching {
                     settings.updateHomeConfig(pid) { config ->
-                        val shown = setOf(tv.own.owntv.core.model.HomeRow.HERO, tv.own.owntv.core.model.HomeRow.TRENDING)
+                        val shown = setOf(
+                            tv.own.owntv.core.model.HomeRow.TRENDING, tv.own.owntv.core.model.HomeRow.HERO,
+                            tv.own.owntv.core.model.HomeRow.LIVE_SPORTS, tv.own.owntv.core.model.HomeRow.RECENT_CHANNELS,
+                            tv.own.owntv.core.model.HomeRow.FAVORITE_MOVIES, tv.own.owntv.core.model.HomeRow.FAVORITE_SERIES,
+                        )
                         config.copy(
                             hidden = if (settled) config.hidden - tv.own.owntv.core.model.HomeRow.TRENDING
                             else tv.own.owntv.core.model.HomeRow.entries.toSet() - shown,
