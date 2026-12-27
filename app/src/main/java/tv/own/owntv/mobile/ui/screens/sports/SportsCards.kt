@@ -43,7 +43,7 @@ import tv.own.owntv.mobile.sports.GuideFact
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
-import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageIcon
@@ -197,7 +197,7 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp, 22.dp).clip(RoundedCornerShape(6.dp)), contentAlignment = Alignment.Center) {
-                ChannelLogoImage(url = channel.shownLogoUrl, orUrl = channel.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 14.dp, palette.dim) })
+                ChannelLogoImage(url = channel.displayLogoUrl, orUrl = channel.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 14.dp, palette.dim) })
             }
             Text(channelTitle(channel.name), style = stageText(12f, 600), color = palette.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }

@@ -67,7 +67,7 @@ import org.koin.compose.koinInject
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.cast.CastController
 import tv.own.owntv.mobile.playback.PipController
-import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.settings.SettingsRepository
@@ -655,7 +655,7 @@ fun PlayerScreen(
             deviceName = castDevice,
             title = channel?.name ?: film?.title.orEmpty(),
             subtitle = if (channel != null) nowNext?.now?.title else film?.subtitle,
-            artworkUrl = channel?.shownLogoUrl ?: film?.posterUrl,
+            artworkUrl = channel?.displayLogoUrl ?: film?.posterUrl,
             onBack = stopAndExit,
             modifier = modifier,
         )
@@ -808,7 +808,7 @@ fun PlayerScreen(
                 playing = isPlaying,
                 compact = controlsVisible,
                 subtitle = if (channel != null) nowNext?.now?.title else film?.subtitle,
-                artworkUrl = channel?.shownLogoUrl ?: film?.posterUrl,
+                artworkUrl = channel?.displayLogoUrl ?: film?.posterUrl,
                 programmeEndMs = nowNext?.now?.stopMs,
             )
         }
@@ -855,7 +855,7 @@ fun PlayerScreen(
             // On a channel with a guide the Now/Next card carries the programme, so repeating it on
             // the title line would say the same thing twice on the narrowest row of the dock.
             subtitle = if (channel != null) null else film?.subtitle,
-            logoUrl = channel?.shownLogoUrl ?: film?.posterUrl,
+            logoUrl = channel?.displayLogoUrl ?: film?.posterUrl,
             // Nothing is drawn over the picture in the little window: it is a thumbnail, and the
             // system draws its own buttons on top of it.
             // Held sideways the channel list is a panel over the picture alone: the controls step aside.

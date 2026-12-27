@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
-import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageIcon
@@ -188,7 +188,7 @@ fun ChannelMenu(
             leading = {
                 Box(Modifier.size(44.dp, 32.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
                     ChannelLogoImage(
-                        url = channel.shownLogoUrl,
+                        url = channel.displayLogoUrl,
                         orUrl = channel.logoUrl,
                         modifier = Modifier.fillMaxSize(),
                         plateOn = LocalStagePalette.current.page,

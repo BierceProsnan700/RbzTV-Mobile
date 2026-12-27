@@ -242,7 +242,6 @@ class OwnTVMobileApp : Application(), androidx.work.Configuration.Provider {
         // Local auto-sync: the paired-only listener, the moments a pass is tried (OwnTV to the front or
         // the back, Wi-Fi back) and the hourly check while on Wi-Fi with the battery not low.
         runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = true) }
-        tv.own.owntv.mobile.ui.components.ChannelLogos.start(this)
         tv.own.owntv.mobile.ui.screens.library.MovieLanguage.start(this)
         tv.own.owntv.mobile.ui.AdultContent.start(this)
         tv.own.owntv.mobile.picks.PickRows.start(this)

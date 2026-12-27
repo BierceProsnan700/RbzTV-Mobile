@@ -12,6 +12,7 @@ O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, est
 - **Sincronização das listas continua com o app em segundo plano**, com um aviso nas notificações enquanto dura
 - **Fechamento corrigido** quando uma lista de canais, do guia ou de séries fica menor ou vazia enquanto está na tela
 - **Registro de erros mais completo**: o arquivo exportado diz por que o Android encerrou o app nas últimas vezes
+- **Logos dos canais só dos guias e da sua lista**: a opção "Logos da coleção tv-logos" saiu dos Ajustes. Vale o logo do guia que estiver com "Usar os logotipos de canais deste guia" ligado; sem ele, o da lista
 
 ## v1.0.15
 

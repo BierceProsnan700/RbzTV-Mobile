@@ -39,7 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.text.DateFormat
 import java.util.Date
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.live.EpgNowNext
 import tv.own.owntv.core.parser.EpgDetails
 import tv.own.owntv.core.parser.XtEpgEntry
@@ -139,7 +139,7 @@ internal fun LivePreview(
             ) {
                 Box(Modifier.size(38.dp, 28.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
                     ChannelLogoImage(
-                        url = channel.shownLogoUrl,
+                        url = channel.displayLogoUrl,
                         orUrl = channel.logoUrl,
                         modifier = Modifier.fillMaxSize(),
                         plateOn = Color.Black,

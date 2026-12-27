@@ -662,10 +662,6 @@ private fun appSections(vm: SettingsViewModel): List<SettingSection> {
                     sheet = { dismiss -> AppIconSheet(chosen = appIcon, onPick = { vm.edit { setAppIcon(it) } }, onDismiss = dismiss) },
                 ),
                 switchItem(
-                    "channel_logos", MobileIcons.LiveTv, stringResource(R.string.rbz_channel_logos),
-                    stringResource(R.string.rbz_channel_logos_line), tv.own.owntv.mobile.ui.components.ChannelLogos.enabled,
-                ) { tv.own.owntv.mobile.ui.components.ChannelLogos.setEnabled(context, it) },
-                switchItem(
                     "adult_content", MobileIcons.VisibilityOff, stringResource(R.string.rbz_adult_content), null, adults,
                 ) { tv.own.owntv.mobile.ui.AdultContent.show(context, it) },
                 choiceItem(

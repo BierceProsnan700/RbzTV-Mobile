@@ -31,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.mobile.ui.components.ChannelLogoImage
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.screens.live.channelTitle
@@ -106,7 +106,7 @@ fun EpgReviewSheet(
                 StageRow(minHeight = 62.dp, role = null) {
                     Box(Modifier.size(44.dp, 32.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
                         ChannelLogoImage(
-                            url = s.channel.shownLogoUrl,
+                            url = s.channel.displayLogoUrl,
                             orUrl = s.channel.logoUrl,
                             modifier = Modifier.fillMaxSize(),
                             plateOn = palette.page,
@@ -177,7 +177,7 @@ fun GuideChannelSheet(
                 leading = {
                     Box(Modifier.size(44.dp, 32.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
                         ChannelLogoImage(
-                            url = channel.shownLogoUrl,
+                            url = channel.displayLogoUrl,
                             orUrl = channel.logoUrl,
                             modifier = Modifier.fillMaxSize(),
                             plateOn = palette.page,

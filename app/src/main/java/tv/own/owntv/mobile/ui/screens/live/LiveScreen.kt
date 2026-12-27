@@ -85,7 +85,7 @@ import tv.own.owntv.mobile.ui.screens.guide.LiveGuideGrid
 import tv.own.owntv.mobile.ui.screens.guide.LiveGuideTools
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.matchName
-import tv.own.owntv.mobile.ui.components.shownLogoUrl
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.categorylock.SealedCategoryAction
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.live.hasFixedOrder
@@ -558,7 +558,7 @@ internal fun LiveChannelRow(
         }
         Box(Modifier.size(52.dp, 40.dp).clip(RoundedCornerShape(StageRadii.Plate)), contentAlignment = Alignment.Center) {
             ChannelLogoImage(
-                url = channel.shownLogoUrl,
+                url = channel.displayLogoUrl,
                 orUrl = channel.logoUrl,
                 modifier = Modifier.fillMaxSize(),
                 plateOn = palette.page,
