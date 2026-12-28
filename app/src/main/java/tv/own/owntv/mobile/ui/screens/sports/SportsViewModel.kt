@@ -97,20 +97,26 @@ sealed interface HubChip {
 }
 
 /**
- * What the two chip rows let through, the same on every tab. Row 1: a match passes when no chip is
- * chosen, or its sport is chosen, or My teams is chosen and it is one of theirs. Row 2: a chosen sport
- * with leagues chosen keeps only those leagues.
+ * What the filter lets through, the same on every tab: the chosen sports (none chosen = every one), in a
+ * sport with leagues chosen only those, and with My teams only their matches.
  */
 class ChipFilter(val config: SportsConfig, val chips: Set<HubChip>, leagues: Set<String>) {
-    private val chosenSports = chips.filterIsInstance<HubChip.One>().map { it.sport }.toSet()
     private val myTeamKeys = config.teams.map { it.key }.toSet()
 
-    /** The followed leagues of the chosen sports, in the profile's order: the second chip row. */
-    val sportLeagues: List<League> = config.followedLeagues().mapNotNull(SportsCatalog::league).filter { it.sport in chosenSports }
-        .sortedWith(compareBy({ config.rankOf(it.sport, it.key).first }, { config.rankOf(it.sport, it.key).second }))
+    /** Every followed league, in the profile's order. */
+    val followed: List<League> = followedInOrder(config)
 
-    /** The chosen leagues; a remembered league the profile no longer follows filters nothing. */
-    val activeLeagues: Set<String> = leagues.filterTo(HashSet()) { k -> sportLeagues.any { it.key == k } }
+    /** The chosen sports; one no longer followed filters nothing. */
+    private val chosenSports = chips.filterIsInstance<HubChip.One>().map { it.sport }.filterTo(HashSet()) { s -> followed.any { it.sport == s } }
+
+    private val activeLeagues: Set<String> = leagues.filterTo(HashSet()) { k -> followed.any { it.key == k && it.sport in chosenSports } }
+
+    /** The leagues let through, whatever My teams says. */
+    val chosenLeagues: List<League> = if (chosenSports.isEmpty()) followed else followed.filter { l ->
+        l.sport in chosenSports && (l.key in activeLeagues || followed.none { it.sport == l.sport && it.key in activeLeagues })
+    }
+
+    private val chosenKeys = chosenLeagues.mapTo(HashSet()) { it.key }
 
     val myTeams: Boolean get() = HubChip.MyTeams in chips
 
@@ -119,26 +125,16 @@ class ChipFilter(val config: SportsConfig, val chips: Set<HubChip>, leagues: Set
 
     fun isMine(m: Match): Boolean = m.competitors.any { FollowedTeam(m.sport, it.team.id, it.team.name).key in myTeamKeys }
 
-    fun passes(m: Match): Boolean {
-        if (chips.isEmpty()) return true
-        val bySport = m.sport in chosenSports && leaguesOf(m.sport).let { mine -> mine.isEmpty() || m.feed in mine }
-        return bySport || (myTeams && isMine(m))
-    }
+    /** A followed team's match may come from a league that is not followed: only another sport, or leagues chosen in its own, leave it out. */
+    fun passes(m: Match): Boolean = (chosenSports.isEmpty() || m.feed in chosenKeys || (m.sport in chosenSports && followed.none { it.sport == m.sport && it.key in activeLeagues })) && (!myTeams || isMine(m))
 
-    /** The guide's row under the same chips: a chosen sport keeps its own; My teams alone keeps none. */
-    fun passesGuide(sport: tv.own.owntv.core.sports.GuideSport): Boolean = chips.isEmpty() || GuideSports.chipOf(sport) in chosenSports
-
-    private fun leaguesOf(sport: Sport) = activeLeagues.filterTo(HashSet()) { k -> sportLeagues.any { it.key == k && it.sport == sport } }
+    /** The guide's row under the same filter: a chosen sport keeps its own; My teams keeps none. */
+    fun passesGuide(sport: tv.own.owntv.core.sports.GuideSport): Boolean = !myTeams && (chosenSports.isEmpty() || GuideSports.chipOf(sport) in chosenSports)
 
     /** The followed leagues whose matches can pass, in the profile's order. */
     val leagueKeys: List<String> by lazy {
-        val followed = config.followedLeagues().mapNotNull(SportsCatalog::league)
-            .sortedWith(compareBy({ config.rankOf(it.sport, it.key).first }, { config.rankOf(it.sport, it.key).second }))
-        if (chips.isEmpty()) return@lazy followed.map { it.key }
         val teamSports = config.teams.mapTo(HashSet()) { it.sport }
-        followed.filter { l ->
-            (l.sport in chosenSports && leaguesOf(l.sport).let { it.isEmpty() || l.key in it }) || (myTeams && l.sport in teamSports)
-        }.map { it.key }
+        chosenLeagues.filter { !myTeams || it.sport in teamSports }.map { it.key }
     }
 }
 
@@ -310,6 +306,33 @@ class SportsViewModel(
         else combine(calendar.month(a.leagues, a.month, a.focus), repository.observe(Demand.Calendar)) { m, _ -> m }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    // --- The Scores tab's day ------------------------------------------------------------------------
+
+    /** The day Scores shows; null is today, whichever day that is by now. */
+    val scoresDay: StateFlow<LocalDate?> = playback.scoresDay
+
+    fun setScoresDay(day: LocalDate) { playback.scoresDay.value = day.takeIf { it != LocalDate.now() } }
+
+    /** Only matches on a channel of the user's. */
+    val withChannel: StateFlow<Boolean> = playback.withChannel
+
+    fun setWithChannel(on: Boolean) { playback.withChannel.value = on }
+
+    /** The lists the user opened (true) or closed (false), by [ScoreGroup.key]. */
+    val scoreGroups: StateFlow<Map<String, Boolean>> = playback.scoreGroups
+
+    fun setGroupOpen(key: String, open: Boolean) { playback.scoreGroups.value += key to open }
+
+    private val dayAsk = MutableStateFlow<Pair<Set<String>, LocalDate>?>(null)
+
+    /** Scores shows [day] of [leagues], another day than today (null: today, which the board has). */
+    fun showScoresDay(leagues: Set<String>, day: LocalDate?) { dayAsk.value = day?.let { leagues to it } }
+
+    /** The month of the asked day, saved or fetched as in the Calendar. */
+    val scoresMonth: StateFlow<CalendarMonth?> = dayAsk
+        .flatMapLatest { ask -> if (ask == null || ask.first.isEmpty()) flowOf(null) else calendar.month(ask.first, YearMonth.from(ask.second), ask.second) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     // --- Scores with nothing on: what comes next --------------------------------------------------
 
     private val nextAsk = MutableStateFlow<Set<String>>(emptySet())
@@ -431,7 +454,10 @@ class SportsViewModel(
     private val whereAsk = MutableStateFlow<List<Match>>(emptyList())
 
     /** These cards are on screen: find the channel of each, in this order (empty: stop). */
-    fun showWhere(matches: List<Match>) { whereAsk.value = matches.take(WHERE_MAX) }
+    fun showWhere(matches: List<Match>, max: Int = WHERE_MAX) { whereAsk.value = matches.take(max) }
+
+    /** The last answer and the settings it was found under: a new list of cards starts from what is known. */
+    private var knownWhere: Pair<SportsConfig, Map<String, List<WatchOption>>>? = null
 
     /**
      * Each match's channels, best first, by [Match.key]; a match not in it has not been looked up yet. One guide
@@ -443,11 +469,14 @@ class SportsViewModel(
         }.transformLatest { (matches, c, has) ->
             if (!has || matches.isEmpty()) return@transformLatest emit(emptyMap())
             while (true) {
-                val found = LinkedHashMap<String, List<WatchOption>>()
+                val keys = matches.mapTo(HashSet()) { it.key }
+                val found = LinkedHashMap(knownWhere?.takeIf { it.first == c }?.second.orEmpty().filterKeys { it in keys })
+                if (found.isNotEmpty()) emit(found.toMap())
                 val near = matches.filter { it.startMs - System.currentTimeMillis() <= FIND_AHEAD_MS }
                 for (slot in near.groupBy { it.startMs }.values) {
                     watchReader.watchFor(slot.map(tv.own.owntv.mobile.sports.BrazilBroadcasters::fill)) { SportsMemory.rememberedFor(c, it) }
                         .mapValuesTo(found) { (_, options) -> shownOf(options, c) }
+                    knownWhere = c to found.toMap()
                     emit(found.toMap())
                 }
                 delay(WHERE_AGAIN_MS)
@@ -626,12 +655,6 @@ class SportsViewModel(
         }
     }
 
-    /** The sports the profile follows a league of, in the user's order. */
-    fun followedSports(config: SportsConfig): List<Sport> {
-        val keys = config.followedLeagues()
-        return config.orderSports(SportsCatalog.sports.filter { s -> keys.any { SportsCatalog.league(it)?.sport == s } })
-    }
-
     /** [match]'s channels if Find channels already ran for it (the hub's Remind me uses one); never searches. */
     suspend fun channelsFound(match: Match): List<WatchOption> {
         val c = config.first()
@@ -645,6 +668,9 @@ class SportsViewModel(
 
         /** Matches a page looks channels up for: more than it shows without scrolling far. */
         private const val WHERE_MAX = 24
+
+        /** With "On my channels" on, every match of a day: a match not looked up would be left out. */
+        const val WHERE_ALL = 120
         private const val HOME_ROW_DELAY_MS = 3_000L
         private const val MATCH_WAIT_MS = 10_000L
 

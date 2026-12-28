@@ -153,4 +153,40 @@
         <item quantity="other">%1$d de %2$d listas</item>
     </plurals>
     <string name="rbz_preparing_trending">Escolhendo o que está em alta</string>
+    <string name="rbz_filter">Filtrar</string>
+    <string name="rbz_filter_title">O que mostrar</string>
+    <string name="rbz_tick_all">Marcar todas</string>
+    <string name="rbz_untick_all">Desmarcar todas</string>
+    <string name="rbz_apply">Aplicar</string>
+    <string name="rbz_follow_more_leagues">Seguir outras ligas</string>
+    <string name="rbz_with_channel">Nos meus canais</string>
+    <string name="rbz_none_with_channel">Nenhuma destas partidas foi encontrada nos seus canais</string>
+    <string name="rbz_loading_day">Carregando este dia…</string>
+    <string name="rbz_finished">Encerrados</string>
+    <string name="rbz_from_time">a partir das %1$s</string>
+    <string name="rbz_details">Detalhes</string>
+    <string name="rbz_search_leagues">Buscar ligas</string>
+    <string name="rbz_leagues_star_note">A estrela põe a liga na sua página de Esportes. Segure uma liga seguida para mudar a ordem.</string>
+    <string name="rbz_region_brazil">Brasil</string>
+    <string name="rbz_region_south_america">América do Sul</string>
+    <string name="rbz_region_europe">Europa</string>
+    <string name="rbz_region_nations">Seleções</string>
+    <string name="rbz_region_world">Resto do mundo</string>
+    <string name="rbz_no_league_found">Nenhuma liga encontrada</string>
+    <string name="rbz_sport_order">Ordem dos esportes</string>
+    <plurals name="rbz_show_more_matches">
+        <item quantity="one">Ver mais %1$d jogo</item>
+        <item quantity="many">Ver mais %1$d jogos</item>
+        <item quantity="other">Ver mais %1$d jogos</item>
+    </plurals>
+    <plurals name="rbz_show_matches">
+        <item quantity="one">Mostrar %1$d jogo</item>
+        <item quantity="many">Mostrar %1$d jogos</item>
+        <item quantity="other">Mostrar %1$d jogos</item>
+    </plurals>
+    <plurals name="rbz_followed_count">
+        <item quantity="one">%1$d seguida</item>
+        <item quantity="many">%1$d seguidas</item>
+        <item quantity="other">%1$d seguidas</item>
+    </plurals>
 </resources>

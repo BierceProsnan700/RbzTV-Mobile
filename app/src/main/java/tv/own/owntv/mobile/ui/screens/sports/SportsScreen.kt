@@ -1,9 +1,7 @@
 package tv.own.owntv.mobile.ui.screens.sports
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -20,14 +18,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,9 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -51,13 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.SharedFlow
 import org.koin.androidx.compose.koinViewModel
-import tv.own.owntv.core.sports.MatchNotifications
-import tv.own.owntv.core.sports.WatchOption
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileIcons
 import tv.own.owntv.mobile.ui.screens.ObeyScrollToTop
-import tv.own.owntv.mobile.ui.screens.live.channelTitle
 import tv.own.owntv.mobile.ui.stage.LocalStagePalette
 import tv.own.owntv.mobile.ui.stage.StageButton
 import tv.own.owntv.mobile.ui.stage.StageButtonStyle
@@ -68,8 +56,8 @@ import tv.own.owntv.mobile.ui.stage.stageAccent
 import tv.own.owntv.mobile.ui.stage.stageText
 
 /**
- * The Sports page: Scores | Calendar | Leagues under the title, then two multi-select chip rows (sports
- * and My teams, then the chosen sports' leagues; none = All) ending in ⟳, shared by the three tabs. With
+ * The Sports page: Scores | Calendar | Leagues under the title, then one row shared by the three tabs:
+ * Filter (a sheet with the followed sports and leagues), My teams and ⟳. With
  * nothing followed, a note and a button into Settings → Sports and leagues. A match opens its page; a
  * team its team page.
  */
@@ -94,7 +82,7 @@ fun SportsScreen(
     listState.ObeyScrollToTop(route = route, scrollToTop = scrollToTop)
     val frame = SportsFrame(vm, filter, tab, listState, onChooseSports)
     when (tab) {
-        SportsTab.SCORES -> ScoresTab(vm, frame, onOpenMatch, onOpenTeam, onPlayChannel)
+        SportsTab.SCORES -> ScoresTab(vm, filter, { counts, tools -> SportsFrame(vm, filter, tab, listState, onChooseSports, counts, tools) }, onOpenMatch, onOpenTeam, onPlayChannel)
         SportsTab.CALENDAR -> SportsCalendarTab(vm, frame, onOpenMatch, onOpenTeam)
         SportsTab.LEAGUES -> SportsLeaguesTab(vm, frame, onOpenMatch, onOpenTeam)
     }
@@ -107,10 +95,14 @@ internal class SportsFrame(
     val tab: SportsTab,
     val listState: LazyListState,
     val onChooseSports: () -> Unit,
+    /** Matches of each league on the shown day, for the filter sheet; null where no one day is shown. */
+    val counts: Map<String, Int>? = null,
+    /** The tab's own buttons beside Filter. */
+    val tools: (@Composable () -> Unit)? = null,
 )
 
 /**
- * A tab's page: the tabs, its [subtitle], the chip rows (none while nothing is followed — the note
+ * A tab's page: the tabs, its [subtitle], the tools row (none while nothing is followed — the note
  * instead), then [content]. Everything scrolls together, so the tabs and chips go up with the list.
  */
 @Composable
@@ -119,12 +111,14 @@ internal fun SportsTabPage(
     subtitle: @Composable () -> Unit,
     /** Drawn over the top of the list (the Calendar's folded week). */
     overlay: @Composable BoxScope.() -> Unit = {},
+    /** Between the subtitle and the tools row (the Scores tab's days). */
+    top: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val vm = frame.vm
     val filter = frame.filter
     val config = filter.config
-    val followedSports = remember(config) { vm.followedSports(config) }
+    var filtering by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = frame.listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 100.dp)) {
             item(key = "tabs") { SportsTabs(frame.tab, vm::setTab) }
@@ -133,42 +127,50 @@ internal fun SportsTabPage(
                 item(key = "none") { NothingFollowedNote(onFollowBrazil = { vm.followBrazil() }, onChooseSports = frame.onChooseSports) }
                 return@LazyColumn
             }
-            item(key = "chips") {
-                LazyRow(
-                    Modifier.padding(top = 10.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                    fun toggle(c: HubChip) = vm.setChips(if (c in filter.chips) filter.chips - c else filter.chips + c, vm.leagues.value)
-                    item { StageTool(onClick = { vm.setChips(emptySet(), emptySet()) }, label = stringResource(R.string.content_epg_all), on = filter.chips.isEmpty()) }
-                    item { StageTool(onClick = { toggle(HubChip.MyTeams) }, label = stringResource(R.string.sports_my_teams), icon = MobileIcons.Star, on = filter.myTeams) }
-                    items(followedSports, key = { it.name }) { s ->
-                        StageTool(onClick = { toggle(HubChip.One(s)) }, label = "${sportEmoji(s)} ${sportLabel(s)}", on = HubChip.One(s) in filter.chips)
-                    }
-                    // ⟳: build the whole board again (and mark the saved months out of date); its progress shows in the status pill.
-                    item {
-                        StageTool(onClick = vm::rebuild, icon = MobileIcons.Refresh, contentDescription = stringResource(R.string.sports_refresh_data_now))
-                    }
-                }
-            }
-            if (filter.sportLeagues.size > 1) {
-                item(key = "leagues") {
-                    LazyRow(
-                        Modifier.padding(top = 8.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    ) {
-                        val active = filter.activeLeagues
-                        item { StageTool(onClick = { vm.setChips(filter.chips, emptySet()) }, label = stringResource(R.string.content_epg_all), on = active.isEmpty()) }
-                        items(filter.sportLeagues, key = { it.key }) { l ->
-                            StageTool(onClick = { vm.setChips(filter.chips, if (l.key in active) active - l.key else active + l.key) }, label = leagueLabel(l), on = l.key in active)
-                        }
-                    }
-                }
-            }
+            if (top != null) item(key = "top") { top() }
+            item(key = "chips") { HubTools(frame, onFilter = { filtering = true }) }
             content()
         }
         overlay()
+    }
+    if (filtering) HubFilterSheet(filter, frame.counts, onChoose = vm::setChips, onChooseSports = frame.onChooseSports, onDismiss = { filtering = false })
+}
+
+/**
+ * One row for what the page shows: Filter with what is chosen, All to undo it, My teams, the tab's own
+ * [SportsFrame.tools], and ⟳.
+ */
+@Composable
+private fun HubTools(frame: SportsFrame, onFilter: () -> Unit) {
+    val vm = frame.vm
+    val filter = frame.filter
+    val chosen = filter.chosenLeagues
+    val narrowed = chosen.size < filter.followed.size
+    LazyRow(
+        Modifier.padding(top = 10.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        item {
+            StageTool(
+                onClick = onFilter, icon = MobileIcons.Tune, on = narrowed,
+                label = when {
+                    !narrowed -> stringResource(R.string.rbz_filter)
+                    chosen.size == 1 -> leagueLabel(chosen.first())
+                    else -> pluralStringResource(R.plurals.sports_league_count, chosen.size, chosen.size)
+                },
+            )
+        }
+        if (narrowed) item { StageTool(onClick = { vm.setChips(filter.chips.filterTo(HashSet()) { it == HubChip.MyTeams }, emptySet()) }, label = stringResource(R.string.content_epg_all), icon = MobileIcons.Close) }
+        item {
+            StageTool(
+                onClick = { vm.setChips(if (filter.myTeams) filter.chips - HubChip.MyTeams else filter.chips + HubChip.MyTeams, vm.leagues.value) },
+                label = stringResource(R.string.sports_my_teams), icon = MobileIcons.Star, on = filter.myTeams,
+            )
+        }
+        frame.tools?.let { extra -> item { extra() } }
+        // ⟳: build the whole board again (and mark the saved months out of date); its progress shows in the status pill.
+        item { StageTool(onClick = vm::rebuild, icon = MobileIcons.Refresh, contentDescription = stringResource(R.string.sports_refresh_data_now)) }
     }
 }
 
@@ -238,139 +240,6 @@ internal fun SportsSubtitle(accentPart: String, vararg rest: String) {
     )
 }
 
-/**
- * The Scores tab (the television's hub as built): today's counts, *Live now* with the featured first
- * card, *Sport on your channels* from the guide, and *Starting soon*. A tap opens the match (its channels
- * are found there); a long press follows, reminds or opens a team page.
- */
-@Composable
-private fun ScoresTab(
-    vm: SportsViewModel,
-    frame: SportsFrame,
-    onOpenMatch: (Match) -> Unit,
-    onOpenTeam: (TeamRef) -> Unit,
-    onPlayChannel: (Long) -> Unit,
-) {
-    val state by vm.hub.collectAsStateWithLifecycle()
-    val filter = frame.filter
-    val config = filter.config
-    val now = System.currentTimeMillis()
-    var menuFor by remember { mutableStateOf<Match?>(null) }
-    // The sheet's Remind me names a channel when Find channels already found one for that match.
-    var menuChannels by remember { mutableStateOf<List<WatchOption>>(emptyList()) }
-    LaunchedEffect(menuFor) { menuChannels = menuFor?.let { vm.channelsFound(it) }.orEmpty() }
-    // ESPN's tennis and golf feeds list a whole tournament; "today" is what is live or starts today.
-    val today = state.board.today.values.flatten().distinctBy { it.key }.filter { it.isLive || isToday(it.startMs) }
-    val live = today.filter { it.isLive && filter.passes(it) }
-        .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { !filter.isMine(it) }, { it.startMs }))
-    val soon = state.board.startingSoon(now, filter::passes)
-        .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
-    val onNow = remember(state.onNow, filter) { GuideSports.rows(state.onNow, now, ON_NOW_CARDS, filter::passesGuide) }
-    LaunchedEffect(onNow) { vm.showGuide(onNow) }
-    DisposableEffect(Unit) { onDispose { vm.showGuide(emptyList()) } }
-    val facts by vm.guideFacts.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    // A quiet day: the next matches of the followed leagues instead of an empty page.
-    val quiet = live.isEmpty() && soon.isEmpty() && !state.rebuilding
-    LaunchedEffect(quiet, config.leagues) { vm.showNext(if (quiet) config.leagues.take(NEXT_LEAGUES).toSet() else emptySet()) }
-    DisposableEffect(Unit) { onDispose { vm.showNext(emptySet()) } }
-    val next = vm.nextMatches.collectAsStateWithLifecycle().value.orEmpty().filter(filter::passes).take(12)
-
-    val coming: List<Match> = if (soon.isEmpty() && quiet) next else soon
-    LaunchedEffect(live, coming) { vm.showWhere(live + coming) }
-    DisposableEffect(Unit) { onDispose { vm.showWhere(emptyList()) } }
-    val where by vm.where.collectAsStateWithLifecycle()
-    fun onOf(m: Match): WatchOption? = MatchChannels.certain(where[m.key].orEmpty())
-    fun watch(m: Match, on: WatchOption?): (() -> Unit)? =
-        if (on == null || !MatchChannels.canWatch(m, now)) null else ({ vm.playedFrom(m, where[m.key].orEmpty(), on.channel); onPlayChannel(on.channel.id) })
-
-    SportsTabPage(
-        frame,
-        subtitle = {
-            Column {
-                HubSubtitle(today.filter(filter::passes))
-                if (state.board.paused) {
-                    Text(stringResource(R.string.sports_paused), style = stageText(12.5f, 600), color = LocalStagePalette.current.warn, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        },
-    ) {
-        val nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty() && next.isEmpty()
-        if (nothing && !state.rebuilding) {
-            item(key = "empty") {
-                val unreachable = state.board.failing.isNotEmpty() && state.board.today.isEmpty()
-                Text(
-                    stringResource(if (unreachable) R.string.sports_empty_unreachable else R.string.sports_empty_nothing),
-                    style = stageText(14f, 600), color = LocalStagePalette.current.muted,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 40.dp),
-                )
-            }
-        }
-
-        if (live.isNotEmpty()) {
-            item(key = "live") {
-                Column {
-                    RowHeader(stringResource(R.string.sports_live_now), live = true)
-                    LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        itemsIndexed(live, key = { _, m -> m.key }) { i, m ->
-                            MatchCard(m, featured = i == 0, config = config, reminded = false, onClick = { onOpenMatch(m) }, onLongClick = { menuFor = m }, on = onOf(m), onWatch = watch(m, onOf(m)))
-                        }
-                    }
-                }
-            }
-        }
-        if (onNow.isNotEmpty()) {
-            item(key = "onNowHead") { RowHeader(stringResource(R.string.sports_on_channels_now_mobile)) }
-            item(key = "onNow") {
-                LazyRow(contentPadding = PaddingValues(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    items(GuideSports.oncePerMatch(onNow, facts), key = { "on-" + it.channel.id }) { row ->
-                        GuideCard(row, facts[row.item.title], now, config.spoilerFree) { onPlayChannel(row.channel.id) }
-                    }
-                }
-            }
-        }
-        if (coming.isNotEmpty()) {
-            // The board turns to tomorrow once today has none left: that is next, not soon.
-            item(key = "soonHead") { RowHeader(stringResource(if (coming.none { isToday(it.startMs) }) R.string.rbz_next_matches else R.string.sports_starting_soon)) }
-            items(coming, key = { "soon-" + it.key }) { m ->
-                SoonRow(
-                    m,
-                    reminded = SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in state.reminders,
-                    onClick = { onOpenMatch(m) },
-                    onLongClick = { menuFor = m },
-                    on = onOf(m),
-                    onWatch = watch(m, onOf(m)),
-                )
-            }
-        }
-    }
-
-    menuFor?.let { m ->
-        FollowRemindSheet(
-            match = m, config = config, channels = menuChannels,
-            onFollow = { vm.toggleTeam(it) },
-            onRemind = { vm.remind(m, menuChannels) },
-            onOpenTeam = onOpenTeam,
-            onDismiss = { menuFor = null },
-        )
-    }
-}
-
-/** Cards in "Sport on your channels": enough to discover what is on, few enough to look up. */
-private const val ON_NOW_CARDS = 12
-
-/** Leagues whose calendars are read on a quiet day: each is a request or two. */
-private const val NEXT_LEAGUES = 20
-
-/** "**Today** · 6 live · 41 matches · Scores: ESPN" (no channel count — channels are found per match). */
-@Composable
-private fun HubSubtitle(today: List<Match>) {
-    val liveText = pluralStringResource(R.plurals.sports_hub_live, today.count { it.isLive }, today.count { it.isLive })
-    val matchesText = pluralStringResource(R.plurals.sports_hub_matches, today.size, today.size)
-    if (today.isEmpty()) SportsSubtitle(stringResource(R.string.content_epg_today), stringResource(R.string.rbz_no_matches_today))
-    else SportsSubtitle(stringResource(R.string.content_epg_today), liveText, matchesText)
-}
-
 /** The page with nothing followed: what to do, where, why to choose with care — and the way there. */
 @Composable
 private fun NothingFollowedNote(onFollowBrazil: () -> Unit, onChooseSports: () -> Unit) {
@@ -381,49 +250,5 @@ private fun NothingFollowedNote(onFollowBrazil: () -> Unit, onChooseSports: () -
         Text(stringResource(R.string.sports_load_time_warning), style = stageText(12f, 500, lineHeight = 1.5f), color = palette.muted)
         StageButton(onClick = onFollowBrazil, text = stringResource(R.string.rbz_follow_brazil), icon = MobileIcons.Star, style = StageButtonStyle.PRIMARY, modifier = Modifier.padding(top = 8.dp).fillMaxWidth())
         StageButton(onClick = onChooseSports, text = stringResource(R.string.rbz_choose_leagues), icon = MobileIcons.Sports, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-/** A row's heading; *Live now* carries the red dot. */
-@Composable
-private fun RowHeader(title: String, live: Boolean = false) {
-    Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (live) LiveMark("")
-        Text(title, style = stageText(17f, 800), color = LocalStagePalette.current.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/** "Starting soon": kick-off, both crests, the pair, and the bell lit once a reminder is set. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SoonRow(m: Match, reminded: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, on: WatchOption?, onWatch: (() -> Unit)?) {
-    val palette = LocalStagePalette.current
-    val haptics = LocalHapticFeedback.current
-    val context = LocalContext.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 2.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onClick, onLongClick = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() })
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.width(64.dp)) {
-            Text(timeText(m.startMs), style = stageText(13f, 800), color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            dayOf(m.startMs, androidx.compose.ui.platform.LocalConfiguration.current.locales[0])?.let { Text(it, style = stageText(11f, 600), color = palette.dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        }
-        m.home?.let { Crest(it.team, 24, m.sport) }
-        m.away?.let { Crest(it.team, 24, m.sport) }
-        Column(Modifier.weight(1f)) {
-            Text(clubsText(context, m), style = stageText(13.5f, 700), color = palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                listOfNotNull(on?.let { channelTitle(it.channel.name) }, leagueName(m)).joinToString(stringResource(R.string.content_epg_bits_separator)),
-                style = stageText(11.5f, 500), color = if (on != null) palette.body else palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (onWatch != null) WatchPill(onWatch)
-        else StageIcon(MobileIcons.Bell, 18.dp, if (reminded) stageAccent.accent else palette.dim)
     }
 }

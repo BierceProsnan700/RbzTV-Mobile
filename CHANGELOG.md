@@ -2,6 +2,16 @@
 
 O histórico do OwnTV Mobile, até a versão 1.1.3 em que o RbzTV se baseia, está em `CHANGELOG_OWNTV.md`.
 
+## v1.0.16
+
+- **Placares renovados em Esportes**: o jogo do seu time em destaque, os jogos ao vivo no topo e uma lista por liga, que abre e fecha com um toque. As listas longas mostram as primeiras partidas e "Ver mais"
+- **Encerrados do dia** ficam em uma lista própria, com o placar
+- **Troca de dia nos Placares**: de 7 dias atrás até 14 dias à frente
+- **Filtro de Esportes em uma folha só**, com as suas ligas e quantas partidas cada uma tem no dia. "Meus times" agora combina com as ligas escolhidas
+- **Nos meus canais**: mostra só as partidas que passam nos seus canais, hoje e amanhã
+- **Seguir ligas** com busca e o futebol separado por região
+- **Detalhes da partida** nos cartões de esporte dos seus canais
+
 ## v1.0.15
 
 - **Arrastar para baixo não atualiza mais as listas**; a atualização agendada continua igual
