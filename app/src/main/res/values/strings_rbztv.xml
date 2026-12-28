@@ -163,4 +163,37 @@
     <!-- Back on the last screen -->
     <string name="rbz_exit_title">Do you really want to exit?</string>
     <string name="rbz_exit_syncing">Your playlists keep syncing in the background.</string>
+    <string name="rbz_filter">Filter</string>
+    <string name="rbz_filter_title">What to show</string>
+    <string name="rbz_tick_all">Tick all</string>
+    <string name="rbz_untick_all">Untick all</string>
+    <string name="rbz_apply">Apply</string>
+    <string name="rbz_follow_more_leagues">Follow more leagues</string>
+    <string name="rbz_with_channel">On my channels</string>
+    <string name="rbz_none_with_channel">None of these matches was found on your channels</string>
+    <string name="rbz_loading_day">Loading this day…</string>
+    <string name="rbz_finished">Finished</string>
+    <string name="rbz_from_time">from %1$s</string>
+    <string name="rbz_details">Details</string>
+    <string name="rbz_search_leagues">Search leagues</string>
+    <string name="rbz_leagues_star_note">The star puts a league on your Sports page. Hold a followed league to change its order.</string>
+    <string name="rbz_region_brazil">Brazil</string>
+    <string name="rbz_region_south_america">South America</string>
+    <string name="rbz_region_europe">Europe</string>
+    <string name="rbz_region_nations">National teams</string>
+    <string name="rbz_region_world">Rest of the world</string>
+    <string name="rbz_no_league_found">No league found</string>
+    <string name="rbz_sport_order">Order of sports</string>
+    <plurals name="rbz_show_more_matches">
+        <item quantity="one">Show %1$d more match</item>
+        <item quantity="other">Show %1$d more matches</item>
+    </plurals>
+    <plurals name="rbz_show_matches">
+        <item quantity="one">Show %1$d match</item>
+        <item quantity="other">Show %1$d matches</item>
+    </plurals>
+    <plurals name="rbz_followed_count">
+        <item quantity="one">%1$d followed</item>
+        <item quantity="other">%1$d followed</item>
+    </plurals>
 </resources>

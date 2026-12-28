@@ -136,10 +136,10 @@ private val GuideCardHeight = 164.dp
  * A programme of "Sport on your channels" as a card, opening its channel. A match shows both sides with
  * their crests, and the score and clock when ESPN has it being played ([fact]); a repeat shows the final
  * score and the day it was played, when that match was found.
- * Any other programme shows its title.
+ * Any other programme shows its title. [onDetails] opens the page of a match ESPN has.
  */
 @Composable
-internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Boolean, onClick: () -> Unit) {
+internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Boolean, onDetails: (() -> Unit)? = null, onClick: () -> Unit) {
     val palette = LocalStagePalette.current
     val item = row.item
     val channel = row.channel
@@ -200,6 +200,11 @@ internal fun GuideCard(row: OnNowRow, fact: GuideFact?, now: Long, spoiler: Bool
                 ChannelLogoImage(url = channel.displayLogoUrl, orUrl = channel.logoUrl, modifier = Modifier.fillMaxSize(), plateOn = palette.page, fallback = { StageIcon(MobileIcons.LiveTv, 14.dp, palette.dim) })
             }
             Text(channelTitle(channel.name), style = stageText(12f, 600), color = palette.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // The match's own page: statistics, line-ups, table.
+            if (onDetails != null) Box(
+                Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.rbz_details), onClick = onDetails),
+                contentAlignment = Alignment.Center,
+            ) { StageIcon(MobileIcons.Info, 18.dp, palette.muted) }
         }
         val span = (item.stopMs - item.startMs).coerceAtLeast(1)
         StageProgress(((now - item.startMs).toFloat() / span).coerceIn(0f, 1f), Modifier.padding(top = 7.dp).fillMaxWidth(), thin = true)

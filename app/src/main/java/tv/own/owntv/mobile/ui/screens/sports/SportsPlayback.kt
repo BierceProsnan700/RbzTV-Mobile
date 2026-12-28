@@ -33,6 +33,11 @@ class SportsPlayback(private val repository: SportsRepository) {
     val hubChips = MutableStateFlow<Set<HubChip>>(emptySet())
     val hubLeagues = MutableStateFlow<Set<String>>(emptySet())
 
+    /** Scores: its day (null = today), whether only matches on a channel show, and the lists opened or closed by hand. */
+    val scoresDay = MutableStateFlow<java.time.LocalDate?>(null)
+    val withChannel = MutableStateFlow(false)
+    val scoreGroups = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+
     /** The open league's own tab (Table, Fixtures …), and the league it belongs to. */
     val leagueTab = MutableStateFlow(0)
     var leagueTabOf: String? = null

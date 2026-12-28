@@ -1,17 +1,11 @@
 package tv.own.owntv.mobile.ui.screens.sports
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -31,16 +25,11 @@ import tv.own.owntv.core.sports.MinQuality
 import tv.own.owntv.core.sports.SportsCatalog
 import tv.own.owntv.core.sports.SportsConfig
 import tv.own.owntv.core.sports.SportsRefreshPolicy
-import tv.own.owntv.core.sports.model.League
-import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.mobile.ui.nav.sportsTeamRoute
 import tv.own.owntv.mobile.R
 import tv.own.owntv.mobile.ui.components.MobileBottomSheet
 import tv.own.owntv.mobile.ui.components.MobileIcons
-import tv.own.owntv.mobile.ui.components.ReorderItem
-import tv.own.owntv.mobile.ui.components.ReorderSheet
 import tv.own.owntv.mobile.ui.components.SheetScroll
-import tv.own.owntv.mobile.ui.nav.isExpandedWidth
 import tv.own.owntv.mobile.ui.screens.settings.LocalSettingsNav
 import tv.own.owntv.mobile.ui.screens.settings.PageNote
 import tv.own.owntv.mobile.ui.screens.settings.SettingsLeaf
@@ -276,96 +265,6 @@ private fun rebuildLabel(mode: AutoRebuild): String = when (mode) {
     AutoRebuild.APP_START -> stringResource(R.string.sports_auto_rebuild_app_start)
     AutoRebuild.MANUAL -> stringResource(R.string.settings_manual)
     else -> SportsRefreshPolicy.hoursOf(mode).let { h -> pluralStringResource(R.plurals.sports_auto_rebuild_hours, h, h) }
-}
-
-/** What a long press on a sport or a chosen league reorders (the phone's Move). */
-private class MoveList(val title: String, val names: List<String>, val start: Int, val commit: (List<Int>) -> Unit)
-
-/**
- * Sports and leagues (phone layout): the sports, a tap opening that sport's leagues as switches, the
- * chosen ones first in the user's order. On a tablet both panes sit side by side, as on the TV. A long
- * press on a sport or a chosen league offers Move, which opens the phone's reorder sheet (Save / Cancel).
- */
-@Composable
-fun SportsLeaguesPage(vm: SportsSettingsViewModel = koinViewModel()) {
-    val c by vm.config.collectAsStateWithLifecycle()
-    val sports = c.orderSports(SportsCatalog.sports)
-    var open by rememberSaveable { mutableStateOf<Sport?>(null) }
-    var menu by remember { mutableStateOf<MoveList?>(null) }
-    var moving by remember { mutableStateOf<MoveList?>(null) }
-    // Bumped once a saved order has reached the settings (the save is async), so the pane re-orders then.
-    var orderVersion by remember { mutableIntStateOf(0) }
-    var reorderPending by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(c.leagues) { if (reorderPending) { reorderPending = false; orderVersion++ } }
-    val twoPane = isExpandedWidth()
-    val sportNames = sports.map { sportLabel(it) }
-    val sportMove = { i: Int -> MoveList(sportNames[i], sportNames, i) { order -> vm.setSportOrder(order.map { sports[it] }) } }
-
-    val sportsPane = @Composable { modifier: Modifier ->
-        Column(modifier) {
-            PageNote(stringResource(R.string.sports_load_time_warning))
-            sports.forEachIndexed { i, s ->
-                val chosen = SportsCatalog.leaguesOf(s).count { it.key in c.leagues }
-                StageSettingRow(
-                    sportNames[i], icon = MobileIcons.Sports, current = twoPane && open == s,
-                    onClick = { open = s }, onLongClick = { menu = sportMove(i) },
-                ) { StageRowValue(chosen.takeIf { it > 0 }?.toString().orEmpty(), tv.own.owntv.mobile.ui.stage.StageChevron.FORWARD) }
-            }
-        }
-    }
-    val leaguesPane = @Composable { sport: Sport, modifier: Modifier ->
-        val all = SportsCatalog.leaguesOf(sport)
-        val chosenHere = c.leagues.mapNotNull { k -> all.firstOrNull { it.key == k } }
-        // Ordered once per sport (and after a Move), so a league switched on does not jump away under the finger.
-        val ordered = remember(sport, orderVersion) { chosenHere + all.filter { it !in chosenHere } }
-        val chosenNames = chosenHere.map { leagueLabel(it) }
-        Column(modifier) {
-            if (!twoPane) StageSectionHead(sportLabel(sport))
-            ordered.forEach { l: League ->
-                val on = l.key in c.leagues
-                val name = leagueLabel(l)
-                StageSettingRow(
-                    name, icon = MobileIcons.Sports, subtitle = l.country,
-                    onClick = { vm.toggleLeague(l.key) },
-                    onLongClick = if (on && chosenHere.size > 1) {
-                        { menu = MoveList(name, chosenNames, chosenHere.indexOf(l)) { order -> vm.setLeagueOrder(order.map { chosenHere[it].key }) } }
-                    } else null,
-                ) { StageSwitch(on) }
-            }
-        }
-    }
-
-    if (twoPane) {
-        val sport = open ?: sports.first()
-        Row(Modifier.fillMaxSize().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            sportsPane(Modifier.width(320.dp).verticalScroll(rememberScrollState()))
-            leaguesPane(sport, Modifier.weight(1f).verticalScroll(rememberScrollState()))
-        }
-    } else {
-        val sport = open
-        if (sport == null) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 6.dp)) { sportsPane(Modifier) }
-        } else {
-            androidx.activity.compose.BackHandler { open = null }
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 6.dp)) { leaguesPane(sport, Modifier) }
-        }
-    }
-
-    menu?.let { m ->
-        MobileBottomSheet(onDismissRequest = { menu = null }) {
-            StageSheetHeader(m.title)
-            StageMenuItem(stringResource(R.string.content_move), { menu = null; moving = m }, icon = MobileIcons.Move)
-        }
-    }
-    moving?.let { m ->
-        ReorderSheet(
-            title = m.title,
-            openAt = m.start.toLong(),
-            load = { m.names.mapIndexed { i, n -> ReorderItem(i.toLong(), n) } },
-            onSave = { ids, _ -> reorderPending = true; m.commit(ids.map { it.toInt() }); moving = null },
-            onDismiss = { moving = null },
-        )
-    }
 }
 
 /**
