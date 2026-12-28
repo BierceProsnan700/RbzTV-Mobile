@@ -71,6 +71,12 @@
     <string name="rbz_accept_suggestions">Accept suggestions</string>
     <string name="rbz_home_search">Search or type a new name</string>
     <string name="rbz_home_create">Create: %1$s</string>
+    <string name="rbz_other_channels">Other channels</string>
+    <string name="rbz_placed_line">In your categories: %1$s · became sources: %2$s · left: %3$s</string>
+    <string name="rbz_home_auto">Automatic</string>
+    <string name="rbz_home_channels">See the channels</string>
+    <string name="rbz_home_playlist">Category of its playlist</string>
+    <string name="rbz_source_of">Source of: %1$s</string>
     <string name="rbz_organize_done">No new categories. The channels of the other playlists went into those you had</string>
     <string name="rbz_suggestion">Suggestion</string>
     <string name="rbz_sport_esports">Esports</string>

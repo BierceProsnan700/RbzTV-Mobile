@@ -82,6 +82,25 @@ internal fun LiveCategoriesSheet(
     }
     fun countOf(key: LiveKey) = counts[key]?.takeIf { showCounts }?.let(::formatCount)
 
+    // What only the other playlists have is one entry until it is tapped, or a search finds some; open if one of them is.
+    val (tucked, open) = shownGroups.partition { it.tucked }
+    var unfolded by remember { mutableStateOf(categories.any { it.tucked && it.key == selected }) }
+
+    @Composable
+    fun Entry(c: LiveCategory) {
+        val name = parsed.getValue(c)
+        StageMenuItem(
+            label = ProviderTags.groupLabel(name, country),
+            onClick = { pick(c.key) },
+            onLongClick = { onHold(c) },
+            icon = if (c.locked) MobileIcons.Lock else null,
+            filled = c.key == selected,
+            count = if (c.sealed) null else countOf(c.key),
+            tags = if (name.tags.isEmpty()) null else { { name.tags.forEach { StageTag(it) } } },
+            mark = c.sourceId?.let(marks::get),
+        )
+    }
+
     MobileBottomSheet(onDismissRequest = onDismiss, title = title) {
         StageSheetHeader(title = title, extra = extra)
         StageSearchField(
@@ -112,19 +131,16 @@ internal fun LiveCategoriesSheet(
                 )
             }
             if (shownGroups.isNotEmpty()) item(key = "heading") { StageGroupLabel(heading) }
-            items(shownGroups, key = { it.key.toString() }) { c ->
-                val name = parsed.getValue(c)
+            items(open, key = { it.key.toString() }) { c -> Entry(c) }
+            if (tucked.isNotEmpty()) item(key = "others") {
                 StageMenuItem(
-                    label = ProviderTags.groupLabel(name, country),
-                    onClick = { pick(c.key) },
-                    onLongClick = { onHold(c) },
-                    icon = if (c.locked) MobileIcons.Lock else null,
-                    filled = c.key == selected,
-                    count = if (c.sealed) null else countOf(c.key),
-                    tags = if (name.tags.isEmpty()) null else { { name.tags.forEach { StageTag(it) } } },
-                    mark = c.sourceId?.let(marks::get),
+                    label = stringResource(R.string.rbz_other_channels),
+                    onClick = { unfolded = !unfolded },
+                    icon = MobileIcons.Folder,
+                    count = formatCount(tucked.size).takeIf { showCounts },
                 )
             }
+            if (unfolded || q.isNotEmpty()) items(tucked, key = { it.key.toString() }) { c -> Entry(c) }
         }
     }
 }

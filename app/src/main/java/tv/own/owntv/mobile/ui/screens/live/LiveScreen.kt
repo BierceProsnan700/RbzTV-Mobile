@@ -256,7 +256,9 @@ fun LiveScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Favourites first.
-            val ordered = remember(categories) { categories.sortedBy { if (it.key == LiveKey.Favorites) 0 else 1 } }
+            val ordered = remember(categories, selected) {
+                categories.filter { !it.tucked || it.key == selected }.sortedBy { if (it.key == LiveKey.Favorites) 0 else 1 }
+            }
             CategoryChips(
                 items = ordered,
                 selected = ordered.indexOfFirst { it.key == selected },
@@ -442,6 +444,7 @@ fun LiveScreen(
         CategoryHomeSheet(
             category = plan.categories.firstOrNull { it.key == key } ?: FreshCategory(key, category.title.orEmpty(), 0, null, null),
             homes = plan.homes,
+            own = plan.own,
             onPick = { home -> CategoryMerges.put(context, mapOf(key to home)) },
             onDismiss = { joinFor = null },
         )

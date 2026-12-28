@@ -54,7 +54,8 @@ internal object CategoryJoin {
         val parsed = ProviderTags.parse(title)
         val bare = parsed.name.replace(LEADING, "").replace(SECTION, "")
         val name = ChannelGrouping.wordsOf(bare).joinToString(" ") { if (it.length > 4) it.removeSuffix("s") else it }
-            // Nothing but a quality ("4K"): that is the folder's name.
+            // Nothing but a quality ("4K", "Canais H265"): that is the folder's name.
+            .takeUnless { it == "canai" || it == "canal" }.orEmpty()
             .ifEmpty { bare.trim().lowercase() }
         if (name.isEmpty()) return null
         return parsed.country.orEmpty().uppercase().takeUnless { it == "BR" }.orEmpty() + "|" + name

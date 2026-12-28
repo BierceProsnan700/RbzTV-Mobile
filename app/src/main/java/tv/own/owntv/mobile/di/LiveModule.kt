@@ -21,7 +21,7 @@ val liveModule = module {
     single { tv.own.owntv.mobile.ui.screens.live.ChannelSources(get(), get(), get(), get(), get(), get(), get(), get()) }
     single { tv.own.owntv.mobile.ui.screens.live.SourceHealthStore(androidContext()) }
     single { tv.own.owntv.mobile.ui.screens.live.SourceQualities(androidContext(), get(), get(), get(), get(), get(), get(), get()) }
-    single { tv.own.owntv.mobile.ui.screens.live.PlaylistUnion(get(), get(), get()) }
+    single { tv.own.owntv.mobile.ui.screens.live.PlaylistUnion(get(), get(), get(), get()) }
     single { LiveArchiveUrls(get(), get(), get(), get()) }
     single {
         LiveTuner(

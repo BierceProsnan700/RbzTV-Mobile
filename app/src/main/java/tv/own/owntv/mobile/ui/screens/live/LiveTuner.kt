@@ -1127,12 +1127,15 @@ class LiveTuner(
     suspend fun liveCategoriesForPicker(): List<Pair<LiveKey, String>> = strip().map { it.key to it.title.orEmpty() }
 
     /** The entry of [liveCategoriesForPicker] the channel on screen is filed under. */
-    suspend fun pickerKeyOfPlaying(): LiveKey? = _channel.value?.let(union.view.value::folderOf)?.let { strip().showing(LiveKey.Folder(it))?.key }
+    suspend fun pickerKeyOfPlaying(): LiveKey? = _channel.value?.let { placed().second.homeOf(it) }?.let { strip().showing(LiveKey.Folder(it))?.key }
 
     /** Live TV's own strip, the folders of one name joined as there. */
-    private suspend fun strip(): List<LiveCategory> {
+    private suspend fun strip(): List<LiveCategory> = placed().first
+
+    /** The strip, and where the new channels of the other playlists are listed. */
+    private suspend fun placed(): Pair<List<LiveCategory>, Placement> {
         val c = ctx.value
-        if (c.profileId < 0) return emptyList()
+        if (c.profileId < 0) return emptyList<LiveCategory>() to Placement()
         val cust = custom.value
         val (cats, kids, alpha) = withContext(Dispatchers.IO) {
             Triple(
@@ -1144,24 +1147,28 @@ class LiveTuner(
         val sourceOf = cats.associate { it.id to it.sourceId }
         // The Live screen's own folders: custom categories, hides, renames, kids filter and order.
         // A locked category the PIN has not opened is left out: it would list nothing.
-        return CategoryJoin.join(
+        val u = union.view.value
+        val rules = CategoryMerges.rules.value
+        val main = MainPlaylist.lead(c.liveSourceIds, MainPlaylist.chosen.value).firstOrNull()
+        val open =
             cats.railCategories(cust, kids = kids, alphabetical = alpha).filterNot { it.sealed }.map { e ->
                 LiveCategory(e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!), title = e.displayName, sourceId = e.categoryId?.let(sourceOf::get), locked = e.locked)
-            }.filter(union.view.value::shows),
-            CategoryMerges.rules.value,
-        )
+            }.filter(u::shows)
+        val placement = withContext(Dispatchers.Default) { ChannelPlacer.place(open, main, u, rules, ChannelPlaces.rules.value) }
+        return ChannelPlacer.arrange(open, main, placement, rules) to placement
     }
 
     /** The channels of a provider folder and of the ones shown with it, in their own order. */
     private suspend fun folderChannels(categoryId: Long, profileId: Long): List<ChannelEntity> {
-        val entry = strip().showing(LiveKey.Folder(categoryId))
+        val (strip, placement) = placed()
+        val entry = strip.showing(LiveKey.Folder(categoryId))
         val alpha = settings.sortLive.first() == SettingsRepository.SortMode.ALPHA
         val leftOut = union.view.value.leftOut
         val folders = entry?.let { listOf((it.key as LiveKey.Folder).id) + it.also } ?: listOf(categoryId)
-        val all = folders.mapNotNull { categoryDao.getById(it) }.flatMap { category ->
+        val all = placement.toRead(folders).mapNotNull { categoryDao.getById(it) }.flatMap { category ->
             channelDao.snapshotByCategoryManual(category.id, profileId, CustomizeKeys.category(category), alpha, SIBLING_LIMIT)
-        }.filter { it.id !in leftOut }
-        return if (alpha && folders.size > 1) all.sortedBy { it.nameKey } else all
+        }.filter { it.id !in leftOut && placement.lists(folders, it.id, it.categoryId) }
+        return if (alpha && placement.toRead(folders).size > 1) all.sortedBy { it.nameKey } else all
     }
 
     /** One category's channels — a provider folder or a custom category — with the same hide/rename
@@ -1193,7 +1200,7 @@ class LiveTuner(
     private suspend fun loadSiblings(channel: ChannelEntity, playing: ChannelEntity = channel) {
         val c = ctx.value
         if (c.profileId < 0) return
-        val category = union.view.value.folderOf(channel)?.let { withContext(Dispatchers.IO) { categoryDao.getById(it) } }
+        val category = placed().second.homeOf(channel)?.let { withContext(Dispatchers.IO) { categoryDao.getById(it) } }
         val list = withContext(Dispatchers.IO) {
             if (category != null) {
                 folderChannels(category.id, c.profileId)

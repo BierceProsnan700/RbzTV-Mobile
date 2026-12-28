@@ -71,6 +71,12 @@
     <string name="rbz_accept_suggestions">Aceitar sugestões</string>
     <string name="rbz_home_search">Pesquise ou digite um nome novo</string>
     <string name="rbz_home_create">Criar: %1$s</string>
+    <string name="rbz_other_channels">Outros canais</string>
+    <string name="rbz_placed_line">Nas suas categorias: %1$s · viraram fonte: %2$s · restantes: %3$s</string>
+    <string name="rbz_home_auto">Automático</string>
+    <string name="rbz_home_channels">Ver os canais</string>
+    <string name="rbz_home_playlist">Categoria da lista dele</string>
+    <string name="rbz_source_of">Fonte de: %1$s</string>
     <string name="rbz_organize_done">Nenhuma categoria nova. Os canais das outras listas entraram nas que você já tinha</string>
     <string name="rbz_suggestion">Sugestão</string>
     <string name="rbz_sport_esports">E-sports</string>

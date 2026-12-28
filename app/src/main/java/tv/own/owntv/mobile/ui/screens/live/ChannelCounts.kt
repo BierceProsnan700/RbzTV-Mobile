@@ -21,6 +21,18 @@ internal class ChannelCounts {
         }
     }
 
+    /** The channel [key] is listed in [to] instead of [from]. */
+    fun move(key: String, from: Long, to: Long) {
+        if (keysIn[from]?.remove(key) == true) keysIn.getOrPut(to) { HashSet() } += key
+    }
+
+    fun copy(): ChannelCounts = ChannelCounts().also { c ->
+        c.alone = alone
+        c.everywhere += everywhere
+        c.aloneIn += aloneIn
+        keysIn.forEach { (id, keys) -> c.keysIn[id] = HashSet(keys) }
+    }
+
     val all: Int get() = alone + everywhere.size
 
     /** The rows of these categories shown as one: a channel two of them carry is one row. */

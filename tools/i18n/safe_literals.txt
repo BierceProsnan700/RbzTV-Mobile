@@ -922,6 +922,8 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	BR
 1	regex	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	^(?:canais|canal|channels?|tv ao vivo|ao vivo|live tv|live|tv|iptv)\\s*[|:»•/\\-–—]+\\s*
 1	regex	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	^[^\\p{L}\\p{N}]+
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	canai
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	canal
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	s
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryJoin.kt	|
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	aberto abertos aberta
@@ -937,7 +939,7 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	reality realities bbb fazenda
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	religioso religiao gospel catolico evangelico
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	serie series
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	tv canal canai canais rede de da do das dos e a o os as z live 24h
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	tv canal canai canais rede de da do das dos e a o os as z live 24h 4k uhd fhd hd h265 hevc
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/CategoryOrganizer.kt	variedade entretenimento
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	+
@@ -956,6 +958,29 @@
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	rename
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	schedule_record
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelActions.kt	−
+2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	$country|
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	$country|$it
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	0
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	BR
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	\\bh\\s*&\\s*h\\b
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	^\\s*xxx\\s*:
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	brasil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	brazil
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	canal
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	channel
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	da
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	das
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	de
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	do
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	dos
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	home health
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	paulo
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	rede
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	sao
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	sp
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	tv
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelAliases.kt	udh
 11	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelGrouping.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelGrouping.kt	+
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelGrouping.kt	0
@@ -986,12 +1011,17 @@
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelGrouping.kt	sd
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelGrouping.kt	uhd
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelGrouping.kt	|
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelPlacer.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelPlacer.kt	r[aá]dio
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelPlacer.kt	rbztv_channel_places
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelPlacer.kt	s
 3	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelSources.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/ChannelSources.kt	plus
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCatchupSheet.kt	jump-back
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCategoriesSheet.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCategoriesSheet.kt	heading
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCategoriesSheet.kt	organize
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveCategoriesSheet.kt	others
 1	protocol	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LivePreview.kt	Mbps
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveScreen.kt	live
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveScreen.kt	tnum
@@ -1000,10 +1030,12 @@
 5	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/LiveViewModel.kt	\0
 1	empty	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	accept
+2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	auto
+1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	channels
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	create
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	h$it
+2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	h$it
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	none
-1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	own
+2	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	own
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	p${it.sourceId}
 1	technical	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/OrganizeCategoriesSheet.kt	suggested
 1	preference-key	app/src/main/java/tv/own/owntv/mobile/ui/screens/live/PlaylistUnion.kt	main_playlist

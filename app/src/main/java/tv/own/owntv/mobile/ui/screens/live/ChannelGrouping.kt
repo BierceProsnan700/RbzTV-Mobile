@@ -41,7 +41,10 @@ internal class ChannelGrouping {
          * out. Anything else counts — a state ("PE", "ES"), a number, a "+" — because it names another
          * channel. Core's own key is made for guides and drops such words.
          */
-        fun keyOf(raw: String): String? {
+        fun keyOf(raw: String): String? = nameKeyOf(raw)?.let(ChannelAliases::of)
+
+        /** [keyOf] by the name alone, before what the playlists say about each other. */
+        internal fun nameKeyOf(raw: String): String? {
             val key = keys[raw] ?: readKey(raw).orEmpty().also {
                 if (keys.size >= MAX_KEYS) keys.clear()
                 keys[raw] = it

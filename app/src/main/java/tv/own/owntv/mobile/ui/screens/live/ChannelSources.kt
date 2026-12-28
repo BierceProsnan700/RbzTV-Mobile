@@ -79,7 +79,12 @@ class ChannelSources(
 
     /** Channels of any playlist whose name has this one's words. A number is left to the key: "01" is not found by "1". */
     private suspend fun named(channel: ChannelEntity, sourceIds: List<Long>): List<ChannelEntity> {
-        val words = ChannelGrouping.wordsOf(ProviderTags.parse(channel.matchName).name)
+        val written = ChannelGrouping.keyOf(channel.matchName)?.let(ChannelAliases::spellings).orEmpty()
+        return (written + channel.matchName).flatMap { namedLike(it, sourceIds) }
+    }
+
+    private suspend fun namedLike(name: String, sourceIds: List<Long>): List<ChannelEntity> {
+        val words = ChannelGrouping.wordsOf(ProviderTags.parse(name).name)
         val telling = words.filter { w -> w != "plus" && !w.all(Char::isDigit) }.ifEmpty { words }
         val joined = words.joinToString("").takeIf { words.size > 1 }
         return listOfNotNull(telling.joinToString(" "), joined).mapNotNull { SearchReader.ftsQuery(it) }.distinct().flatMap { query ->

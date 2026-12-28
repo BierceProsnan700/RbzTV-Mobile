@@ -29,8 +29,8 @@ import tv.own.owntv.mobile.ui.stage.stageText
 
 /**
  * "Organize new categories": what each playlist added to the main one (how many of its channels became
- * sources, how many are new), then every new category with where it goes. A tap picks another place;
- * "Accept suggestions" takes all the suggested ones at once. Nothing moves until the user says so.
+ * sources, how many are new), then every new category with what [ChannelPlacer] did with its channels. A tap
+ * changes it, for the category or for one channel; "Accept suggestions" joins whole categories that are left.
  */
 @Composable
 internal fun OrganizeCategoriesSheet(plan: CategoryPlan, playlists: Map<Long, String>, onDismiss: () -> Unit) {
@@ -38,11 +38,13 @@ internal fun OrganizeCategoriesSheet(plan: CategoryPlan, playlists: Map<Long, St
     val palette = LocalStagePalette.current
     var placing by remember { mutableStateOf<FreshCategory?>(null) }
     placing?.let { category ->
-        CategoryHomeSheet(category, plan.homes, onPick = { home -> CategoryMerges.put(context, mapOf(category.key to home)) }, onDismiss = { placing = null })
+        // Read again from the plan: a channel changed below shows its new place.
+        val now = plan.categories.firstOrNull { it.key == category.key } ?: category
+        CategoryHomeSheet(now, plan.homes, plan.own, onPick = { home -> CategoryMerges.put(context, mapOf(category.key to home)) }, onDismiss = { placing = null })
         return
     }
     val title = stringResource(R.string.rbz_organize)
-    val suggested = plan.categories.filter { it.home == null && it.suggestion != null }
+    val suggested = plan.categories.filter { it.home == null && it.suggestion != null && it.moved == 0 && it.left > 0 }
     MobileBottomSheet(onDismissRequest = onDismiss, title = title) {
         StageSheetHeader(title = title)
         LazyColumn(Modifier.heightIn(max = sheetListHeight())) {
@@ -67,13 +69,15 @@ internal fun OrganizeCategoriesSheet(plan: CategoryPlan, playlists: Map<Long, St
                 StageSettingRow(
                     title = c.title,
                     subtitle = when {
+                        c.alone -> stringResource(R.string.rbz_home_own)
                         c.home != null -> stringResource(R.string.rbz_home_in, c.home)
+                        c.moved + c.sources > 0 -> stringResource(R.string.rbz_placed_line, formatCount(c.moved), formatCount(c.sources), formatCount(c.left))
                         c.suggestion != null -> stringResource(R.string.rbz_home_suggested, c.suggestion)
-                        else -> stringResource(R.string.rbz_home_own)
+                        else -> stringResource(R.string.rbz_home_in, stringResource(R.string.rbz_other_channels))
                     },
                     subtitleColor = if (c.home != null) palette.item else null,
                     onClick = { placing = c },
-                ) { Text(formatCount(c.channels), style = stageText(12f, 600), color = palette.dim) }
+                ) { Text(formatCount(maxOf(c.channels, c.placed.size)), style = stageText(12f, 600), color = palette.dim) }
             }
             if (plan.categories.isEmpty()) item(key = "none") {
                 Text(
@@ -89,7 +93,12 @@ internal fun OrganizeCategoriesSheet(plan: CategoryPlan, playlists: Map<Long, St
 
 /** Where one category goes: by itself, the suggested place, any other category, or a new name typed in the field. */
 @Composable
-internal fun CategoryHomeSheet(category: FreshCategory, homes: List<String>, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
+internal fun CategoryHomeSheet(category: FreshCategory, homes: List<String>, own: List<String>, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
+    var channels by remember { mutableStateOf(false) }
+    if (channels) {
+        PlacedChannelsSheet(category, own, onDismiss = { channels = false })
+        return
+    }
     var query by remember { mutableStateOf("") }
     val q = query.trim()
     val shown = remember(homes, q) { homes.filter { it != category.title && it.contains(q, ignoreCase = true) } }
@@ -108,8 +117,19 @@ internal fun CategoryHomeSheet(category: FreshCategory, homes: List<String>, onP
         )
         LazyColumn(Modifier.heightIn(max = sheetListHeight())) {
             if (q.isEmpty()) {
+                if (category.added) item(key = "auto") {
+                    StageMenuItem(stringResource(R.string.rbz_home_auto), onClick = { pick(null) }, icon = MobileIcons.Sort, checked = category.home == null)
+                }
                 item(key = "own") {
-                    StageMenuItem(stringResource(R.string.rbz_home_own), onClick = { pick(null) }, icon = MobileIcons.LiveTv, checked = category.home == null)
+                    StageMenuItem(
+                        stringResource(R.string.rbz_home_own),
+                        onClick = { pick(category.title.takeIf { category.added }) },
+                        icon = MobileIcons.LiveTv,
+                        checked = if (category.added) category.alone else category.home == null,
+                    )
+                }
+                if (category.placed.isNotEmpty()) item(key = "channels") {
+                    StageMenuItem(stringResource(R.string.rbz_home_channels), onClick = { channels = true }, icon = MobileIcons.Folder, count = formatCount(category.placed.size), chevron = true)
                 }
                 category.suggestion?.let { s ->
                     item(key = "suggested") { StageMenuItem(s, onClick = { pick(s) }, icon = MobileIcons.Star, count = stringResource(R.string.rbz_suggestion)) }
@@ -119,6 +139,59 @@ internal fun CategoryHomeSheet(category: FreshCategory, homes: List<String>, onP
             }
             items(shown, key = { "h$it" }) { home ->
                 StageMenuItem(home, onClick = { pick(home) }, checked = home == category.home)
+            }
+        }
+    }
+}
+
+/** Each channel of a new category and where it is listed; a tap moves that one, or parts it from the channel it was joined to. */
+@Composable
+private fun PlacedChannelsSheet(category: FreshCategory, own: List<String>, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var placing by remember { mutableStateOf<PlacedChannel?>(null) }
+    placing?.let { channel ->
+        ChannelHomeSheet(channel, own, onPick = { ChannelPlaces.put(context, channel.key, it) }, onDismiss = { placing = null })
+        return
+    }
+    val palette = LocalStagePalette.current
+    MobileBottomSheet(onDismissRequest = onDismiss, title = category.title) {
+        StageSheetHeader(title = category.title)
+        LazyColumn(Modifier.heightIn(max = sheetListHeight())) {
+            items(category.placed, key = { it.key }) { c ->
+                StageSettingRow(
+                    title = c.name,
+                    subtitle = when {
+                        c.into != null -> stringResource(R.string.rbz_source_of, c.into)
+                        else -> stringResource(R.string.rbz_home_in, c.home ?: category.home ?: category.title)
+                    },
+                    subtitleColor = if (c.byHand) palette.item else null,
+                    onClick = { placing = c },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChannelHomeSheet(channel: PlacedChannel, own: List<String>, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
+    fun pick(home: String?) {
+        onPick(home)
+        onDismiss()
+    }
+    MobileBottomSheet(onDismissRequest = onDismiss, title = channel.name) {
+        StageSheetHeader(title = channel.name)
+        LazyColumn(Modifier.heightIn(max = sheetListHeight())) {
+            item(key = "auto") { StageMenuItem(stringResource(R.string.rbz_home_auto), onClick = { pick(null) }, icon = MobileIcons.Sort, checked = !channel.byHand) }
+            item(key = "own") {
+                StageMenuItem(
+                    stringResource(R.string.rbz_home_playlist),
+                    onClick = { pick(ChannelPlaces.OWN) },
+                    icon = MobileIcons.LiveTv,
+                    checked = channel.byHand && channel.home == null,
+                )
+            }
+            items(own.distinct(), key = { "h$it" }) { home ->
+                StageMenuItem(home, onClick = { pick(home) }, checked = channel.byHand && home == channel.home)
             }
         }
     }
